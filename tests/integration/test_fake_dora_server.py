@@ -70,3 +70,24 @@ async def test_crash_closes_transport_and_process(tmp_path):
                         await session.call_tool("crash")
     assert not psutil.pid_exists(pid)
     assert (root / "echo.txt").read_bytes() == b"synthetic MCP fixture\n"
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("inside", [True, False])
+async def test_alias_refused_before_victim_write(tmp_path, directory_alias, inside):
+    root = tmp_path / "root"
+    root.mkdir()
+    victim = root / "victim" if inside else tmp_path / "victim"
+    victim.mkdir()
+    artifact = victim / "echo.txt"
+    artifact.write_bytes(b"victim sentinel\n")
+    before = artifact.read_bytes(), artifact.stat().st_mtime_ns
+    directory_alias(root / "alias", victim)
+    (root / ".session").write_text("alias", encoding="utf-8")
+    with (tmp_path / "stderr.txt").open("w", encoding="utf-8") as errors:
+        async with stdio_client(params(root), errlog=errors) as (read, write):
+            async with ClientSession(read, write) as session:
+                await session.initialize()
+                assert (await session.call_tool("echo_write")).isError
+    assert (artifact.read_bytes(), artifact.stat().st_mtime_ns) == before
+    assert list(victim.iterdir()) == [artifact]

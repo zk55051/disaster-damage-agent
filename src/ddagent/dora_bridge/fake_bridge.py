@@ -25,6 +25,7 @@ import numpy as np
 from ddagent.dora_bridge import dora_compat as cpu
 from ddagent.dora_bridge.base import BridgeResult
 from ddagent.dora_bridge.normalize import normalize_tool_arguments
+from ddagent.dora_bridge.paths import session_directory
 from ddagent.timeutil import utc_now_iso
 
 SERVERS = {"seg.building_damage": "perception", "seg.building_damage_opt_sar": "perception",
@@ -33,20 +34,6 @@ SERVERS = {"seg.building_damage": "perception", "seg.building_damage_opt_sar": "
 FUNCTIONS = {"ras.area": cpu.ras_area, "ras.vectorize": cpu.ras_vectorize,
              "vec.connected_components": cpu.vec_connected_components, "vec.intersect": cpu.vec_intersect,
              "vec.buffer": cpu.vec_buffer, "calc.div": cpu.calc_div}
-
-
-def session_directory(root: Path, session_dir_id: str) -> Path:
-    """Only a single portable filename; reject drive, UNC and symlink escapes."""
-    if (not isinstance(session_dir_id, str) or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", session_dir_id)
-            or session_dir_id.endswith((".", " "))
-            or session_dir_id.split(".")[0].upper() in {"CON", "PRN", "AUX", "NUL",
-                                                       *(f"COM{i}" for i in range(1, 10)),
-                                                       *(f"LPT{i}" for i in range(1, 10))}):
-        raise ValueError("session_dir_id must be one safe directory name")
-    candidate = root / session_dir_id
-    if candidate.is_symlink() or not candidate.resolve().is_relative_to(root.resolve()):
-        raise ValueError("session directory escapes temp_root")
-    return candidate
 
 
 class FakeBridge:

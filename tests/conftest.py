@@ -1,12 +1,28 @@
 """Shared synthetic test setup; no real data or network."""
 
 import json
+import os
 import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
 import yaml
+
+
+@pytest.fixture
+def directory_alias():
+    """Create a junction on Windows 3.11, a directory symlink elsewhere."""
+    def create(link, target):
+        if os.name == "nt":
+            shell = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+            subprocess.run([str(shell), "-NoProfile", "-NonInteractive", "-Command",
+                            "New-Item -ItemType Junction -Path $env:DDA_TEST_LINK -Target $env:DDA_TEST_TARGET -ErrorAction Stop | Out-Null"],
+                           env={**os.environ, "DDA_TEST_LINK": str(link), "DDA_TEST_TARGET": str(target)},
+                           capture_output=True, check=True, timeout=15)
+        else:
+            link.symlink_to(target, target_is_directory=True)
+    return create
 
 
 @pytest.fixture

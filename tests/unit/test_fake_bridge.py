@@ -3,7 +3,6 @@
 import hashlib
 import json
 import os
-import subprocess
 import sys
 from pathlib import Path
 
@@ -271,22 +270,23 @@ async def test_missing_guard_envelope_is_tool_specific(tmp_path):
 
 
 @pytest.mark.anyio
-async def test_redirected_session_is_rejected_without_writing(tmp_path):
+@pytest.mark.parametrize("inside", [True, False])
+async def test_redirected_session_is_rejected_without_writing(tmp_path, directory_alias, inside):
     root, outside = tmp_path / "root", tmp_path / "outside"
     root.mkdir()
+    outside = root / "victim" if inside else outside
     outside.mkdir()
     link = root / "redirected"
-    if os.name == "nt":
-        shell = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
-        subprocess.run([str(shell), "-NoProfile", "-NonInteractive", "-Command",
-                        "New-Item -ItemType Junction -Path $env:DDA_TEST_LINK -Target $env:DDA_TEST_TARGET -ErrorAction Stop | Out-Null"],
-                       env={**os.environ, "DDA_TEST_LINK": str(link), "DDA_TEST_TARGET": str(outside)},
-                       capture_output=True, check=True, timeout=15)
-    else:
-        link.symlink_to(outside, target_is_directory=True)
+    directory_alias(link, outside)
     bridge = FakeBridge(root)
     await bridge.start()
+    first = await bridge.call("ras.vectorize", {"mask_path": str(RASTERS / "mask_0123.tif"), "classes": [3]}, "victim", 10)
+    artifact = Path(first.parsed["vector_path"])
+    artifact.write_bytes(b"existing victim artifact\n")
+    before = artifact.read_bytes(), artifact.stat().st_mtime_ns
+    contents = sorted(p.name for p in outside.iterdir())
     with pytest.raises(ValueError, match="session"):
         await bridge.call("ras.vectorize", {"mask_path": str(RASTERS / "mask_0123.tif"), "classes": [3]}, "redirected", 10)
-    assert not list(outside.iterdir())
+    assert (artifact.read_bytes(), artifact.stat().st_mtime_ns) == before
+    assert sorted(p.name for p in outside.iterdir()) == contents
     await bridge.stop()

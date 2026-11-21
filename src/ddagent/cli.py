@@ -73,6 +73,9 @@ def _register_arguments(parser: argparse.ArgumentParser, command: str) -> None:
         options["--stage"] = {"type": int, "choices": (1, 2), "required": True}
     if command.startswith(("data ", "prereg ")):
         options["--paths-config"] = {"default": "configs/paths.yaml"}
+    if command == "eval selftest":
+        options.update({"--task-ids": {"nargs": "+", "required": True},
+                        "--paths-config": {"default": "configs/paths.yaml"}})
     if command == "data public":
         options["--split"]["default"] = "dev"
     if command == "data split":
@@ -121,6 +124,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if getattr(args, "task", None) == "T03":
         return _t03(args)
+    if getattr(args, "task", None) == "T04":
+        return _t04(args)
     if args.group == "doctor":
         from ddagent.doctor import collect_diagnostics
 
@@ -162,6 +167,28 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     print(f"not implemented yet ({args.task})")
     return 2
+
+
+def _t04(args: argparse.Namespace) -> int:
+    from pathlib import Path
+    from subprocess import SubprocessError
+
+    try:
+        if args.command == "np001":
+            from ddagent.eval.np001 import run_np001
+
+            report = run_np001(Path.cwd() / "artifacts/n_p0_01_repro_log.txt")
+            print(f"N-P0-01: {len(report['cases'])} official cases matched; artifacts/n_p0_01_repro_log.txt")
+        else:
+            from ddagent.eval.selftest import selftest
+
+            selftest(Path.cwd(), args.task_ids, paths_config=args.paths_config)
+            print("official selftest: three development questions passed all per-question metrics")
+        return 0
+    except (OSError, ValueError, TypeError, KeyError, SubprocessError) as exc:
+        message = str(exc) if type(exc) is ValueError else "required input unavailable or invalid"
+        print(f"eval {args.command} failed: {message}", file=sys.stderr)
+        return 1
 
 
 def _t03(args: argparse.Namespace) -> int:

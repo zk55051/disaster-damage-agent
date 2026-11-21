@@ -1,0 +1,295 @@
+{
+  "dora_commit": "0463254facde24302fa4fef360975f6d1f195eee",
+  "evaluation_module": "D:\\OneDrive\\桌面\\比赛\\ict\\disaster-damage-agent\\third_party\\DORA\\dora\\evaluation.py",
+  "evaluation_sha256": "7098926ff443cba3e23a5fea6e4c4c9948286ece495101b3db4ea0204661def0",
+  "evaluate_script_sha256": "87c232b24e3156889e3d56e28268608a80061cda9b66f535d1f78eec2ea39e06",
+  "python_executable": "D:\\anaconda3\\envs\\ict\\python.exe",
+  "python_version": "3.11.18 | packaged by Anaconda, Inc. | (main, Oct 26 2026, 18:13:29) [MSC v.1942 64 bit (AMD64)]",
+  "platform": "Windows-10-10.0.22631-SP0",
+  "execution": "unmodified pinned source via child-only PYTHONPATH; no GPU stack required",
+  "tau_r": 0.2,
+  "tau_a": 1.0,
+  "torch_imported": false,
+  "cases": [
+    {
+      "name": "classes [2]",
+      "gold": [
+        {
+          "call": "ras.area",
+          "args": {
+            "mask_path": "/data/correct.tif",
+            "classes": [
+              3
+            ],
+            "pixel_size_m": 0.3
+          },
+          "obs": {}
+        }
+      ],
+      "prediction": [
+        {
+          "call": "ras.area",
+          "args": {
+            "mask_path": "/data/correct.tif",
+            "classes": [
+              2
+            ],
+            "pixel_size_m": 0.3
+          },
+          "obs": {}
+        }
+      ],
+      "expected": 1.0,
+      "measured": 1.0,
+      "matches_expected": true
+    },
+    {
+      "name": "classes [4]",
+      "gold": [
+        {
+          "call": "ras.area",
+          "args": {
+            "mask_path": "/data/correct.tif",
+            "classes": [
+              3
+            ],
+            "pixel_size_m": 0.3
+          },
+          "obs": {}
+        }
+      ],
+      "prediction": [
+        {
+          "call": "ras.area",
+          "args": {
+            "mask_path": "/data/correct.tif",
+            "classes": [
+              4
+            ],
+            "pixel_size_m": 0.3
+          },
+          "obs": {}
+        }
+      ],
+      "expected": 1.0,
+      "measured": 1.0,
+      "matches_expected": true
+    },
+    {
+      "name": "gsd 0.5",
+      "gold": [
+        {
+          "call": "ras.area",
+          "args": {
+            "mask_path": "/data/correct.tif",
+            "classes": [
+              3
+            ],
+            "pixel_size_m": 0.3
+          },
+          "obs": {}
+        }
+      ],
+      "prediction": [
+        {
+          "call": "ras.area",
+          "args": {
+            "mask_path": "/data/correct.tif",
+            "classes": [
+              3
+            ],
+            "pixel_size_m": 0.5
+          },
+          "obs": {}
+        }
+      ],
+      "expected": 1.0,
+      "measured": 1.0,
+      "matches_expected": true
+    },
+    {
+      "name": "gsd 1.36",
+      "gold": [
+        {
+          "call": "ras.area",
+          "args": {
+            "mask_path": "/data/correct.tif",
+            "classes": [
+              3
+            ],
+            "pixel_size_m": 0.3
+          },
+          "obs": {}
+        }
+      ],
+      "prediction": [
+        {
+          "call": "ras.area",
+          "args": {
+            "mask_path": "/data/correct.tif",
+            "classes": [
+              3
+            ],
+            "pixel_size_m": 1.36
+          },
+          "obs": {}
+        }
+      ],
+      "expected": 1.0,
+      "measured": 1.0,
+      "matches_expected": true
+    },
+    {
+      "name": "other raw path",
+      "gold": [
+        {
+          "call": "ras.area",
+          "args": {
+            "mask_path": "/data/correct.tif",
+            "classes": [
+              3
+            ],
+            "pixel_size_m": 0.3
+          },
+          "obs": {}
+        }
+      ],
+      "prediction": [
+        {
+          "call": "ras.area",
+          "args": {
+            "mask_path": "/data/other_post.tif",
+            "classes": [
+              3
+            ],
+            "pixel_size_m": 0.3
+          },
+          "obs": {}
+        }
+      ],
+      "expected": 1.0,
+      "measured": 1.0,
+      "matches_expected": true
+    },
+    {
+      "name": "all wrong",
+      "gold": [
+        {
+          "call": "ras.area",
+          "args": {
+            "mask_path": "/data/correct.tif",
+            "classes": [
+              3
+            ],
+            "pixel_size_m": 0.3
+          },
+          "obs": {}
+        }
+      ],
+      "prediction": [
+        {
+          "call": "ras.area",
+          "args": {
+            "mask_path": "/data/other_post.tif",
+            "classes": [
+              2
+            ],
+            "pixel_size_m": 0.5
+          },
+          "obs": {}
+        }
+      ],
+      "expected": 1.0,
+      "measured": 1.0,
+      "matches_expected": true
+    },
+    {
+      "name": "classes [1]",
+      "gold": [
+        {
+          "call": "ras.area",
+          "args": {
+            "mask_path": "/data/correct.tif",
+            "classes": [
+              3
+            ],
+            "pixel_size_m": 0.3
+          },
+          "obs": {}
+        }
+      ],
+      "prediction": [
+        {
+          "call": "ras.area",
+          "args": {
+            "mask_path": "/data/correct.tif",
+            "classes": [
+              1
+            ],
+            "pixel_size_m": 0.3
+          },
+          "obs": {}
+        }
+      ],
+      "expected": 0.6666666666666666,
+      "measured": 0.6666666666666666,
+      "matches_expected": true
+    },
+    {
+      "name": "pre/post swapped",
+      "gold": [
+        {
+          "call": "seg.building_damage",
+          "args": {
+            "pre_image_path": "/d/x_pre.tif",
+            "post_image_path": "/d/x_post.tif"
+          },
+          "obs": {
+            "mask_path": "/tmp/q/seg_building_damage_mask_abc123.tif"
+          }
+        },
+        {
+          "call": "ras.area",
+          "args": {
+            "mask_path": "/tmp/q/seg_building_damage_mask_abc123.tif",
+            "classes": [
+              3
+            ],
+            "pixel_size_m": 0.3
+          },
+          "obs": {}
+        }
+      ],
+      "prediction": [
+        {
+          "call": "seg.building_damage",
+          "args": {
+            "pre_image_path": "/d/x_post.tif",
+            "post_image_path": "/d/x_pre.tif"
+          },
+          "obs": {
+            "mask_path": "/tmp/q/seg_building_damage_mask_abc123.tif"
+          }
+        },
+        {
+          "call": "ras.area",
+          "args": {
+            "mask_path": "/tmp/q/seg_building_damage_mask_abc123.tif",
+            "classes": [
+              3
+            ],
+            "pixel_size_m": 0.3
+          },
+          "obs": {}
+        }
+      ],
+      "expected": 1.0,
+      "measured": 1.0,
+      "matches_expected": true
+    }
+  ],
+  "generated_at": "2026-11-21T19:18:59.281Z",
+  "notice": "Upstream known leniency regression, not this project's desired parameter semantics.",
+  "synthetic_only": true,
+  "all_match": true
+}

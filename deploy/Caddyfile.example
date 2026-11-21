@@ -1,0 +1,31 @@
+# 复制到 /etc/caddy/Caddyfile；把 DDA_DOMAIN 设为已解析到 EIP 的域名（或直接替换成域名）。
+# Caddy 会自动向受信 CA 申请证书：申请期间需要开放 80/443，且域名必须已指向本机。
+{$DDA_DOMAIN} {
+	encode gzip
+
+	# 只转发网关需要的路径；其他一律 404
+	@gateway path /mcp /mcp/* /healthz /evidence/* /artifacts/*
+	handle @gateway {
+		reverse_proxy 127.0.0.1:8080 {
+			flush_interval -1          # Streamable HTTP / SSE 需要即时刷新
+			transport http {
+				read_timeout 300s      # > 单步工具超时 240 s（01 §7）
+				write_timeout 300s
+			}
+		}
+	}
+
+	# admin 端点不对公网开放（网关自身也只接受本机来源）
+	handle /admin/* {
+		respond 403
+	}
+
+	handle {
+		respond 404
+	}
+
+	log {
+		output file /var/log/caddy/ddagent-access.log
+		format json
+	}
+}

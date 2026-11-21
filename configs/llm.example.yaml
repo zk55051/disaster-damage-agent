@@ -1,0 +1,20 @@
+# 复制为 configs/llm.yaml 后修改（真实副本不提交）。所有组共用这一份配置（05 §1）。
+# 要求：OpenAI 兼容的 /v1/chat/completions，支持 function calling；AgentArts 中必须能选到同一模型。
+provider: openai_compatible
+base_url: "https://<your-endpoint>/v1"
+api_key_env: DDA_LLM_API_KEY
+model: "<model-id>"
+model_version_note: "<控制台显示的版本或发布日期>"
+temperature: 0.1                 # 与 DORA 榜单配置一致
+max_tokens: 4096
+request_timeout_s: 120
+max_retries: 3
+retry_backoff_s: [2, 4, 8]
+max_retry_after_s: 30
+max_llm_turns: 25                # ≈ DORA recursion_limit 50
+send_parallel_tool_calls: false  # 只有服务端支持该参数时才设为 true
+extra_body: {}
+pricing:
+  prompt_per_1k_tokens: 0.0
+  completion_per_1k_tokens: 0.0
+  currency: CNY

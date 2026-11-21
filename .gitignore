@@ -1,0 +1,44 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
+# 数据与运行产物（路径以 configs/paths.yaml 为准，下面是仓库内可能出现的默认位置）
+/data/
+/data_full/
+/data_public/
+/gold/
+/public_tasks/
+/runs/
+/cache/
+/bridge_tmp/
+/eval/
+/logs/
+/out/
+artifacts/**/*.png
+artifacts/**/*.tif
+artifacts/**/*.tar.gz
+artifacts/smoke/
+artifacts/screenshots/
+
+# 真实配置与机密（只提交 *.example.*）
+/configs/*.yaml
+!/configs/*.example.yaml
+!/configs/tool_contracts.overrides.yaml
+configs/dora_models/*.json
+!configs/dora_models/*.example.json
+.env
+deploy/env
+*.pem
+*.key
+
+# 编辑器与系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

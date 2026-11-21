@@ -1,0 +1,23 @@
+# 复制为 configs/paths.yaml 后修改（真实副本不提交）。含义见 docs/01_architecture.md §8。
+# Windows（W）示例；Linux（L）示例见文件末尾注释。路径用正斜杠也可以。
+data_full: "D:/dda/data_full"          # 完整 DORA 数据（含 tasks/）：仅数据盘点、R-ref、评测端读取
+data_public: "D:/dda/data_public"      # images/ + checkpoints/ 硬链接，无 tasks/：网关与 DORA 工具服务使用
+gold_root: "D:/dda/gold"               # 评测端：冻结清单整样本过滤后的金标准
+public_tasks: "D:/dda/public_tasks"    # 公开题目清单：dev/、test/
+runs_root: "D:/dda/runs"
+cache_root: "D:/dda/cache"
+bridge_tmp: "D:/dda/bridge_tmp"
+eval_root: "D:/dda/eval"
+artifacts: "artifacts"                 # 相对仓库根目录
+event_split: "configs/event_split.json"
+preregistration: "configs/preregistration.json"
+
+# Linux（L）示例：
+# data_full: "/data/dda/data_full"
+# data_public: "/data/dda/data_public"
+# gold_root: "/data/dda/gold"
+# public_tasks: "/data/dda/public_tasks"
+# runs_root: "/data/dda/runs"
+# cache_root: "/data/dda/cache"
+# bridge_tmp: "/data/dda/bridge_tmp"
+# eval_root: "/data/dda/eval"

@@ -1,0 +1,25 @@
+# 复制为 configs/agentarts.yaml 后修改（真实副本不提交）。
+# 字段必须由成员 C 依据 docs/agentarts_api_sample/ 中的真实样例填写；下面的值只是占位，不代表 AgentArts 的真实接口。
+endpoint: "https://<agentarts-published-api-endpoint>"
+method: POST
+headers:
+  Content-Type: application/json
+  # 例：鉴权头名称与格式以真实样例为准，值通过环境变量注入
+  <Auth-Header-Name>: "${DDA_AGENTARTS_TOKEN}"
+# jinja2 模板，可用变量：message、conversation_id（新会话时为 null）
+body_template: |
+  {"<message-field>": {{ message | tojson }}, "<conversation-field>": {{ conversation_id | tojson }}}
+response:
+  mode: json                        # json | sse
+  text_path: "$.<path.to.answer.text>"
+  conversation_id_path: "$.<path.to.conversation_id>"
+  trace_id_path: "$.<path.to.trace_id>"
+  sse:
+    data_prefix: "data:"
+    text_field: "<field-in-each-event>"
+    done_marker: "[DONE]"
+new_conversation_per_task: true
+timeout_s: 900
+concurrency: 1
+pause_between_s: 2
+connect_retries: 2

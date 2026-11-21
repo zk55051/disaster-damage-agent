@@ -1,0 +1,20 @@
+# 复制为 configs/exp_plan_1126.yaml 后确认。该文件纳入预登记阶段 2（05 §6）。
+exp_id: exp1126
+split: test
+task_list: "configs/preregistration.json#test_task_ids"
+reps: 3
+groups: [G0, G1, G2, G3]
+order:
+  shuffle_tasks_per_rep: true
+  interleave_groups: true
+  seed_from_prereg: order_seed
+concurrency:
+  sessions: 1                 # 满足 05 §3 的三个条件后才可调到 ≤4
+require_cache_warm: true      # 正式运行前须完成 R-gold 对留出集的缓存预热
+gateway_url: "http://127.0.0.1:8080"
+references:
+  rgold: {enabled: true}
+  rref: {enabled: true, reps: 1}
+  agentarts_g3: {enabled: true, reps: 1}
+infra_retry:
+  max_reruns: 1

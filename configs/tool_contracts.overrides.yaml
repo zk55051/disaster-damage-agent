@@ -1,0 +1,112 @@
+# 人工维护：DORA 工具的参数语义与模态契约（03 §4）。
+# 参数名、类型、默认值、出处行号由 `python -m ddagent contracts export` 从 DORA 源码静态提取，这里只写语义。
+# 本文件属于实验协议，预登记阶段 2 冻结。下面的初稿依据 commit 0463254 的源码阅读写成，T02 会逐项核对。
+version: 1
+
+# 盘点生成 configs/tool_whitelist.json 之前使用的首版白名单
+initial_whitelist:
+  - seg.building_damage
+  - seg.building_damage_opt_sar
+  - ras.area
+  - ras.vectorize
+  - vec.connected_components
+  - vec.intersect
+  - vec.buffer
+  - calc.div
+
+# 网关自有工具（计入 AgentArts 工具总数上限 15）
+gateway_tools: [meta_inspect_scene, ledger_list_artifacts, task_submit_answer, task_open]
+
+global_empty_notes:
+  - {pattern: "No input data available; returning empty result", semantics: missing_input}   # analysis.py _tool_guard
+
+tools:
+  seg.building_damage:
+    category: perception
+    gpu: true
+    cacheable: true
+    checkpoint: seg_building_damage.safetensors          # segmentation/__init__.py MODEL_ZOO
+    params:
+      pre_image_path:  {kind: image_in, role: pre}
+      post_image_path: {kind: image_in, role: post}
+    modality:
+      pre_image_path:  [optical]
+      post_image_path: [optical]
+    same_shape: [[pre_image_path, post_image_path]]       # 通道拼接，尺寸不同必失败
+    outputs:
+      mask_path: {kind: raster_mask, class_schema_key: classes, grid_from: pre_image_path, georef: if_source_crs}
+
+  seg.building_damage_opt_sar:
+    category: perception
+    gpu: true
+    cacheable: true
+    checkpoint: seg_building_damage_opt_sar.safetensors
+    params:
+      pre_image_path:  {kind: image_in, role: pre}
+      post_image_path: {kind: image_in, role: post}
+    modality:
+      pre_image_path:  [optical]
+      post_image_path: [sar]
+    same_shape: [[pre_image_path, post_image_path]]
+    outputs:
+      mask_path: {kind: raster_mask, class_schema_key: classes, grid_from: pre_image_path, georef: never}   # 恒为无地理参考 PNG
+
+  ras.area:
+    category: stat
+    params:
+      mask_path:    {kind: raster_in, accepts: [raster_mask]}
+      pixel_size_m: {kind: gsd, bind_from: mask_path}
+      classes:      {kind: classes, schema_from: mask_path}
+    value_outputs: [area_m2, pixel_count]
+
+  ras.vectorize:
+    category: stat
+    params:
+      mask_path:    {kind: raster_in, accepts: [raster_mask]}
+      classes:      {kind: classes, schema_from: mask_path}
+      pixel_size_m: {kind: gsd, bind_from: mask_path}     # 可选参数
+    outputs:
+      vector_path: {kind: vector, frame_from: mask_path}
+    value_outputs: [count, total_pixels, total_area_m2]
+    empty_notes:
+      - {pattern: "No raster data available", semantics: missing_input}
+
+  vec.connected_components:
+    category: stat
+    params:
+      vector_path: {kind: vector_in}
+    value_outputs: [count]
+    warn_keys: [vector_error]                             # 栅格回退模式的非致命告警
+    empty_notes:
+      - {pattern: "No input vector available", semantics: missing_input}
+
+  vec.intersect:
+    category: vector_op
+    params:
+      vector_a_path: {kind: vector_in}
+      vector_b_path: {kind: vector_in}
+      pixel_size_m:  {kind: gsd, bind_from: vector_a_path, only_if_frame: pixel}   # 03 §5.7 特例
+    frame_check: [[vector_a_path, vector_b_path]]
+    outputs:
+      intersection_path: {kind: vector, frame_from: vector_a_path}
+    value_outputs: [intersection_count, intersecting_a_count, intersecting_b_count, intersection_area_m2]
+    empty_notes:
+      - {pattern: "One or both inputs are empty or have no geometry", semantics: empty_input}
+
+  vec.buffer:
+    category: vector_op
+    params:
+      vector_path: {kind: vector_in}
+      meter:       {kind: distance_m}
+    outputs:
+      buffer_path: {kind: vector, frame_from: vector_path}
+    value_outputs: [distance_input_m]
+    empty_notes:
+      - {pattern: "Empty input; no features to buffer", semantics: empty_input}
+
+  calc.div:
+    category: calc
+    params:
+      a: {kind: number}
+      b: {kind: denominator}
+    value_outputs: [ratio]

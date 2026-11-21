@@ -1,0 +1,77 @@
+# 复制为 configs/gateway.yaml 后修改（真实副本不提交）。
+# profiles / group_profiles / budgets 三段属于实验协议，预登记阶段 2 冻结（05 §6）。
+server:
+  host: 127.0.0.1
+  port: 8080
+  public_base_url: "https://<your-domain>"     # 用于生成 evidence_url；本地联调可写 http://127.0.0.1:8080
+
+auth:
+  agent_token_env: DDA_AGENT_TOKEN
+  admin_token_env: DDA_ADMIN_TOKEN
+  signing_secret_env: DDA_SIGNING_SECRET
+  admin_allow_remote: false
+  signed_url_ttl_s: 86400
+
+paths_config: configs/paths.yaml
+contracts: configs/tool_contracts.json
+whitelist: configs/tool_whitelist.json
+
+bridge:
+  mode: persistent            # persistent | per_call（03 §8）
+  servers: [perception, analysis, calculate]
+  cuda_visible_devices: "0"
+  step_timeout_s: 240
+  mtime_tolerance_s: 2.0
+  warmup: false               # T18：启动时用合成影像预热感知模型
+
+budgets:
+  session_deadline_s: 720
+  answer_retries: 2
+  max_args_bytes: 1048576
+
+# S0、P1、Q1–Q5 在所有 profile 下恒为 enforce（01 §6），不在此列出
+profiles:
+  base:
+    pre_enforce: []
+    pre_shadow: [P2, P3, P4, P5, P6, P7, P8]
+    answer: shadow
+    allow_raw_paths: false
+  bind:
+    pre_enforce: [P2, P3, P4, P5, P6, P7, P8]
+    pre_shadow: []
+    answer: shadow
+    allow_raw_paths: false
+  full:
+    pre_enforce: [P2, P3, P4, P5, P6, P7, P8]
+    pre_shadow: []
+    answer: enforce
+    allow_raw_paths: false
+  replay:
+    pre_enforce: []
+    pre_shadow: [P2, P3, P4, P5, P6, P7, P8]
+    answer: "off"
+    allow_raw_paths: true
+
+group_profiles:
+  G0: base
+  G1: base
+  G2: bind
+  G3: full
+  DEMO: full
+  RGOLD: replay
+
+cache:
+  enabled: true
+
+demo:
+  enabled: false
+  task_ids: []                # 只放开发集题号
+  run_id_prefix: demo
+
+monitor:
+  nvml: true
+  sample_ms: 100
+
+logging:
+  dir: logs
+  level: INFO

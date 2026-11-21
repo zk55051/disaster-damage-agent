@@ -1,0 +1,274 @@
+"""读取 YAML 配置，展开 `${ENV}`，校验为 pydantic 模型。"""
+
+import os
+import re
+from pathlib import Path
+from typing import Any, Literal, TypeVar
+
+import yaml
+from pydantic import BaseModel, ConfigDict
+
+
+class ConfigError(ValueError):
+    """A configuration loading failure with no environment values attached."""
+
+
+class ConfigModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+
+
+class PathsConfig(ConfigModel):
+    data_full: Path
+    data_public: Path
+    gold_root: Path
+    public_tasks: Path
+    runs_root: Path
+    cache_root: Path
+    bridge_tmp: Path
+    eval_root: Path
+    artifacts: Path
+    event_split: Path
+    preregistration: Path
+
+
+class ServerConfig(ConfigModel):
+    host: str
+    port: int
+    public_base_url: str
+
+
+class AuthConfig(ConfigModel):
+    agent_token_env: str
+    admin_token_env: str
+    signing_secret_env: str
+    admin_allow_remote: bool
+    signed_url_ttl_s: int
+
+
+class BridgeConfig(ConfigModel):
+    mode: Literal["persistent", "per_call"]
+    servers: list[str]
+    cuda_visible_devices: str
+    step_timeout_s: float
+    mtime_tolerance_s: float
+    warmup: bool
+
+
+class BudgetsConfig(ConfigModel):
+    session_deadline_s: float
+    answer_retries: int
+    max_args_bytes: int
+
+
+PreCheck = Literal["P2", "P3", "P4", "P5", "P6", "P7", "P8"]
+
+
+class ProfileConfig(ConfigModel):
+    pre_enforce: list[PreCheck]
+    pre_shadow: list[PreCheck]
+    answer: Literal["shadow", "enforce", "off"]
+    allow_raw_paths: bool
+
+
+class ProfilesConfig(ConfigModel):
+    base: ProfileConfig
+    bind: ProfileConfig
+    full: ProfileConfig
+    replay: ProfileConfig
+
+
+ProfileName = Literal["base", "bind", "full", "replay"]
+
+
+class GroupProfilesConfig(ConfigModel):
+    G0: ProfileName
+    G1: ProfileName
+    G2: ProfileName
+    G3: ProfileName
+    DEMO: ProfileName
+    RGOLD: ProfileName
+
+
+class CacheConfig(ConfigModel):
+    enabled: bool
+
+
+class DemoConfig(ConfigModel):
+    enabled: bool
+    task_ids: list[str]
+    run_id_prefix: str
+
+
+class MonitorConfig(ConfigModel):
+    nvml: bool
+    sample_ms: int
+
+
+class LoggingConfig(ConfigModel):
+    dir: Path
+    level: str
+
+
+class GatewayConfig(ConfigModel):
+    server: ServerConfig
+    auth: AuthConfig
+    paths_config: Path
+    contracts: Path
+    whitelist: Path
+    bridge: BridgeConfig
+    budgets: BudgetsConfig
+    profiles: ProfilesConfig
+    group_profiles: GroupProfilesConfig
+    cache: CacheConfig
+    demo: DemoConfig
+    monitor: MonitorConfig
+    logging: LoggingConfig
+
+
+class PricingConfig(ConfigModel):
+    prompt_per_1k_tokens: float
+    completion_per_1k_tokens: float
+    currency: str
+
+
+class LLMConfig(ConfigModel):
+    provider: str
+    base_url: str
+    api_key_env: str
+    model: str
+    model_version_note: str
+    temperature: float
+    max_tokens: int
+    request_timeout_s: float
+    max_retries: int
+    retry_backoff_s: list[float]
+    max_retry_after_s: float
+    max_llm_turns: int
+    send_parallel_tool_calls: bool
+    extra_body: dict[str, Any]
+    pricing: PricingConfig
+
+
+class SSEConfig(ConfigModel):
+    data_prefix: str
+    text_field: str
+    done_marker: str
+
+
+class ResponseConfig(ConfigModel):
+    mode: Literal["json", "sse"]
+    text_path: str
+    conversation_id_path: str
+    trace_id_path: str
+    sse: SSEConfig
+
+
+class AgentArtsConfig(ConfigModel):
+    endpoint: str
+    method: str
+    headers: dict[str, str]
+    body_template: str
+    response: ResponseConfig
+    new_conversation_per_task: bool
+    timeout_s: float
+    concurrency: int
+    pause_between_s: float
+    connect_retries: int
+
+
+class OrderConfig(ConfigModel):
+    shuffle_tasks_per_rep: bool
+    interleave_groups: bool
+    seed_from_prereg: str
+
+
+class ConcurrencyConfig(ConfigModel):
+    sessions: int
+
+
+class ReferenceConfig(ConfigModel):
+    enabled: bool
+
+
+class RepeatedReferenceConfig(ReferenceConfig):
+    reps: int
+
+
+class ReferencesConfig(ConfigModel):
+    rgold: ReferenceConfig
+    rref: RepeatedReferenceConfig
+    agentarts_g3: RepeatedReferenceConfig
+
+
+class InfraRetryConfig(ConfigModel):
+    max_reruns: int
+
+
+class ExpPlanConfig(ConfigModel):
+    exp_id: str
+    split: Literal["dev", "test"]
+    task_list: str
+    reps: int
+    groups: list[Literal["G0", "G1", "G2", "G3"]]
+    order: OrderConfig
+    concurrency: ConcurrencyConfig
+    require_cache_warm: bool
+    gateway_url: str
+    references: ReferencesConfig
+    infra_retry: InfraRetryConfig
+
+
+_ENV = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}")
+_Model = TypeVar("_Model", bound=ConfigModel)
+
+
+def _expand(value: Any) -> Any:
+    if isinstance(value, str):
+
+        def replace(match: re.Match[str]) -> str:
+            name, default = match.groups()
+            current = os.environ.get(name)
+            if default is not None and not current:
+                return default
+            if current is None:
+                raise ConfigError(f"Missing required environment variable: {name}")
+            return current
+
+        return _ENV.sub(replace, value)
+    if isinstance(value, list):
+        return [_expand(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _expand(item) for key, item in value.items()}
+    return value
+
+
+def _load(path: str | Path, model: type[_Model]) -> _Model:
+    try:
+        with Path(path).open(encoding="utf-8") as stream:
+            raw = yaml.safe_load(stream)
+    except yaml.YAMLError:
+        raise ConfigError("Invalid YAML configuration") from None
+    if not isinstance(raw, dict):
+        raise ConfigError("Configuration must be a YAML mapping")
+    # Expand only after parsing: environment values cannot inject YAML structure.
+    return model.model_validate(_expand(raw))
+
+
+def load_paths(path: str | Path) -> PathsConfig:
+    return _load(path, PathsConfig)
+
+
+def load_gateway(path: str | Path) -> GatewayConfig:
+    return _load(path, GatewayConfig)
+
+
+def load_llm(path: str | Path) -> LLMConfig:
+    return _load(path, LLMConfig)
+
+
+def load_agentarts(path: str | Path) -> AgentArtsConfig:
+    return _load(path, AgentArtsConfig)
+
+
+def load_exp_plan(path: str | Path) -> ExpPlanConfig:
+    return _load(path, ExpPlanConfig)

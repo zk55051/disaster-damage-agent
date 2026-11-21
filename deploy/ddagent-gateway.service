@@ -1,0 +1,21 @@
+# 复制到 /etc/systemd/system/ddagent-gateway.service，按实际路径修改 WorkingDirectory、ExecStart 与 User。
+[Unit]
+Description=ddagent gateway (DORA-guarded MCP)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=dda
+WorkingDirectory=/opt/dda/repo
+EnvironmentFile=/etc/ddagent/env
+Environment=PYTHONUTF8=1
+ExecStart=/opt/dda/repo/.venv/bin/python -m ddagent gateway serve --config configs/gateway.yaml
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+KillMode=mixed
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

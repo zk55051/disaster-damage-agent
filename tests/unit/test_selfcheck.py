@@ -71,7 +71,7 @@ def test_gateway_transitive_import_graph_has_no_gold():
     assert "ddagent.prereg.verify" in visited and "ddagent.data.public_manifest" not in visited
 
 
-@pytest.mark.parametrize("mode", ["lifecycle", "partial", "cache"])
+@pytest.mark.parametrize("mode", ["lifecycle", "partial", "cache", "recovery"])
 def test_lifespan_cleanup_and_fresh_imports(gateway_case, mode):
     c = gateway_case
     env = {**os.environ, "DDA_AGENT_TOKEN": secrets.token_urlsafe(48),

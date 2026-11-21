@@ -126,6 +126,15 @@ async def lifecycle(config_file: Path, mode: str) -> None:
             await super().stop()
 
     bridge = Bridge(paths.bridge_tmp)
+    if mode == "recovery":
+        from ddagent.gateway.sessions import NewSession, SessionStore
+        store = SessionStore(config, paths)
+        good, _ = await store.create(NewSession(run_id="recovery", task_id="synthetic_0_task0", group="G2"))
+        await store.close(good.session, "done")
+        stable = (store.directory(good) / "session.json").read_bytes()
+        half = paths.runs_root / "recovery/synthetic_1_task0/a1"
+        half.mkdir(parents=True)
+        (half / "inputs.json").write_text("[]\n", encoding="utf-8")
     if mode == "cache":
         async def fail_cache():
             raise RuntimeError("synthetic cache startup failure")
@@ -140,6 +149,13 @@ async def lifecycle(config_file: Path, mode: str) -> None:
     else:
         async with app.router.lifespan_context(app):
             assert all(bridge.alive().values())
+            if mode == "recovery":
+                restored = app.state.sessions
+                assert restored.get(good.session) == good
+                assert (restored.directory(good) / "session.json").read_bytes() == stable
+                state, _ = await restored.create(NewSession(run_id="recovery", task_id="synthetic_1_task0", group="G2"))
+                assert state.attempt_id == "a1"
+                assert len((paths.runs_root / "recovery/index.jsonl").read_text().splitlines()) == 1
     assert bridge.stopped and not any(bridge.alive().values())
     assert not any(n == "ddagent.eval" or n.startswith("ddagent.eval.") or
                    n == "ddagent.data.gold" for n in sys.modules)
@@ -148,7 +164,7 @@ async def lifecycle(config_file: Path, mode: str) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=["setup", "probe", "lifecycle", "partial", "cache"])
+    parser.add_argument("mode", choices=["setup", "probe", "lifecycle", "partial", "cache", "recovery"])
     parser.add_argument("target")
     parser.add_argument("--port", type=int, default=0)
     parser.add_argument("--out", type=Path)

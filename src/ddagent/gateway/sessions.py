@@ -1,6 +1,7 @@
 """Session lifecycle and input receipts; runtime never imports manifest generators."""
 
 import asyncio
+import re
 from datetime import timedelta
 from pathlib import Path
 from typing import Literal
@@ -9,7 +10,8 @@ import anyio
 
 from ddagent.config import GatewayConfig, PathsConfig
 from ddagent.data.io import contained_path, image_relative, read_json
-from ddagent.hashing import sha256_file
+from ddagent.dora_bridge.paths import unaliased_child
+from ddagent.hashing import sha256_file, sha256_text
 from ddagent.ids import new_session_token, next_attempt_id, session_dir_id
 from ddagent.ledger import store as disk
 from ddagent.prereg.verify import verify
@@ -82,9 +84,29 @@ class SessionStore:
         self.locks: dict[str, asyncio.Lock] = {}
         self.run_locks: dict[str, asyncio.Lock] = {}
         self._creation_lock = asyncio.Lock()
+        self._creating: dict[str, Path] = {}
 
     def directory(self, session: Session) -> Path:
+        if session.session in self._creating:
+            return self._creating[session.session]
         return disk.child(self.paths.runs_root, session.run_id, session.task_id, session.attempt_id)
+
+    def _quarantine_creation(self, directory: Path, reason: str) -> None:
+        """Retain unpublished bytes and a diagnostic; never infer a successful session."""
+        recovery = disk.child(self.paths.runs_root, "_session_recovery")
+        recovery.mkdir(exist_ok=True)
+        relative = directory.relative_to(self.paths.runs_root).as_posix()
+        prefix = sha256_text(relative)[:24]
+        number = 0
+        destination = disk.child(recovery, f"{prefix}-{number}")
+        while destination.exists():
+            number += 1
+            destination = disk.child(recovery, f"{prefix}-{number}")
+        # Journal intent first: a failed move is retried by the next load.
+        disk.append_jsonl(disk.child(recovery, "events.jsonl"),
+                          {"at": utc_now_iso(), "source": relative,
+                           "quarantine": destination.name, "reason": reason})
+        disk.replace(directory, destination)
 
     def get(self, token: str) -> Session | None:
         return self.sessions.get(token) if isinstance(token, str) else None
@@ -117,6 +139,9 @@ class SessionStore:
         """Recover interrupted attempts as infrastructure failures, preserving records."""
         self.paths.runs_root.mkdir(parents=True, exist_ok=True)
         for run in sorted(self.paths.runs_root.iterdir()):
+            if run.name == "_session_recovery":
+                disk.child(self.paths.runs_root, run.name)
+                continue
             if not run.is_dir():
                 continue
             run = disk.child(self.paths.runs_root, run.name)
@@ -128,6 +153,21 @@ class SessionStore:
                     if not attempt.is_dir():
                         continue
                     attempt = disk.child(task, attempt.name)
+                    if re.fullmatch(r"_creating-s-[0-9a-f]{16}", attempt.name):
+                        self._quarantine_creation(attempt, "unpublished_creation")
+                        continue
+                    if not disk.child(attempt, "session.json").exists():
+                        # T07 legacy failure shape: only inputs and interrupted
+                        # atomic-write temporaries, with no committed evidence.
+                        entries = list(attempt.iterdir())
+                        if not re.fullmatch(r"a[1-9][0-9]*", attempt.name) or any(not p.is_file() or (p.name != "inputs.json" and
+                                                  not p.name.startswith(".ledger-")) for p in entries):
+                            raise ValueError("missing committed session state")
+                        for entry in entries:
+                            # Validate identity even for hidden temporary leaves.
+                            unaliased_child(attempt, entry.name)
+                        self._quarantine_creation(attempt, "legacy_unpublished_creation")
+                        continue
                     session = Session.model_validate(read_json(disk.child(attempt, "session.json")))
                     if self.directory(session) != attempt or session.session in self.sessions:
                         raise ValueError("persisted session scope mismatch")
@@ -167,6 +207,10 @@ class SessionStore:
             if not result["ok"]:
                 raise SessionConflict("test requires matching preregistration stages 1 and 2")
         parent = disk.child(self.paths.runs_root, request.run_id, request.task_id)
+        if parent.exists():
+            for entry in sorted(parent.iterdir()):
+                if re.fullmatch(r"_creating-s-[0-9a-f]{16}", entry.name):
+                    self._quarantine_creation(disk.child(parent, entry.name), "unpublished_creation")
         existing = [p.name for p in parent.iterdir() if p.is_dir()] if parent.exists() else []
         attempt = request.attempt_id or next_attempt_id(existing)
         directory = disk.child(parent, attempt)
@@ -200,10 +244,15 @@ class SessionStore:
                           state_history=[StateTransition(state="open", at=now, reason="created")],
                           next_step=0, answer_retries_left=self.gateway.budgets.answer_retries,
                           submitted_by=None, public_task_sha256=sha256_file(manifest), client=request.client)
-        directory.mkdir(parents=True, exist_ok=False)
-        # Incomplete directories are retained if disk writes fail; never overwrite them.
-        disk.write_json(disk.child(directory, "inputs.json"), [r.model_dump(mode="json") for r in records])
-        self.persist(session)
+        staging = disk.child(parent, "_creating-" + session.session)
+        staging.mkdir(parents=True, exist_ok=False)
+        self._creating[session.session] = staging
+        try:
+            disk.write_json(disk.child(staging, "inputs.json"), [r.model_dump(mode="json") for r in records])
+            self.persist(session)
+            disk.replace(staging, directory)
+        finally:
+            self._creating.pop(session.session, None)
         self.sessions[session.session], self.inputs[session.session] = session, records
         self.locks[session.session] = asyncio.Lock()
         self.run_locks.setdefault(session.run_id, asyncio.Lock())

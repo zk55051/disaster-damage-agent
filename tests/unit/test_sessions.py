@@ -177,3 +177,75 @@ async def test_declared_crs_is_not_file_crs_and_png_frame(gateway_case):
     pre, post = records["@in.pre_image.image_path"], records["@in.post_image.image_path"]
     assert pre.declared.spatial_coordinate_system == "EPSG:4326" and pre.file.crs == "EPSG:32628"
     assert post.file.crs is None and post.frame == "pixel:@in.post_image.image_path"
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("failure", ["inputs", "session", "publish", "after_publish"])
+async def test_interrupted_creation_recovers_without_overwriting(gateway_case, monkeypatch, failure):
+    from ddagent.ledger import store as disk
+
+    c = gateway_case
+    good, _ = await create(c)
+    await c.store.close(good.session, "done")
+    stable = {p: p.read_bytes() for p in c.store.directory(good).iterdir() if p.is_file()}
+    index = (c.paths.runs_root / "sessions/index.jsonl").read_bytes()
+    original_write, original_replace = disk.write_json, disk.replace
+
+    def write(path, value):
+        if path.name == {"inputs": "inputs.json", "session": "session.json"}.get(failure):
+            raise OSError("synthetic creation write failure")
+        return original_write(path, value)
+
+    def replace(src, dst):
+        if src.is_dir() and dst.name == "a1":
+            if failure == "after_publish":
+                original_replace(src, dst)
+            if failure in {"publish", "after_publish"}:
+                raise OSError("synthetic interrupted publish")
+        return original_replace(src, dst)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(disk, "write_json", write)
+        patch.setattr(disk, "replace", replace)
+        with pytest.raises(OSError):
+            await create(c, task_id="synthetic_1_task0")
+    fresh = SessionStore(c.config, c.paths)
+    fresh.load()
+    recovered, _ = await fresh.create(NewSession(run_id="sessions", task_id="synthetic_1_task0", group="G2"))
+    assert recovered.attempt_id == ("a2" if failure == "after_publish" else "a1")
+    assert all(p.read_bytes() == data for p, data in stable.items())
+    assert (c.paths.runs_root / "sessions/index.jsonl").read_bytes() == index
+    assert len(fresh.sessions) == (3 if failure == "after_publish" else 2)
+
+
+@pytest.mark.anyio
+async def test_legacy_half_directory_quarantined_but_committed_damage_rejected(gateway_case):
+    c = gateway_case
+    good, _ = await create(c)
+    await c.store.close(good.session, "done")
+    half = c.paths.runs_root / "sessions/synthetic_1_task0/a1"
+    half.mkdir(parents=True)
+    (half / "inputs.json").write_bytes((c.store.directory(good) / "inputs.json").read_bytes())
+    fresh = SessionStore(c.config, c.paths)
+    fresh.load()
+    assert fresh.get(good.session) == good
+    assert not half.exists()
+    diagnostics = c.paths.runs_root / "_session_recovery/events.jsonl"
+    rows = [json.loads(row) for row in diagnostics.read_text().splitlines()]
+    assert rows[-1]["reason"] == "legacy_unpublished_creation"
+    restored, _ = await fresh.create(NewSession(run_id="sessions", task_id="synthetic_1_task0", group="G2"))
+    assert restored.attempt_id == "a1"
+    (c.store.directory(good) / "session.json").write_text("broken", encoding="utf-8")
+    with pytest.raises(ValueError):
+        SessionStore(c.config, c.paths).load()
+
+
+@pytest.mark.anyio
+async def test_missing_session_with_call_evidence_is_not_discarded(gateway_case):
+    c = gateway_case
+    half = c.paths.runs_root / "sessions/synthetic_1_task0/a1"
+    half.mkdir(parents=True)
+    (half / "calls.jsonl").write_text("{}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="committed"):
+        SessionStore(c.config, c.paths).load()
+    assert (half / "calls.jsonl").read_text() == "{}\n"

@@ -1,0 +1,187 @@
+{
+  "scope": "W / synthetic / loopback / FakeBridge",
+  "create": {
+    "status": 201,
+    "attempt_id": "a1",
+    "profile": "bind"
+  },
+  "tools": [
+    "calc_div",
+    "ras_area",
+    "ras_vectorize",
+    "seg_building_damage",
+    "seg_building_damage_opt_sar",
+    "vec_buffer",
+    "vec_connected_components",
+    "vec_intersect",
+    "meta_inspect_scene",
+    "ledger_list_artifacts",
+    "task_submit_answer"
+  ],
+  "transport_session_created": true,
+  "calls": [
+    {
+      "artifacts": [
+        {
+          "handle": "@s0.mask_path",
+          "kind": "raster_mask",
+          "valid_empty": false
+        }
+      ],
+      "notes": [],
+      "result": {
+        "classes": {
+          "1": "intact",
+          "2": "partially damaged",
+          "3": "totally destroyed"
+        },
+        "mask_path": "@s0.mask_path",
+        "tool": "seg.building_damage"
+      },
+      "schema_version": "1.0",
+      "status": "ok",
+      "step": 0,
+      "tool": "seg_building_damage"
+    },
+    {
+      "artifacts": [],
+      "notes": [],
+      "result": {
+        "area_m2": 92.16,
+        "pixel_count": 1024,
+        "pixel_size_m": 0.3,
+        "tool": "ras.area"
+      },
+      "schema_version": "1.0",
+      "status": "ok",
+      "step": 1,
+      "tool": "ras_area"
+    },
+    {
+      "artifacts": [],
+      "notes": [],
+      "result": {
+        "artifacts": [
+          {
+            "class_schema": {
+              "1": "intact",
+              "2": "partially damaged",
+              "3": "totally destroyed"
+            },
+            "feature_count": null,
+            "handle": "@s0.mask_path",
+            "kind": "raster_mask",
+            "producer_tool": "seg.building_damage",
+            "step": 0,
+            "valid_empty": false
+          }
+        ]
+      },
+      "schema_version": "1.0",
+      "status": "ok",
+      "step": 2,
+      "tool": "ledger_list_artifacts"
+    },
+    {
+      "artifacts": [],
+      "notes": [],
+      "result": {
+        "inputs": [
+          {
+            "bands": null,
+            "crs": "EPSG:4326",
+            "georeferenced": true,
+            "handle": "@in.osm.image_path",
+            "height": null,
+            "modality": "optical",
+            "pixel_size_m": 0.3,
+            "role": "vector_layer",
+            "width": null
+          },
+          {
+            "bands": 3,
+            "crs": "EPSG:32628",
+            "georeferenced": true,
+            "handle": "@in.post_image.image_path",
+            "height": 64,
+            "modality": "optical",
+            "pixel_size_m": 0.3,
+            "role": "post_image",
+            "width": 64
+          },
+          {
+            "bands": 3,
+            "crs": "EPSG:32628",
+            "georeferenced": true,
+            "handle": "@in.pre_image.image_path",
+            "height": 64,
+            "modality": "optical",
+            "pixel_size_m": 0.3,
+            "role": "pre_image",
+            "width": 64
+          }
+        ]
+      },
+      "schema_version": "1.0",
+      "status": "ok",
+      "step": 3,
+      "tool": "meta_inspect_scene"
+    }
+  ],
+  "close": {
+    "session": "s-ec7382acd119eb8a",
+    "state": "aborted"
+  },
+  "recorded_at": "2026-11-21T22:47:16.987Z",
+  "implementation_worktree": {
+    "branch": "task/T07-minimal-gateway",
+    "dirty": true,
+    "source_sha256": {
+      "src/ddagent/gateway/__init__.py": "1f14814eb436e348ede606d556bb0efbc8284cc328b7e906d77c508fe0f249c1",
+      "src/ddagent/gateway/admin.py": "2726ad4371b7506f3368c5cfd4fcee53378bb42d98f527898368525e43c55f8e",
+      "src/ddagent/gateway/app.py": "0ce8d659f6e0faca69c887e912a0ec207b525f364739e4fc7405da6217a8559c",
+      "src/ddagent/gateway/auth.py": "92a666066739fd6cde5c106f79c67b140b38c113b2e7a44f3efd5e98792ea223",
+      "src/ddagent/gateway/cache.py": "1f14814eb436e348ede606d556bb0efbc8284cc328b7e906d77c508fe0f249c1",
+      "src/ddagent/gateway/evidence.py": "1f14814eb436e348ede606d556bb0efbc8284cc328b7e906d77c508fe0f249c1",
+      "src/ddagent/gateway/executor.py": "17ac217d6e3244b2af507e8c10f051e611d286fbe824c7ecfd29e90d6dfd22ff",
+      "src/ddagent/gateway/idempotency.py": "1f14814eb436e348ede606d556bb0efbc8284cc328b7e906d77c508fe0f249c1",
+      "src/ddagent/gateway/mcp_server.py": "72f9a096e0b541f8cf2ff866fdc3dafbb49c09965ac0573960dbb3f8e3102ca5",
+      "src/ddagent/gateway/monitor.py": "1592eeb4a7e0d54ec87daa82e9dee90b9b2516a7dd59f1e84bae5567cb0a7934",
+      "src/ddagent/gateway/parameters.py": "523e2c4ddd9929cb97f488405ee23643dd26772f686fc31026b0054d1be0e5d4",
+      "src/ddagent/gateway/selfcheck.py": "1da8816796f9efb1d2aae370bbaff57df229ad479122c0c78010247de23a2b09",
+      "src/ddagent/gateway/sessions.py": "5eb9822c333d3fa4bcbc59556b9a53aa2dd9ad19e36dfd36f8b9a29fdb7f2125",
+      "src/ddagent/ledger/__init__.py": "440927ebea8621ff8d4a570a7005a18fe72c9ce25630493dc48654b308000627",
+      "src/ddagent/ledger/handles.py": "5d8ab47896056128de7a2173618b1513166008e9067c5d9c194e46e1c1122497",
+      "src/ddagent/ledger/ledger.py": "440927ebea8621ff8d4a570a7005a18fe72c9ce25630493dc48654b308000627",
+      "src/ddagent/ledger/store.py": "d76206858b8ed33387b123aad1bf95318a9d8ac6d9c13a7aaea2670fc302d994"
+    }
+  },
+  "health": {
+    "ok": true,
+    "version": "0.1.0",
+    "ddagent_commit": "4663012f848156501cc11c9b21a02b733d4d34a9",
+    "dora_commit": "0463254facde24302fa4fef360975f6d1f195eee",
+    "bridge": {
+      "mode": "persistent",
+      "servers_alive": {
+        "perception": true,
+        "calculate": true,
+        "analysis": true
+      }
+    },
+    "cuda": false,
+    "uptime_s": 0.28200000000651926
+  },
+  "actual_url": "http://127.0.0.1:50925",
+  "verification": {
+    "calls_parse": 4,
+    "inputs_parse": 3,
+    "index_calls": 4,
+    "all_calls_succeeded": true,
+    "real_data": false,
+    "GPU": false,
+    "AgentArts": false,
+    "public_network": false,
+    "gateway_process_reaped": true
+  }
+}

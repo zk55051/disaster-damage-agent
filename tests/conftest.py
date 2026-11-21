@@ -32,6 +32,32 @@ def anyio_backend():
 
 
 @pytest.fixture
+def gateway_case(tmp_path):
+    """Only resource fixtures and hand-authored PublicTasks; never gold imports."""
+    import importlib.util
+    from types import SimpleNamespace
+
+    from ddagent.config import load_gateway, load_paths
+    from ddagent.contracts.loader import load_contracts
+    from ddagent.dora_bridge.fake_bridge import FakeBridge
+    from ddagent.gateway.executor import Executor
+    from ddagent.gateway.sessions import SessionStore
+
+    helper_path = Path(__file__).parent / "helpers/gateway_synthetic.py"
+    spec = importlib.util.spec_from_file_location("gateway_case_helper", helper_path)
+    helper = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(helper)
+    config = load_gateway(helper.setup(tmp_path / "gateway", 0))
+    paths = load_paths(config.paths_config)
+    contracts = load_contracts(config.contracts)
+    paths.runs_root.mkdir()
+    store = SessionStore(config, paths)
+    bridge = FakeBridge(paths.bridge_tmp)
+    return SimpleNamespace(config=config, paths=paths, contracts=contracts, store=store, bridge=bridge,
+                           executor=Executor(config, contracts, store, bridge))
+
+
+@pytest.fixture
 def mini_data(tmp_path):
     target = tmp_path / "data_full"
     shutil.copytree(Path(__file__).parent / "fixtures/mini_dora", target)

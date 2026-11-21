@@ -94,7 +94,8 @@ def _register_arguments(parser: argparse.ArgumentParser, command: str) -> None:
     if command == "dora patch-status":
         options["--dora-root"] = {"default": "third_party/DORA"}
     if command == "gateway serve":
-        options["--config"] = {}
+        options["--config"] = {"default": "configs/gateway.yaml"}
+        options["--bridge"] = {"choices": ("stdio", "fake"), "default": "stdio"}
     if command == "gateway check-public":
         options["--url"] = {}
     if command in ("admin new-session", "admin close", "prompt render"):
@@ -136,6 +137,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _t04(args)
     if getattr(args, "task", None) == "T06":
         return _t06(args)
+    if getattr(args, "task", None) == "T07":
+        return _t07(args)
     if args.group == "doctor":
         from ddagent.doctor import collect_diagnostics
 
@@ -177,6 +180,54 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     print(f"not implemented yet ({args.task})")
     return 2
+
+
+def _t07(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    import uvicorn
+
+    from ddagent.config import load_gateway
+    from ddagent.contracts.loader import load_contracts
+    from ddagent.contracts.merge import load_whitelist
+    from ddagent.gateway.app import create_app
+    from ddagent.gateway.selfcheck import selfcheck
+    from ddagent.prereg.snapshot import project_paths
+
+    try:
+        root = Path.cwd()
+        config = load_gateway(args.config)
+        config = config.model_copy(update={
+            key: (getattr(config, key) if getattr(config, key).is_absolute() else root / getattr(config, key)).resolve()
+            for key in ("paths_config", "contracts", "whitelist")})
+        config.logging.dir = (root / config.logging.dir).resolve()
+        paths = project_paths(root, config.paths_config)
+        selfcheck(config, paths)
+        contracts = load_contracts(config.contracts)
+        if config.whitelist.exists():
+            whitelist = load_whitelist(config.whitelist)
+            if set(whitelist.tools) != set(contracts.tools) or contracts.whitelist != whitelist:
+                raise ValueError("whitelist does not match contracts; export contracts first")
+        elif contracts.whitelist_source == "formal":
+            raise ValueError("formal contracts require the matching whitelist")
+        if args.bridge == "fake":
+            from ddagent.dora_bridge.fake_bridge import FakeBridge
+
+            bridge = FakeBridge(paths.bridge_tmp)
+        else:
+            from ddagent.dora_bridge.stdio_bridge import StdioBridge
+
+            bridge = StdioBridge(paths.bridge_tmp, paths.data_public, contracts=contracts,
+                                mode=config.bridge.mode, servers=config.bridge.servers,
+                                cuda_visible_devices=config.bridge.cuda_visible_devices)
+        app = create_app(config, paths, contracts, bridge)
+        uvicorn.run(app, host=config.server.host, port=config.server.port, workers=1,
+                    proxy_headers=False, access_log=False, log_level=config.logging.level.lower())
+        return 0
+    except (OSError, ValueError, RuntimeError):
+        # Exception text from config validation may contain environment values.
+        print("gateway startup failed: check configuration, isolation and token requirements", file=sys.stderr)
+        return 1
 
 
 def _t06(args: argparse.Namespace) -> int:

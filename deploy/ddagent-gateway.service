@@ -10,11 +10,13 @@ User=dda
 WorkingDirectory=/opt/dda/repo
 EnvironmentFile=/etc/ddagent/env
 Environment=PYTHONUTF8=1
-ExecStart=/opt/dda/repo/.venv/bin/python -m ddagent gateway serve --config configs/gateway.yaml
+ExecStart=/opt/dda/repo/.venv/bin/python -m ddagent gateway serve --config configs/gateway.yaml --bridge stdio
 Restart=on-failure
 RestartSec=5
-TimeoutStopSec=30
+# Allow a 240 s call plus bounded stdio initialization/cleanup to drain.
+TimeoutStopSec=330
 KillMode=mixed
+UMask=0077
 LimitNOFILE=65536
 
 [Install]

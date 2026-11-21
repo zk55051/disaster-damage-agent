@@ -52,3 +52,11 @@ Codex 遇到规格歧义、规格错误或缺少外部信息时，在这里追�
 - `vec.buffer`：analysis.py L2386–L2388 的空输入分支返回 buffer_path=None 与 empty_input note，却省略 value_outputs 中的 distance_input_m（仅正常分支 L2415 写出）。当前 Q1 即使承认有效空，仍会因数值键缺失拒绝。
 
 T02 已暂停对此处的语义修订：未新增 nullable 字段、未删 value_outputs、未改变 03 或 overrides，也未在导出器中推测修复。原样导出仍准确；是否维持严格拒绝或定义条件性输出要求，由人确认后另行修改，后续 Guard 实现不得静默猜测。Q-001–Q-004 继续原样待定。
+
+## T07 执行记录（2026-11-21）
+
+- Q-003 保持未决；本轮仅完成随机回环端口、FakeBridge 合成联调与可配置部署模板，没有选择区域、域名或证书，没有部署云资源。
+- Q-004/Q-005/Q-006 保持未决；Q-005 涉及的完整 Post-Guard 可空/缺失数值语义留给后续任务。T07 按交接的明确要求只检查 stub/error，error 键存在即失败（包括空字符串），不据此修改冻结契约。
+- Q-007 的既有用户授权继续有效，未改 T06 的精确解包。
+- 启动自检区分拒绝根的配置引用（data_full/gold_root）与实际运行路径；不打开前两者，eval_root 只供离线评测。真实网关在新进程验证禁止导入 eval/data.gold，未删除 sys.modules 项。
+- T07 close 不伪造尚属 T10 的 ReplayRecord；答案/证据接口明确未实现，未把工具链成功称为 GPU 或 AgentArts 验收。详见 docs/codex_reports/T07.md。本轮没有新增需人裁定的协议问题。

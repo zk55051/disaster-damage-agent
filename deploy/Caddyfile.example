@@ -4,9 +4,9 @@
 	encode gzip
 
 	# 只转发网关需要的路径；其他一律 404
-	@gateway path /mcp /mcp/* /healthz /evidence/* /artifacts/*
+	@gateway path /mcp /healthz /evidence/* /artifacts/*
 	handle @gateway {
-		reverse_proxy 127.0.0.1:8080 {
+		reverse_proxy {$DDA_GATEWAY_UPSTREAM:127.0.0.1:8080} {
 			flush_interval -1          # Streamable HTTP / SSE 需要即时刷新
 			transport http {
 				read_timeout 300s      # > 单步工具超时 240 s（01 §7）

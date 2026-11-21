@@ -15,7 +15,8 @@ import math
 import os
 import re
 import time
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from functools import partial
 from pathlib import Path
 
@@ -23,7 +24,7 @@ import anyio
 import numpy as np
 
 from ddagent.dora_bridge import dora_compat as cpu
-from ddagent.dora_bridge.base import BridgeResult
+from ddagent.dora_bridge.base import BridgeResult, TaskLock
 from ddagent.dora_bridge.normalize import normalize_tool_arguments
 from ddagent.dora_bridge.paths import session_directory
 from ddagent.timeutil import utc_now_iso
@@ -36,13 +37,23 @@ FUNCTIONS = {"ras.area": cpu.ras_area, "ras.vectorize": cpu.ras_vectorize,
              "vec.buffer": cpu.vec_buffer, "calc.div": cpu.calc_div}
 
 
-class FakeBridge:
+class FakeBridge(TaskLock):
+    synthetic = True
+
     def __init__(self, temp_root: str | Path, fault: dict | Callable | None = None):
+        super().__init__()
         self.temp_root = Path(temp_root).resolve()
         self.fault = fault
         self._alive = dict.fromkeys(SERVERS.values(), False)
         self._model = None
         self._active: set[anyio.CancelScope] = set()
+
+    @asynccontextmanager
+    async def service(self, tool: str) -> AsyncIterator[int]:
+        self._require_lock()
+        if tool not in SERVERS:
+            raise ValueError("unsupported fake tool")
+        yield os.getpid()
 
     async def start(self) -> None:
         self.temp_root.mkdir(parents=True, exist_ok=True)

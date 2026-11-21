@@ -11,7 +11,6 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 # Independent specification-derived inventory; no implementation mapping imported.
 PLACEHOLDERS = {
-    "T06": ["smoke perception", "dora patch-status"],
     "T07": ["gateway serve"],
     "T12": ["admin new-session", "admin close", "prompt render", "run local"],
     "T13": ["run g0", "run rgold"],

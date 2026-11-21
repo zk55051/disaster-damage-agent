@@ -20,6 +20,9 @@ CONTENT = b"synthetic MCP fixture\n"
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--temp_dir", required=True)
+    parser.add_argument("--bridge-tools", action="store_true")
+    parser.add_argument("--no-initialize", action="store_true")
+    parser.add_argument("--ignore-eof", action="store_true")
     args = parser.parse_args()
     root = Path(args.temp_dir).resolve()
     root.mkdir(parents=True, exist_ok=True)
@@ -50,7 +53,36 @@ def main() -> None:
     def crash() -> dict:
         os._exit(23)
 
+    if args.bridge_tools:
+        @server.tool(name="calc.div")
+        async def divide(a: float, b: float) -> dict:
+            if a == -1:
+                await anyio.sleep(b)
+            if a == -2:
+                os._exit(24)
+            return {"tool": "calc.div", "ratio": a / b if b else 0, "pid": os.getpid()}
+
+        @server.tool(name="seg.building_damage")
+        def segment(pre_image_path: str, post_image_path: str) -> dict:
+            return echo_write()
+
+        @server.tool(name="seg.building_damage_opt_sar")
+        def segment_sar(pre_image_path: str, post_image_path: str) -> dict:
+            return echo_write()
+
+        @server.tool(name="ras.area", structured_output=False)
+        def raw(mask_path: str, classes: list[int] | None = None, pixel_size_m: float = 1) -> str:
+            return "deliberately not JSON"
+
+    if args.no_initialize:
+        import time
+        time.sleep(60)
+        return
+
     server.run(transport="stdio")
+    if args.ignore_eof:
+        import time
+        time.sleep(60)
 
 
 if __name__ == "__main__":

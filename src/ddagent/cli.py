@@ -84,7 +84,15 @@ def _register_arguments(parser: argparse.ArgumentParser, command: str) -> None:
     if command in ("smoke perception", "agentarts probe-message"):
         options["--task-id"] = {}
     if command == "smoke perception":
-        options["--runs"] = {"type": int}
+        options["--task-id"] = {"required": True}
+        options["--runs"] = {"type": int, "default": 5}
+        options["--mode"] = {"choices": ("persistent", "per_call")}
+        options["--out"] = {}
+        options["--paths-config"] = {"default": "configs/paths.yaml"}
+        options["--gateway-config"] = {"default": "configs/gateway.yaml"}
+        options["--gpu-index"] = {"type": int, "default": 0, "help": "NVML physical device index"}
+    if command == "dora patch-status":
+        options["--dora-root"] = {"default": "third_party/DORA"}
     if command == "gateway serve":
         options["--config"] = {}
     if command == "gateway check-public":
@@ -126,6 +134,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _t03(args)
     if getattr(args, "task", None) == "T04":
         return _t04(args)
+    if getattr(args, "task", None) == "T06":
+        return _t06(args)
     if args.group == "doctor":
         from ddagent.doctor import collect_diagnostics
 
@@ -167,6 +177,41 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     print(f"not implemented yet ({args.task})")
     return 2
+
+
+def _t06(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    if args.group == "dora":
+        from ddagent.dora_bridge.patch_status import patch_status
+
+        status = patch_status(args.dora_root)
+        print(canonical_json({"status": status}))
+        return 1 if status == "unknown" else 0
+    import anyio
+
+    from ddagent.config import load_gateway
+    from ddagent.pipelines.smoke import load_case, run_smoke
+
+    try:
+        # Deny heldout/unknown IDs before loading gold or starting any services.
+        load_case(Path.cwd(), args.task_id, args.paths_config)
+        gateway = load_gateway(args.gateway_config)
+        async def run():
+            return await run_smoke(Path.cwd(), args.task_id, runs=args.runs,
+                mode=args.mode or gateway.bridge.mode, out=args.out, paths_config=args.paths_config,
+                gpu_index=args.gpu_index, timeout_s=gateway.bridge.step_timeout_s,
+                gateway_config=args.gateway_config,
+                mtime_tolerance_s=gateway.bridge.mtime_tolerance_s,
+                bridge_options={"servers": gateway.bridge.servers,
+                                "cuda_visible_devices": gateway.bridge.cuda_visible_devices})
+        report = anyio.run(run)
+        print(canonical_json({"summary": report["summary"], "gates": report["gates"],
+                              "stage1_pass": report["stage1_pass"]}))
+        return 0 if report["summary"]["all_ok"] else 1
+    except (OSError, ValueError, RuntimeError, KeyError) as exc:
+        print(f"smoke perception failed: {exc}", file=sys.stderr)
+        return 1
 
 
 def _t04(args: argparse.Namespace) -> int:

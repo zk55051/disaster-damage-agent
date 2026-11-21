@@ -1,0 +1,20 @@
+--- a/dora/tools/segmentation/inference.py
++++ b/dora/tools/segmentation/inference.py
+@@ -52,7 +52,7 @@
+ @torch.no_grad()
+ def predict_probs(model: torch.nn.Module, image, kernel_size, stride, *,
+                   preprocess: Callable = lambda x: x.permute(0, 3, 1, 2).float(),
+-                  batch_size: int = 2, device: str = "cuda") -> torch.Tensor:
++                  batch_size: int = 1, device: str = "cuda") -> torch.Tensor:
+     """Average overlapping window predictions of an ``H x W x C`` image into a ``[K, H, W]`` tensor."""
+     h, w = image.shape[:2]
+     probs = counts = None
+@@ -68,7 +68,7 @@
+ @torch.no_grad()
+ def predict_labels_out_of_core(model: torch.nn.Module, image, kernel_size, stride, *,
+                                preprocess: Callable = lambda x: x.permute(0, 3, 1, 2).float(),
+-                               batch_size: int = 2, device: str = "cuda") -> np.ndarray:
++                               batch_size: int = 1, device: str = "cuda") -> np.ndarray:
+     """Same as ``predict_probs(...).argmax(0)`` but accumulates on disk; returns a ``uint8`` label map."""
+     h, w = image.shape[:2]
+     with tempfile.TemporaryFile() as prob_file, tempfile.TemporaryFile() as count_file:

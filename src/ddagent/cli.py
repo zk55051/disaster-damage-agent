@@ -222,6 +222,7 @@ def _t03(args: argparse.Namespace) -> int:
                 raise ValueError("11-tool whitelist cannot reach 95% complete-question coverage; review summary")
             print(f"inventory: {len(rows)} questions; draft whitelist coverage={draft['coverage']:.6f}; approval pending")
         elif args.command == "split":
+            from ddagent.data.public_manifest import prepare_manifests
             from ddagent.data.split import split_inventory
 
             if "stage1" in registration:
@@ -243,6 +244,9 @@ def _t03(args: argparse.Namespace) -> int:
             if sources != summary["source_tasks_sha256"]:
                 raise ValueError("source tasks changed since inventory")
             split = split_inventory(rows, sources, split_seed=args.split_seed, sample_seed=args.sample_seed)
+            # Once development questions are exposed, a new selection cannot
+            # silently move them into holdout. Validate before replacing split.
+            prepare_manifests(paths.data_full, paths.public_tasks, "dev", split["dev_task_ids"], overrides)
             publish_files({paths.event_split: json_bytes(split)})
             print(f"split: {len(split['dev_events'])} dev events; {len(split['test_task_ids'])} heldout questions")
             if split["diagnostics"]["fewer_than_20"]:

@@ -1,6 +1,7 @@
 """Gold-side PublicTask construction; no gold fields cross the public boundary."""
 
 import copy
+import json
 from pathlib import Path
 
 from ddagent.data.dora_compat import PATH_SUFFIXES, normalize_classes_for_tools
@@ -96,4 +97,36 @@ def prepare_manifests(data_full: Path, public_tasks: Path, split: str, task_ids:
         documents[public_tasks / split / filename] = json_bytes(public.model_dump(mode="json"))
     if len(documents) != len(wanted):
         raise ValueError("split contains unknown task IDs")
+    if split == "dev":
+        validate_published_dev(public_tasks, documents)
     return documents
+
+
+def validate_published_dev(public_tasks: Path, documents: dict[Path, bytes]) -> None:
+    """Fail before writes if an existing publication differs; never remove it.
+
+    Comparing complete public records also validates event membership and source
+    provenance. An absent/empty directory is the first publication, not a cache.
+    """
+    directory = public_tasks / "dev"
+    if directory.is_symlink():
+        raise ValueError("published dev directory must not be a symlink")
+    if not directory.exists():
+        return
+    if not directory.is_dir():
+        raise ValueError("published dev destination is not a directory")
+    entries = list(directory.iterdir())
+    if not entries:
+        return
+    expected = {p.name: json.loads(content) for p, content in documents.items()}
+    if {p.name for p in entries} != set(expected):
+        raise ValueError("published dev manifests differ from current split; refusing changes")
+    for path in entries:
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("published dev contains a non-regular file")
+        try:
+            actual = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            raise ValueError("published dev manifest is unreadable or invalid") from None
+        if actual != expected[path.name]:
+            raise ValueError("published dev manifest differs from current split or source")

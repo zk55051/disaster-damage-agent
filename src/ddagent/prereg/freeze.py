@@ -44,6 +44,9 @@ def freeze(project_root: str | Path, *, stage: int, paths_config: str | Path = "
         for key in ("dev_events", "test_events", "dev_task_ids", "test_task_ids_all", "test_task_ids", "n_by_stratum"):
             if split[key] != expected_split[key]:
                 raise ValueError("event split does not match preregistered selection rules")
+        # Validate an existing dev publication before preparing any frozen output.
+        # This does not publish a missing dev directory.
+        prepare_manifests(paths.data_full, paths.public_tasks, "dev", split["dev_task_ids"], overrides)
         documents = prepare_manifests(paths.data_full, paths.public_tasks, "test", ids, overrides, allow_test=True)
         destination = paths.public_tasks / "test"
         if destination.exists() and any(destination.iterdir()):

@@ -24,14 +24,14 @@ def publish_files(documents: dict[Path, bytes]) -> None:
 def safe_relative(value: str) -> Path:
     win = PureWindowsPath(value)
     posix = PurePosixPath(value.replace("\\", "/"))
-    if not value or ":" in value or "\x00" in value or win.drive or win.root or posix.is_absolute() or ".." in posix.parts:
+    if not posix.parts or ":" in value or "\x00" in value or win.drive or win.root or posix.is_absolute() or ".." in posix.parts:
         raise ValueError("path must be relative and remain inside its root")
     return Path(*posix.parts)
 
 
 def image_relative(value: str) -> Path:
-    relative = safe_relative(value)
-    return relative if relative.parts[0] in ("images", "checkpoints") else Path("images") / relative
+    # DORA benchmark.resolve_paths: every relative input is beneath IMAGES_DIR.
+    return Path("images") / safe_relative(value)
 
 
 def contained_path(root: Path, relative: str | Path) -> Path:

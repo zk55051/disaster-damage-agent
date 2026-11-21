@@ -1,1 +1,87 @@
-"""预登记两阶段冻结与校验（05 §6）。"""
+"""Initial two-stage freeze (05 §6); formal invocations belong to the human."""
+
+from pathlib import Path
+
+from ddagent.data.io import json_bytes, publish_files, read_json
+from ddagent.hashing import canonical_json, sha256_bytes, sha256_file, sha256_text
+from ddagent.prereg.snapshot import (
+    AUDIT_DOCS,
+    INFRA_POLICY,
+    code_snapshot,
+    git,
+    project_paths,
+    protocol_snapshot,
+)
+from ddagent.timeutil import utc_now_iso
+
+
+def freeze(project_root: str | Path, *, stage: int, paths_config: str | Path = "configs/paths.yaml") -> dict:
+    root = Path(project_root).resolve()
+    paths = project_paths(root, paths_config)
+    existing = read_json(paths.preregistration) if paths.preregistration.exists() else {"schema_version": "1.0"}
+    if stage == 1:
+        if "stage1" in existing or "stage2" in existing:
+            raise ValueError("stage 1 is immutable and already frozen")
+        # Gold imports are deliberately local; verification is safe for gateway callers.
+        from ddagent.data.gold import source_task_hashes
+        from ddagent.data.inventory import build_inventory
+        from ddagent.data.public_manifest import prepare_manifests
+        from ddagent.data.split import split_inventory
+
+        split = read_json(paths.event_split)
+        ids = split["test_task_ids"]
+        if not ids or len(ids) != len(set(ids)) or set(ids).intersection(split["dev_task_ids"]):
+            raise ValueError("invalid or overlapping frozen task IDs")
+        if set(split["dev_events"]).intersection(split["test_events"]):
+            raise ValueError("overlapping split events")
+        sources = source_task_hashes(paths.data_full)
+        if sources != split["source_tasks_sha256"]:
+            raise ValueError("source tasks changed since splitting")
+        override_file = root / "configs/event_map.overrides.json"
+        overrides = read_json(override_file) if override_file.exists() else {}
+        rows, _ = build_inventory(paths.data_full, overrides)
+        expected_split = split_inventory(rows, sources, split_seed=split["split_seed"], sample_seed=split["sample_seed"])
+        for key in ("dev_events", "test_events", "dev_task_ids", "test_task_ids_all", "test_task_ids", "n_by_stratum"):
+            if split[key] != expected_split[key]:
+                raise ValueError("event split does not match preregistered selection rules")
+        documents = prepare_manifests(paths.data_full, paths.public_tasks, "test", ids, overrides, allow_test=True)
+        destination = paths.public_tasks / "test"
+        if destination.exists() and any(destination.iterdir()):
+            raise ValueError("test manifest destination already contains files")
+        stage1 = {"generated_at": utc_now_iso(), "test_task_ids": ids,
+                  "test_task_ids_sha256": sha256_text(canonical_json(ids)),
+                  "event_split_sha256": sha256_file(paths.event_split),
+                  "seeds": {"split_seed": split["split_seed"], "sample_seed": split["sample_seed"],
+                            "order_seed": 20261126, "bootstrap_seed": 20261127},
+                  "audit_sha256": {p: sha256_file(root / p) for p in AUDIT_DOCS},
+                  "rules": {"net_gain_threshold": (15 * len(ids) + 99) // 100,
+                            "answer_retries": 2, "session_deadline_s": 720, "max_llm_turns": 25},
+                  "infra_policy": INFRA_POLICY,
+                  "public_tasks_sha256": {path.name: sha256_bytes(content) for path, content in documents.items()}}
+        record = {"schema_version": "1.0", "stage1": stage1, "stage1_sha256": sha256_text(canonical_json(stage1))}
+        documents[paths.preregistration] = json_bytes(record)
+        publish_files(documents)
+        return record
+    if stage != 2:
+        raise ValueError("stage must be 1 or 2")
+    if "stage2" in existing:
+        raise ValueError("stage 2 re-freeze paused pending Q-006 (AGENTS/05 conflict)")
+    if git(root, "status", "--porcelain", "--untracked-files=all"):
+        raise ValueError("stage 2 requires a clean Git working tree; commit stage 1 first")
+    # Stage 1 must be committed, even when a user has ignored the prereg file.
+    try:
+        relative = paths.preregistration.relative_to(root).as_posix()
+    except ValueError:
+        raise ValueError("preregistration must be inside the Git project") from None
+    if git(root, "show", f"HEAD:{relative}") != paths.preregistration.read_text(encoding="utf-8").strip():
+        raise ValueError("stage 1 must be committed")
+    if git(root, "show", "HEAD:configs/exp_plan_1126.yaml") != (root / "configs/exp_plan_1126.yaml").read_text(encoding="utf-8").strip():
+        raise ValueError("experiment plan must be committed")
+    from ddagent.prereg.verify import verify
+
+    if not verify(root, paths_config=paths_config, require_stage2=False)["ok"]:
+        raise ValueError("stage 1 verification failed")
+    record = {**existing, "stage2": {"generated_at": utc_now_iso(), "ddagent_git_commit": git(root, "rev-parse", "HEAD"),
+                                     "code": code_snapshot(root), **protocol_snapshot(root)}}
+    publish_files({paths.preregistration: json_bytes(record)})
+    return record

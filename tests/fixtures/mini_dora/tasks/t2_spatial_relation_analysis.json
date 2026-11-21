@@ -1,0 +1,262 @@
+[
+  {
+    "classes": {
+      "roads": {
+        "10": "a",
+        "11": "b",
+        "12": "c"
+      }
+    },
+    "input_data": {
+      "osm": {
+        "layers": [
+          {
+            "path": "synthetic/osm.geojson"
+          }
+        ]
+      },
+      "post_image": {
+        "image_path": "synthetic/sar.tif",
+        "modality": "sar"
+      },
+      "pre_image": {
+        "image_path": "synthetic/pre.tif",
+        "modality": "optical",
+        "pixel_size_m": 0.3
+      }
+    },
+    "sample_id": "synthetic_beta_02",
+    "tasks": [
+      {
+        "answer_format": {
+          "area": "square metres"
+        },
+        "eval_spec": {
+          "area": "scalar_continuous",
+          "debug": "ignore"
+        },
+        "final_answer": {
+          "area": 1.8
+        },
+        "question": "Compute this fabricated damaged area.",
+        "task_category": "Synthetic assessment",
+        "task_category_code": "T2",
+        "tools": [
+          {
+            "call": "seg.building_damage_opt_sar"
+          }
+        ],
+        "trajectory": [
+          {
+            "args": {
+              "calls": [
+                {
+                  "args": {
+                    "post_image_path": "synthetic/sar.tif",
+                    "pre_image_path": "synthetic/pre.tif"
+                  },
+                  "call": "seg.building_damage_opt_sar",
+                  "obs": {
+                    "mask_path": "synthetic/mask.tif"
+                  }
+                },
+                {
+                  "args": {
+                    "classes": [
+                      3
+                    ],
+                    "pixel_size_m": 0.3
+                  },
+                  "call": "ras.area",
+                  "obs": {
+                    "area_m2": 1.8
+                  }
+                },
+                {
+                  "args": {
+                    "classes": [
+                      3
+                    ],
+                    "pixel_size_m": 0.3
+                  },
+                  "call": "ras.area",
+                  "obs": {
+                    "area_m2": 1.8
+                  }
+                }
+              ]
+            },
+            "call": "tool.loop"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "classes": {
+      "roads": {
+        "10": "a",
+        "11": "b",
+        "12": "c"
+      }
+    },
+    "input_data": {
+      "osm": {
+        "layers": [
+          {
+            "path": "synthetic/osm.geojson"
+          }
+        ]
+      },
+      "post_image": {
+        "image_path": "synthetic/post.png",
+        "modality": "optical"
+      },
+      "pre_image": {
+        "image_path": "synthetic/pre.tif",
+        "modality": "optical",
+        "pixel_size_m": 0.3
+      }
+    },
+    "sample_id": "synthetic_gamma_01",
+    "tasks": [
+      {
+        "answer_format": {
+          "area": "square metres"
+        },
+        "eval_spec": {
+          "area": "scalar_continuous",
+          "debug": "ignore"
+        },
+        "final_answer": {
+          "area": 1.8
+        },
+        "question": "Compute this fabricated damaged area.",
+        "task_category": "Synthetic assessment",
+        "task_category_code": "T2",
+        "tools": [
+          {
+            "call": "seg.building_damage"
+          }
+        ],
+        "trajectory": [
+          {
+            "args": {
+              "post_image_path": "synthetic/post.png",
+              "pre_image_path": "synthetic/pre.tif"
+            },
+            "call": "seg.building_damage",
+            "obs": {
+              "mask_path": "synthetic/mask.tif"
+            }
+          },
+          {
+            "args": {
+              "classes": [
+                3
+              ],
+              "pixel_size_m": 0.3
+            },
+            "call": "ras.area",
+            "obs": {
+              "area_m2": 1.8
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "classes": {
+      "roads": {
+        "10": "a",
+        "11": "b",
+        "12": "c"
+      }
+    },
+    "input_data": {
+      "osm": {
+        "layers": [
+          {
+            "path": "synthetic/osm.geojson"
+          }
+        ]
+      },
+      "post_image": {
+        "image_path": "synthetic/sar.tif",
+        "modality": "sar"
+      },
+      "pre_image": {
+        "image_path": "synthetic/pre.tif",
+        "modality": "optical",
+        "pixel_size_m": 0.3
+      }
+    },
+    "sample_id": "synthetic_irregular",
+    "tasks": [
+      {
+        "answer_format": {
+          "area": "square metres"
+        },
+        "eval_spec": {
+          "area": "scalar_continuous",
+          "debug": "ignore"
+        },
+        "final_answer": {
+          "area": 1.8
+        },
+        "question": "Compute this fabricated damaged area.",
+        "task_category": "Synthetic assessment",
+        "task_category_code": "T2",
+        "tools": [
+          {
+            "call": "seg.building_damage_opt_sar"
+          }
+        ],
+        "trajectory": [
+          {
+            "args": {
+              "calls": [
+                {
+                  "args": {
+                    "post_image_path": "synthetic/sar.tif",
+                    "pre_image_path": "synthetic/pre.tif"
+                  },
+                  "call": "seg.building_damage_opt_sar",
+                  "obs": {
+                    "mask_path": "synthetic/mask.tif"
+                  }
+                },
+                {
+                  "args": {
+                    "classes": [
+                      3
+                    ],
+                    "pixel_size_m": 0.3
+                  },
+                  "call": "ras.area",
+                  "obs": {
+                    "area_m2": 1.8
+                  }
+                },
+                {
+                  "args": {
+                    "classes": [
+                      3
+                    ],
+                    "pixel_size_m": 0.3
+                  },
+                  "call": "ras.area",
+                  "obs": {
+                    "area_m2": 1.8
+                  }
+                }
+              ]
+            },
+            "call": "tool.loop"
+          }
+        ]
+      }
+    ]
+  }
+]

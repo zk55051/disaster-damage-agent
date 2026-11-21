@@ -11,14 +11,6 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 # Independent specification-derived inventory; no implementation mapping imported.
 PLACEHOLDERS = {
-    "T03": [
-        "data inventory",
-        "data split",
-        "data public",
-        "data build-public-root",
-        "prereg freeze",
-        "prereg verify",
-    ],
     "T04": ["eval np001", "eval selftest"],
     "T06": ["smoke perception", "dora patch-status"],
     "T07": ["gateway serve"],

@@ -1,1 +1,67 @@
 """Shared synthetic test setup; no real data or network."""
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+import yaml
+
+
+@pytest.fixture
+def mini_data(tmp_path):
+    target = tmp_path / "data_full"
+    shutil.copytree(Path(__file__).parent / "fixtures/mini_dora", target)
+    return target
+
+
+@pytest.fixture
+def event_overrides(mini_data):
+    return json.loads((mini_data / "event_map.overrides.json").read_text(encoding="utf-8"))
+
+
+@pytest.fixture
+def synthetic_project(tmp_path, mini_data, event_overrides):
+    """Freeze only inside a new Git repository containing fabricated tasks."""
+    from ddagent.data.inventory import build_inventory
+    from ddagent.data.io import json_bytes
+    from ddagent.data.split import split_inventory
+
+    repo = Path(__file__).resolve().parents[1]
+    project = tmp_path / "project"
+    for directory in ("configs", "docs", "prompts/runtime", "src"):
+        (project / directory).mkdir(parents=True)
+    for name in ("gateway", "llm"):
+        shutil.copyfile(repo / f"configs/{name}.example.yaml", project / f"configs/{name}.yaml")
+    # Actual protocol shapes, but only a synthetic credential-bearing URL.
+    llm = yaml.safe_load((project / "configs/llm.yaml").read_text(encoding="utf-8"))
+    llm["base_url"] = "https://user:synthetic-secret@example.invalid/v1?token=hidden"
+    (project / "configs/llm.yaml").write_text(yaml.safe_dump(llm), encoding="utf-8")
+    for name in ("04_eval_spec.md", "05_experiments.md"):
+        (project / "docs" / name).write_text("Synthetic audit document\n", encoding="utf-8")
+    (project / "src/synthetic.py").write_text("SYNTHETIC = True\n", encoding="utf-8")
+    (project / "prompts/runtime/synthetic.md").write_text("Synthetic runtime\n", encoding="utf-8")
+    for name in ("tool_contracts.json", "tool_whitelist.json"):
+        (project / "configs" / name).write_bytes(json_bytes({"synthetic": True}))
+    shutil.copyfile(repo / "configs/dora_tools_schema.json", project / "configs/dora_tools_schema.json")
+    (project / "configs/exp_plan_1126.yaml").write_text("exp_id: synthetic\n", encoding="utf-8")
+    paths = {key: str(tmp_path / key) for key in ("gold_root", "runs_root", "cache_root", "bridge_tmp", "eval_root")}
+    paths.update(data_full=str(mini_data), data_public=str(tmp_path / "public"),
+                 public_tasks=str(tmp_path / "public_tasks"), artifacts="artifacts",
+                 event_split="configs/event_split.json", preregistration="configs/preregistration.json")
+    (project / "configs/paths.yaml").write_text(yaml.safe_dump(paths), encoding="utf-8")
+    (project / "configs/event_map.overrides.json").write_bytes(json_bytes(event_overrides))
+    rows, summary = build_inventory(mini_data, event_overrides)
+    (project / "configs/event_split.json").write_bytes(json_bytes(split_inventory(rows, summary["source_tasks_sha256"])))
+    (project / ".gitignore").write_text("configs/paths.yaml\nconfigs/gateway.yaml\nconfigs/llm.yaml\n", encoding="utf-8")
+    subprocess.run(["git", "init", str(project)], capture_output=True, check=True)
+    git_commit(project)
+    return project
+
+
+def git_commit(project):
+    subprocess.run(["git", "-C", str(project), "add", "."], capture_output=True, check=True)
+    subprocess.run(["git", "-C", str(project), "-c", "user.name=Synthetic", "-c",
+                    "user.email=synthetic@example.invalid", "commit", "-m", "synthetic fixture"],
+                   capture_output=True, check=True)

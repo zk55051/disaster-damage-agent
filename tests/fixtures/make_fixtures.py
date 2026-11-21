@@ -120,9 +120,69 @@ async def other(a: int, /, *items: str, flag: bool = False, required_kw: str, **
     target.write_text(source, encoding="utf-8", newline="\n")
 
 
+def make_data_root(root: Path) -> None:
+    """Fabricated six-sample/four-event DORA root; never copy real data."""
+    import numpy as np
+    import rasterio
+    from PIL import Image
+    from rasterio.transform import from_origin
+
+    images = root / "images" / "synthetic"
+    images.mkdir(parents=True, exist_ok=True)
+    (root / "tasks").mkdir(exist_ok=True)
+    (root / "checkpoints").mkdir(exist_ok=True)
+    (root / "checkpoints/synthetic.txt").write_text("Synthetic placeholder; contains no weights.\n", encoding="utf-8", newline="\n")
+    pixels = np.random.default_rng(20261123).integers(0, 255, (3, 64, 64), dtype="uint8")
+    for name in ("pre", "post", "sar", "different", "mask", "zero"):
+        data = pixels.copy()
+        if name == "different":
+            data = data[:, :32, :32]
+        elif name in ("mask", "zero"):
+            data = (pixels[:1] % 4) if name == "mask" else np.zeros((1, 64, 64), dtype="uint8")
+        with rasterio.open(images / f"{name}.tif", "w", driver="GTiff", height=data.shape[1],
+                           width=data.shape[2], count=data.shape[0], dtype="uint8", crs="EPSG:32628",
+                           transform=from_origin(100, 100, 0.3, 0.3)) as dst:
+            dst.write(data)
+    Image.fromarray(pixels.transpose(1, 2, 0)).save(images / "post.png")
+    (images / "osm.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": [
+        {"type": "Feature", "properties": {"name": "Synthetic clinic"},
+         "geometry": {"type": "Point", "coordinates": [-16, 28]}}]}), encoding="utf-8", newline="\n")
+    from ddagent.data.dora_compat import TASKS
+
+    samples = []
+    for idx, sample_id in enumerate(("synthetic_alpha_01", "synthetic_alpha_02", "synthetic_beta_01",
+                                     "synthetic_beta_02", "synthetic_gamma_01", "synthetic_irregular")):
+        sar = idx % 2 == 1
+        seg = "seg.building_damage_opt_sar" if sar else "seg.building_damage"
+        step = {"call": seg, "args": {"pre_image_path": "synthetic/pre.tif",
+                                     "post_image_path": "synthetic/sar.tif" if sar else "synthetic/post.png"},
+                "obs": {"mask_path": "synthetic/mask.tif"}}
+        area = {"call": "ras.area", "args": {"classes": [3], "pixel_size_m": 0.3}, "obs": {"area_m2": 1.8}}
+        trajectory = [step, area] if idx % 2 == 0 else [{"call": "tool.loop", "args": {"calls": [step, area, area]}}]
+        tasks = [{"question": "Compute this fabricated damaged area.", "tools": [{"call": seg}],
+                  "trajectory": trajectory, "final_answer": {"area": 1.8},
+                  "eval_spec": {"area": "scalar_continuous", "debug": "ignore"},
+                  "answer_format": {"area": "square metres"},
+                  "task_category": "Synthetic assessment", "task_category_code": "T1" if idx < 3 else "T2"}]
+        if idx == 0:
+            tasks.append({**tasks[0], "trajectory": [area]})
+        samples.append({"sample_id": sample_id, "input_data": {
+            "pre_image": {"image_path": "synthetic/pre.tif", "modality": "optical", "pixel_size_m": 0.3},
+            "post_image": {"image_path": "synthetic/sar.tif" if sar else "synthetic/post.png",
+                           "modality": "sar" if sar else "optical"},
+            "osm": {"layers": [{"path": "synthetic/osm.geojson"}]}},
+            "classes": {"roads": {"10": "a", "11": "b", "12": "c"}}, "tasks": tasks})
+    for short, group in (("t1", samples[:3]), ("t2", samples[3:])):
+        (root / "tasks" / f"{TASKS[short]}.json").write_text(
+            json.dumps(group, sort_keys=True, indent=2) + "\n", encoding="utf-8", newline="\n")
+    (root / "event_map.overrides.json").write_text(
+        '{"synthetic_irregular":"synthetic_delta"}\n', encoding="utf-8", newline="\n")
+
+
 if __name__ == "__main__":
     Path(__file__).with_name("contracts.json").write_text(
         json.dumps(contract_examples(), ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False) + "\n",
         encoding="utf-8", newline="\n",
     )
     write_fake_dora_tools()
+    make_data_root(Path(__file__).with_name("mini_dora"))

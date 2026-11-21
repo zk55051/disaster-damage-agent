@@ -96,8 +96,33 @@ def contract_examples() -> dict:
     }
 
 
+def write_fake_dora_tools() -> None:
+    """Source only: deliberate import/raise traps prove extraction never executes it."""
+    source = '''from typing import Annotated
+
+from nonexistent_dora_dependency import _tool_guard, make_default, mcp
+
+raise RuntimeError("AST ONLY: never execute this module")
+
+@_tool_guard("fake.measure")
+@mcp.tool(name="fake.measure", description="  Original description.\\n第二行  ")
+def measure(image_path: Annotated[str, "Path input"], classes: list[int] = None,
+            scale: float = 0.3, options: dict = {"active": True}, factory=make_default()):  # noqa: B006, B008
+    return image_path
+
+@mcp.tool(name="fake.async", description="Async tool")
+@_tool_guard("fake.async")
+async def other(a: int, /, *items: str, flag: bool = False, required_kw: str, **extras):
+    return a
+'''
+    target = Path(__file__).with_name("fake_dora_tools") / "analysis.py"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(source, encoding="utf-8", newline="\n")
+
+
 if __name__ == "__main__":
     Path(__file__).with_name("contracts.json").write_text(
         json.dumps(contract_examples(), ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False) + "\n",
         encoding="utf-8", newline="\n",
     )
+    write_fake_dora_tools()

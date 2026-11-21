@@ -1,0 +1,241 @@
+"""Typed static signatures and semantic contract documents (03 §4)."""
+
+from typing import Any, Literal, Self
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from ddagent.hashing import canonical_json, sha256_text
+from ddagent.schemas.common import ArtifactKind, Category, UtcTimestamp
+
+
+class ContractModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, regex_engine="python-re",
+                              allow_inf_nan=False, ser_json_inf_nan="constants")
+
+
+class StaticParam(ContractModel):
+    annotation: str | None
+    default: Any
+    required: bool
+    default_source: Literal["missing", "literal", "source"]
+    parameter_kind: Literal[
+        "positional_only", "positional_or_keyword", "var_positional", "keyword_only", "var_keyword"
+    ]
+
+
+class StaticTool(ContractModel):
+    alias: str = Field(min_length=1)
+    server: str = Field(min_length=1)
+    function: str = Field(min_length=1)
+    params: dict[str, StaticParam]
+    param_order: list[str]
+    description: str
+    source: str = Field(pattern=r"^.+#L[1-9]\d*-L[1-9]\d*$")
+    signature_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+    def signature_payload(self) -> dict[str, Any]:
+        """Only static parameter fields and declaration order enter the signature hash."""
+        return {"param_order": self.param_order, "params": {
+            name: {key: getattr(param, key) for key in StaticParam.model_fields}
+            for name, param in self.params.items()
+        }}
+
+    @model_validator(mode="after")
+    def check_signature(self) -> Self:
+        if len(self.param_order) != len(set(self.param_order)) or set(self.param_order) != set(self.params):
+            raise ValueError("param_order must contain each parameter exactly once")
+        if sha256_text(canonical_json(self.signature_payload())) != self.signature_sha256:
+            raise ValueError("signature_sha256 mismatch")
+        return self
+
+
+def validate_tool_names(tools: dict[str, StaticTool]) -> None:
+    """Check the DORA name-to-alias rule and one-to-one alias mapping."""
+    aliases: dict[str, str] = {}
+    for name, tool in tools.items():
+        if not name or tool.alias != name.replace(".", "_"):
+            raise ValueError(f"invalid alias for {name}")
+        if tool.alias in aliases:
+            raise ValueError(f"alias collision: {aliases[tool.alias]} and {name} -> {tool.alias}")
+        aliases[tool.alias] = name
+
+
+class DoraToolsSchema(ContractModel):
+    dora_commit: str = Field(pattern=r"^[0-9a-f]{40}$")
+    tools: dict[str, StaticTool]
+
+    @model_validator(mode="after")
+    def check_names(self) -> Self:
+        validate_tool_names(self.tools)
+        return self
+
+
+ParamKind = Literal[
+    "image_in", "raster_in", "vector_in", "classes", "gsd", "distance_m", "number",
+    "denominator", "json_data", "string", "bool",
+]
+INPUT_KINDS = {"image_in", "raster_in", "vector_in"}
+GATEWAY_TOOLS = {"meta_inspect_scene", "ledger_list_artifacts", "task_submit_answer", "task_open"}
+
+
+class ParamSemantics(ContractModel):
+    kind: ParamKind | None = None
+    role: Literal["pre", "post"] | None = None
+    accepts: list[ArtifactKind] = Field(default_factory=list)
+    bind_from: str | None = None
+    schema_from: str | None = None
+    only_if_frame: Literal["pixel"] | None = None
+
+
+class ContractParam(StaticParam, ParamSemantics):
+    pass
+
+
+class OutputSpec(ContractModel):
+    kind: ArtifactKind
+    class_schema_key: str | None = None
+    grid_from: str | None = None
+    frame_from: str | None = None
+    georef: Literal["if_source_crs", "never"] | None = None
+
+
+class EmptyNote(ContractModel):
+    pattern: str = Field(min_length=1)
+    semantics: Literal["missing_input", "empty_input"]
+
+
+class ToolSemantics(ContractModel):
+    category: Category
+    gpu: bool = False
+    cacheable: bool = False
+    checkpoint: str | None = None
+    modality: dict[str, list[Literal["optical", "sar", "multispectral", "unknown"]]] = Field(default_factory=dict)
+    same_shape: list[list[str]] = Field(default_factory=list)
+    frame_check: list[list[str]] = Field(default_factory=list)
+    outputs: dict[str, OutputSpec] = Field(default_factory=dict)
+    value_outputs: list[str] = Field(default_factory=list)
+    warn_keys: list[str] = Field(default_factory=list)
+    empty_notes: list[EmptyNote] = Field(default_factory=list)
+
+
+class ToolOverride(ToolSemantics):
+    params: dict[str, ParamSemantics] = Field(default_factory=dict)
+
+
+class ToolContract(StaticTool, ToolSemantics):
+    params: dict[str, ContractParam]
+
+
+def _unique(names: list[str], context: str) -> None:
+    if len(names) != len(set(names)):
+        raise ValueError(f"duplicate names in {context}")
+    if any(not name.strip() for name in names):
+        raise ValueError(f"empty name in {context}")
+
+
+def validate_gateway_tools(names: list[str]) -> None:
+    if len(names) != 4 or set(names) != GATEWAY_TOOLS:
+        raise ValueError("gateway_tools must contain the four specified gateway tools exactly once")
+
+
+class Overrides(ContractModel):
+    version: Literal[1]
+    initial_whitelist: list[str]
+    gateway_tools: list[str]
+    global_empty_notes: list[EmptyNote] = Field(default_factory=list)
+    tools: dict[str, ToolOverride]
+
+    @model_validator(mode="after")
+    def check_lists(self) -> Self:
+        _unique(self.initial_whitelist, "initial_whitelist")
+        validate_gateway_tools(self.gateway_tools)
+        return self
+
+
+class Whitelist(ContractModel):
+    tools: list[str]
+    source: str = Field(min_length=1)
+    approved_by: str | None
+    generated_at: UtcTimestamp
+
+    @model_validator(mode="after")
+    def check_names(self) -> Self:
+        _unique(self.tools, "whitelist")
+        return self
+
+
+def is_path_param(name: str, param: StaticParam) -> bool:
+    return name.endswith("_path") or "path" in (param.annotation or "").lower()
+
+
+def validate_semantics(name: str, signature: StaticTool, semantics: ToolOverride | ToolContract) -> None:
+    """Validate every parameter reference, not only keys under params."""
+    def existing(param: str) -> None:
+        if param not in signature.params:
+            raise ValueError(f"{name}: unknown parameter {param}")
+
+    for param in semantics.params:
+        existing(param)
+    for param, static in signature.params.items():
+        semantic = semantics.params.get(param)
+        if is_path_param(param, static) and (semantic is None or semantic.kind not in INPUT_KINDS):
+            raise ValueError(f"{name}.{param}: path parameter must declare an input kind")
+    for param, semantic in semantics.params.items():
+        for field, needed in (("bind_from", "gsd"), ("schema_from", "classes")):
+            ref = getattr(semantic, field)
+            if semantic.kind == needed or ref is not None:
+                target = semantics.params.get(ref) if ref else None
+                if (semantic.kind != needed or ref not in signature.params or target is None
+                        or target.kind not in INPUT_KINDS):
+                    raise ValueError(f"{name}.{param}: {field} must reference an input path parameter")
+    for param in semantics.modality:
+        existing(param)
+    for field in ("same_shape", "frame_check"):
+        for pair in getattr(semantics, field):
+            if len(pair) != 2:
+                raise ValueError(f"{name}: {field} requires parameter pairs")
+            for param in pair:
+                existing(param)
+    for output in semantics.outputs.values():
+        # class_schema_key refers to a returned field, not an input parameter.
+        for ref in (output.grid_from, output.frame_from):
+            if ref is not None:
+                existing(ref)
+
+
+class ContractsContent(ContractModel):
+    version: Literal[1]
+    dora_commit: str = Field(pattern=r"^[0-9a-f]{40}$")
+    whitelist_source: Literal["initial", "formal"]
+    whitelist: Whitelist | None
+    gateway_tools: list[str]
+    global_empty_notes: list[EmptyNote]
+    warnings: list[str]
+    tools: dict[str, ToolContract]
+
+    @model_validator(mode="after")
+    def check_contracts(self) -> Self:
+        validate_tool_names(self.tools)
+        validate_gateway_tools(self.gateway_tools)
+        if len(self.tools) + 4 > 15:
+            raise ValueError("whitelist plus four gateway tools exceeds 15")
+        if (self.whitelist_source == "formal") != (self.whitelist is not None):
+            raise ValueError("whitelist provenance is inconsistent")
+        if self.whitelist is not None and set(self.whitelist.tools) != set(self.tools):
+            raise ValueError("whitelist does not match contract tools")
+        for name, tool in self.tools.items():
+            validate_semantics(name, tool, tool)
+            if tool.alias in GATEWAY_TOOLS:
+                raise ValueError(f"alias collision with gateway tool: {tool.alias}")
+        return self
+
+
+class ContractsDocument(ContractsContent):
+    contracts_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+    @model_validator(mode="after")
+    def check_hash(self) -> Self:
+        content = self.model_dump(mode="json", exclude={"contracts_sha256"})
+        if sha256_text(canonical_json(content)) != self.contracts_sha256:
+            raise ValueError("contracts_sha256 mismatch")
+        return self

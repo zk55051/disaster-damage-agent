@@ -8,6 +8,7 @@ Codex 遇到规格歧义、规格错误或缺少外部信息时，在这里追�
 | Q-002 | 规划 | 11/21 | AgentArts 已发布 API 的请求与响应格式（见 `docs/agentarts_api_sample/`） | T16 |  |
 | Q-003 | 规划 | 11/21 | 云端区域与域名方案（是否需要 ICP 备案） | T07 部署、AgentArts 联调 |  |
 | Q-004 | 规划 | 11/21 | 金标准占位符 `trajectory[N]` 的计数方式（T13 用开发数据诊断后填写） | R-gold |  |
+| Q-005 | T02 | 11/21 | overrides 的 value_outputs 与 03 §5.10 的非空要求是否应保留现行严格拒绝，或为源码允许的可空/有效空数值明确条件？具体源码与影响见下方 T02 记录；未自行改动协议 | 后续 Q1/Post-Guard 对正常可空面积与有效空 buffer 可能判 E-16；不阻塞 AST 提取、契约忠实导出与查询 |  |
 
 ## T00 预检修正记录（2026-11-21）
 
@@ -39,3 +40,13 @@ Codex 遇到规格歧义、规格错误或缺少外部信息时，在这里追�
 - 01 §5.1 允许无提交即过期/中止，因此 ReplayRecord.final、RunIndexLine 的 submitted_by/verdict 可以为 null；03 §1.1 允许 fallback evidence=null；03 §8 规定无 NVML 时资源字段为 null。02 §6.3 明确 AgentArts 只记可取得的 LLM 用量，因此允许部分 llm 字段省略。栅格专有字段可以在非栅格产物中省略。未把状态迁移、720 秒期限或 Guard 执行提前实现在 T01。
 - 02 §2.1 的路径启发式严格保留扩展名长度 1–6 的原规则：裸 `bare.geojson`（7 个字符扩展名）本身不命中，带斜杠的 GeoJSON 路径命中；非法的 `@…` 引用交给严格句柄解析拒绝，不会静默回退成路径。
 - 本机 Pydantic 2.12.5 默认将 Any 中的 NaN/Infinity 转成 null；契约配置保留其数值直到 canonical_json 明确拒绝。jsonschema 的可选 date-time 检查器未安装，测试以标准库日期解析补足格式语义检查；不增加依赖。全套 501 项通过、ruff 通过，两次独立 CLI 导出与 docs/schemas 的 13 份文件逐字节一致。既有 matplotlib 缺口、anyio 告警、GPU/真实路径/Linux 未验证状态未改变，详情见 T01 报告。
+
+## T02 源码与输出协议差异（2026-11-21，Q-005 待人决定）
+
+固定 DORA commit `0463254facde24302fa4fef360975f6d1f195eee` 的以下分支，与人工 overrides 把数值列入 value_outputs、03 §5.10 第 4 项要求其存在且非 null 的组合规则有差异：
+
+- `ras.vectorize`：analysis.py L1594 描述面积可为 None；L1653 在没有有效 area_m2 时计算 total_area=None，L1655–L1661 返回 total_area_m2。省略可选 pixel_size_m 或空多边形时可发生；当前 Q1 将拒绝该数值，即使 vector_path/count 正常。
+- `vec.intersect`：analysis.py L2083、L2111 在空交集且 pixel_size_m=None 时返回 intersection_area_m2=None；L2144、L2152 在面积无法推导时也可返回 None。当前 Q1 的有效空例外只允许 null 路径，没有明确允许 null 面积。
+- `vec.buffer`：analysis.py L2386–L2388 的空输入分支返回 buffer_path=None 与 empty_input note，却省略 value_outputs 中的 distance_input_m（仅正常分支 L2415 写出）。当前 Q1 即使承认有效空，仍会因数值键缺失拒绝。
+
+T02 已暂停对此处的语义修订：未新增 nullable 字段、未删 value_outputs、未改变 03 或 overrides，也未在导出器中推测修复。原样导出仍准确；是否维持严格拒绝或定义条件性输出要求，由人确认后另行修改，后续 Guard 实现不得静默猜测。Q-001–Q-004 继续原样待定。

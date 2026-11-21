@@ -65,6 +65,8 @@ def _register_arguments(parser: argparse.ArgumentParser, command: str) -> None:
     options: dict[str, dict] = {}
     if command == "schemas export":
         parser.add_argument("dir")
+    if command == "contracts export":
+        options["--whitelist"] = {"help": "正式工具白名单 JSON 路径"}
     if command == "data public" or command.startswith("run "):
         options["--split"] = {"choices": ("dev", "test")}
     if command == "prereg freeze":
@@ -130,6 +132,24 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"schema export failed: {exc}", file=sys.stderr)
             return 1
         print(f"exported {len(paths)} schemas")
+        return 0
+    if args.group == "contracts" and args.command == "export":
+        from pathlib import Path
+
+        from ddagent.contracts.export import export_contracts
+
+        try:
+            schema, contracts = export_contracts(Path.cwd(), whitelist_path=args.whitelist)
+        except (OSError, ValueError, SyntaxError, TypeError) as exc:
+            print(f"contracts export failed: {exc}", file=sys.stderr)
+            for note in getattr(exc, "__notes__", []):
+                print(note, file=sys.stderr)
+            return 1
+        print(f"exported {len(schema.tools)} DORA tools")
+        print(f"whitelist ({contracts.whitelist_source}): {', '.join(contracts.tools)}")
+        print(f"{len(contracts.tools)} whitelist + {len(contracts.gateway_tools)} gateway tools")
+        for warning in contracts.warnings:
+            print(f"warning: {warning}")
         return 0
     print(f"not implemented yet ({args.task})")
     return 2

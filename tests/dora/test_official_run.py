@@ -61,3 +61,34 @@ def test_selftest_cli_runs_three_explicit_development_questions(synthetic_projec
     assert len(reports) == 1
     report = json.loads(reports[0].read_text(encoding="utf-8"))
     assert set(report["prediction"]) == set(ids)
+
+
+@pytest.mark.parametrize("offset, expected", [(0, 1.0), (10, 0.0)])
+def test_filtered_polygon_scores_real_geometry_at_different_paths(mini_data, tmp_path, offset, expected):
+    """Do not let upstream's identical-path shortcut hide a missing gold file."""
+    tasks = mini_data / "tasks"
+    source = tasks / (TASKS["t1"] + ".json")
+    samples = json.loads(source.read_text(encoding="utf-8"))
+    task = samples[0]["tasks"][0]
+    task["final_answer"] = {"boundary": "tasks/gold_polygons/nested/square.geojson"}
+    task["eval_spec"] = {"boundary": "polygon_iou"}
+    source.write_text(json.dumps(samples), encoding="utf-8")
+
+    def square(x):
+        return {"type": "Polygon", "coordinates": [[[x, 0], [x + 1, 0], [x + 1, 1], [x, 1], [x, 0]]]}
+
+    polygon = tasks / "gold_polygons/nested/square.geojson"
+    polygon.parent.mkdir(parents=True)
+    polygon.write_text(json.dumps(square(0)), encoding="utf-8")
+    run = tmp_path / "prediction"
+    (run / TASKS["t1"]).mkdir(parents=True)
+    (run / "different_prediction.geojson").write_text(json.dumps(square(offset)), encoding="utf-8")
+    qid = f"{samples[0]['sample_id']}_task0"
+    meta = {**task, "sample_id": samples[0]["sample_id"], "question_id": qid}
+    record = make_record(meta, {"boundary": "different_prediction.geojson"}, task["trajectory"], None, 0)
+    (run / TASKS["t1"] / "benchmark.jsonl").write_text(json.dumps(record) + "\n", encoding="utf-8")
+    filtered = filter_gold(tasks, [qid], tmp_path / "filtered")
+    for name, root in (("original", tasks), ("filtered", filtered)):
+        output = tmp_path / f"{name}.json"
+        run_official(run, root, output)
+        assert parse_official(output, [qid])[qid].task_score == expected

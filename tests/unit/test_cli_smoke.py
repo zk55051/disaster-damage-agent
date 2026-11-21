@@ -10,7 +10,6 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 # Independent specification-derived inventory; no implementation mapping imported.
 PLACEHOLDERS = {
-    "T01": ["schemas export"],
     "T02": ["contracts export"],
     "T03": [
         "data inventory",
@@ -86,6 +85,37 @@ def test_doctor_json():
         "nvml",
         "paths",
     }
+
+
+def test_schemas_export(tmp_path):
+    target = tmp_path / "schemas"
+    result = run_cli("schemas", "export", str(target))
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "exported 13 schemas"
+    expected = {
+        "PublicTask", "InputRef", "Session", "InputRecord", "Artifact", "GuardEvent", "ErrorObject",
+        "ToolCallRecord", "Observation", "SubmitRecord", "ReplayRecord", "EnvSnapshot", "RunIndexLine",
+    }
+    assert {p.name for p in target.iterdir()} == {f"{name}.schema.json" for name in expected}
+    for name in expected:
+        schema = json.loads((target / f"{name}.schema.json").read_text(encoding="utf-8"))
+        assert schema["$schema"] == "https://json-schema.org/draft/2020-12/schema"
+        assert schema["$id"] == f"ddagent/{name}/1.0"
+        assert schema["type"] == "object" and schema["additionalProperties"] is False
+
+
+def test_schemas_export_requires_directory():
+    result = run_cli("schemas", "export")
+    assert result.returncode == 2
+    assert "required" in result.stderr and "dir" in result.stderr
+
+
+def test_schemas_export_reports_io_error(tmp_path):
+    blocked = tmp_path / "file"
+    blocked.write_text("not a directory", encoding="utf-8")
+    result = run_cli("schemas", "export", str(blocked))
+    assert result.returncode == 1
+    assert "schema export failed:" in result.stderr
 
 
 @pytest.mark.parametrize(

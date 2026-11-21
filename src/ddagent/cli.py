@@ -64,7 +64,7 @@ def _register_arguments(parser: argparse.ArgumentParser, command: str) -> None:
     """Expose documented argument shapes without running future task logic."""
     options: dict[str, dict] = {}
     if command == "schemas export":
-        parser.add_argument("dir", nargs="?")
+        parser.add_argument("dir")
     if command == "data public" or command.startswith("run "):
         options["--split"] = {"choices": ("dev", "test")}
     if command == "prereg freeze":
@@ -120,6 +120,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             import json
 
             print(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False))
+        return 0
+    if args.group == "schemas" and args.command == "export":
+        from ddagent.schemas import export_schemas
+
+        try:
+            paths = export_schemas(args.dir)
+        except OSError as exc:
+            print(f"schema export failed: {exc}", file=sys.stderr)
+            return 1
+        print(f"exported {len(paths)} schemas")
         return 0
     print(f"not implemented yet ({args.task})")
     return 2

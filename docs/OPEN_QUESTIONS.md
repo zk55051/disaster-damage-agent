@@ -29,3 +29,13 @@ Codex 遇到规格歧义、规格错误或缺少外部信息时，在这里追�
 - `pip check` 返回 1：既有 `seaborn==0.13.2` 缺少 matplotlib。seaborn 不属于 ddagent 的直接依赖；本任务未删除既有包，也未为消除此提示提前安装完整 DORA。后续全量环境安装使用 DORA 锁定的 `matplotlib==3.10.8`，再运行 `pip check`。
 - 83 项测试通过；保留了 anyio 4.13.0 与 pytest 9.2.0 的弃用告警，以及本机 `.pytest_cache` 的权限告警。默认临时目录的沙箱访问失败后，已通过标准审批在沙箱外完成同一套离线测试，未跳过或放宽断言。
 - 没有新增阻塞 T00 的规格冲突；Q-001–Q-004 仍留待各自后续任务处理。实际命令、结果和脱敏 doctor JSON 见 `docs/codex_reports/T00.md`。
+
+## T01 契约解释与验收记录（2026-11-21）
+
+本轮没有新增必须由人决定的协议冲突；以下解释可由 01/02/03 消解，不修改 02 的字段。Q-001–Q-004 不阻塞 T01，仍保持待定。
+
+- 02 开头要求每个顶层模型带 `schema_version: "1.0"`，而短示例常省略它：以默认值兼容解析，序列化时写出。ErrorObject 的 `subcode` 在 E-02 示例中省略，按可省略且 nullable 处理；Observation 各状态示例中省略的成员也可省略。其他明确列出的 nullable 字段不因此自动变成可省略。
+- E-03/E-07/E-08/E-09 的 retryable“—”保存在 ErrorSpec 为 None，不擅自变成 false。E-04 的 retryable/source 依赖无 GSD 或框架混用场景；E-13 的 source 有 model/data 两种。`make_error` 对无单一默认值的参数要求显式传入；信息通常用 GuardEvent 表达，ErrorObject 本身仍要求 bool。调用方可以显式覆盖默认 retryable（03 §5.6 的改写即不适用重试）。
+- 01 §5.1 允许无提交即过期/中止，因此 ReplayRecord.final、RunIndexLine 的 submitted_by/verdict 可以为 null；03 §1.1 允许 fallback evidence=null；03 §8 规定无 NVML 时资源字段为 null。02 §6.3 明确 AgentArts 只记可取得的 LLM 用量，因此允许部分 llm 字段省略。栅格专有字段可以在非栅格产物中省略。未把状态迁移、720 秒期限或 Guard 执行提前实现在 T01。
+- 02 §2.1 的路径启发式严格保留扩展名长度 1–6 的原规则：裸 `bare.geojson`（7 个字符扩展名）本身不命中，带斜杠的 GeoJSON 路径命中；非法的 `@…` 引用交给严格句柄解析拒绝，不会静默回退成路径。
+- 本机 Pydantic 2.12.5 默认将 Any 中的 NaN/Infinity 转成 null；契约配置保留其数值直到 canonical_json 明确拒绝。jsonschema 的可选 date-time 检查器未安装，测试以标准库日期解析补足格式语义检查；不增加依赖。全套 501 项通过、ruff 通过，两次独立 CLI 导出与 docs/schemas 的 13 份文件逐字节一致。既有 matplotlib 缺口、anyio 告警、GPU/真实路径/Linux 未验证状态未改变，详情见 T01 报告。

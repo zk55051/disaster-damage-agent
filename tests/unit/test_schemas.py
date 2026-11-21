@@ -28,6 +28,11 @@ def test_fixture_generator_reproduces_committed_data(tmp_path):
     script.write_bytes((ROOT / "tests/fixtures/make_fixtures.py").read_bytes())
     subprocess.run([sys.executable, str(script)], cwd=tmp_path, check=True, timeout=30)
     assert (tmp_path / "contracts.json").read_bytes() == (ROOT / "tests/fixtures/contracts.json").read_bytes()
+    generated = [p for p in tmp_path.rglob("*") if p.is_file() and p != script]
+    assert len(list((tmp_path / "rasters").glob("*"))) == 10
+    for path in generated:
+        assert path.stat().st_size < 200_000
+        assert path.read_bytes() == (ROOT / "tests/fixtures" / path.relative_to(tmp_path)).read_bytes()
 
 
 @pytest.mark.parametrize(("name", "fields"), [

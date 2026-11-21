@@ -33,7 +33,7 @@ def test_inventory_resolves_all_inputs_beneath_images(mini_data, event_overrides
     rows, _ = build_inventory(mini_data, event_overrides)
     assert rows
     assert expected.resolve() in opened
-    assert inspect_raster(expected)["width"] == (64 if value == "synthetic/pre.tif" else 32)
+    assert inspect_raster(expected).width == (64 if value == "synthetic/pre.tif" else 32)
     public = make_public_task(sample, 0, "dev", "a" * 64, event_overrides)
     assert public.input_handles["@in.pre_image.image_path"].rel_path == value
 

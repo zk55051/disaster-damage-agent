@@ -51,7 +51,7 @@ def build_inventory(data_full: str | Path, overrides: dict[str, str] | None = No
                 raise ValueError("inventory found ambiguous image paths for pre/post role")
             path = contained_path(root, image_relative(inputs[0]))
             if path not in headers:
-                headers[path] = inspect_raster(path)
+                headers[path] = inspect_raster(path).model_dump()
             head[role] = headers[path]
         rows.append({"question_id": f"{sample['sample_id']}_task{index}", "sample_id": sample["sample_id"],
                      "event_id": event, "task_stem": source.stem, "task_category": task["task_category"],

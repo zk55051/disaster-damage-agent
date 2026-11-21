@@ -1,0 +1,53 @@
+{
+  "crs": {
+    "properties": {
+      "name": "EPSG:4326"
+    },
+    "type": "name"
+  },
+  "features": [
+    {
+      "geometry": {
+        "coordinates": [
+          -15.0,
+          28.0
+        ],
+        "type": "Point"
+      },
+      "properties": {
+        "amenity": "hospital",
+        "name": "Synthetic 0"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          -14.999,
+          28.001
+        ],
+        "type": "Point"
+      },
+      "properties": {
+        "amenity": "hospital",
+        "name": "Synthetic 1"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          -14.998,
+          28.002
+        ],
+        "type": "Point"
+      },
+      "properties": {
+        "amenity": "hospital",
+        "name": "Synthetic 2"
+      },
+      "type": "Feature"
+    }
+  ],
+  "type": "FeatureCollection"
+}

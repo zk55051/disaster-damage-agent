@@ -1,4 +1,4 @@
-"""Deterministic synthetic contracts (T01); raster/bridge fixtures follow in T05."""
+"""Deterministic, generated-only contracts and small offline image fixtures."""
 
 import json
 from pathlib import Path
@@ -179,6 +179,45 @@ def make_data_root(root: Path) -> None:
         '{"synthetic_irregular":"synthetic_delta"}\n', encoding="utf-8", newline="\n")
 
 
+def make_rasters(root: Path) -> None:
+    import numpy as np
+    import rasterio
+    from PIL import Image
+    from rasterio.transform import from_origin
+
+    root.mkdir(parents=True, exist_ok=True)
+    rng = np.random.default_rng(20261121)
+    pre = rng.integers(30, 210, (64, 64, 3), dtype=np.uint8)
+    post = pre.copy()
+    post[16:48, 16:48] //= 2
+    sar = rng.integers(0, 256, (64, 64, 3), dtype=np.uint8)
+    mask = np.zeros((64, 64), dtype=np.uint8)
+    mask[4:16, 4:18] = 1
+    mask[20:34, 8:26] = 2
+    mask[40:56, 36:56] = 3
+    mask[8:12, 46:50] = 3
+    bad = mask.copy()
+    bad[0, 0] = 7
+    arrays = {"pre_opt": pre, "post_opt": post, "post_sar": sar, "post_opt_48": post[:48, :48],
+              "mask_0123": mask, "mask_zero": np.zeros_like(mask), "mask_bad_values": bad}
+    for name, array in arrays.items():
+        bands = array.transpose(2, 0, 1) if array.ndim == 3 else array[None]
+        with rasterio.open(root / f"{name}.tif", "w", driver="GTiff", width=array.shape[1],
+                           height=array.shape[0], count=len(bands), dtype="uint8", crs="EPSG:32628",
+                           transform=from_origin(500000, 3100000, 0.3, 0.3)) as dst:
+            dst.write(bands)
+    for name, array in (("pre_opt", pre), ("post_opt", post), ("mask_0123", mask)):
+        Image.fromarray(array).save(root / f"{name}.png")
+
+
+def make_osm(path: Path) -> None:
+    data = {"type": "FeatureCollection", "crs": {"type": "name", "properties": {"name": "EPSG:4326"}},
+            "features": [{"type": "Feature", "properties": {"amenity": "hospital", "name": f"Synthetic {i}"},
+                          "geometry": {"type": "Point", "coordinates": [-15 + i * 0.001, 28 + i * 0.001]}}
+                         for i in range(3)]}
+    path.write_text(json.dumps(data, sort_keys=True, indent=2) + "\n", encoding="utf-8", newline="\n")
+
+
 if __name__ == "__main__":
     Path(__file__).with_name("contracts.json").write_text(
         json.dumps(contract_examples(), ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False) + "\n",
@@ -186,3 +225,5 @@ if __name__ == "__main__":
     )
     write_fake_dora_tools()
     make_data_root(Path(__file__).with_name("mini_dora"))
+    make_rasters(Path(__file__).with_name("rasters"))
+    make_osm(Path(__file__).with_name("osm_hospitals.geojson"))

@@ -10,6 +10,12 @@ import yaml
 
 
 @pytest.fixture
+def anyio_backend():
+    """Bridge transports use asyncio on both Windows and Linux."""
+    return "asyncio"
+
+
+@pytest.fixture
 def mini_data(tmp_path):
     target = tmp_path / "data_full"
     shutil.copytree(Path(__file__).parent / "fixtures/mini_dora", target)

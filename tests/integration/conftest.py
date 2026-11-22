@@ -61,6 +61,12 @@ def gateway_process(tmp_path, request):
         port = sock.getsockname()[1]
     root = tmp_path / "gateway"
     config = helper.setup(root, port, checkpoint=getattr(request, "param", {}).get("checkpoint", False))
+    if getattr(request, "param", {}).get("isolation_server"):
+        isolation_path = REPO / "tests/helpers/isolation_server.py"
+        isolation_spec = importlib.util.spec_from_file_location("isolation_server_helper", isolation_path)
+        isolation_helper = importlib.util.module_from_spec(isolation_spec)
+        isolation_spec.loader.exec_module(isolation_helper)
+        isolation_helper.variants(root)
     if hasattr(request, "param"):
         raw = yaml.safe_load(config.read_text(encoding="utf-8"))
         if "deadline" in request.param:
@@ -73,8 +79,11 @@ def gateway_process(tmp_path, request):
            "PYTHONDONTWRITEBYTECODE": "1"}
     log = root / "server.log"
     with log.open("w", encoding="utf-8") as stream:
-        process = subprocess.Popen([sys.executable, "-B", "-m", "ddagent", "gateway", "serve",
-                                    "--config", str(config), "--bridge", "fake"],
+        command = ([sys.executable, "-B", str(REPO / "tests/helpers/isolation_server.py"), str(config)]
+                   if getattr(request, "param", {}).get("isolation_server") else
+                   [sys.executable, "-B", "-m", "ddagent", "gateway", "serve",
+                    "--config", str(config), "--bridge", "fake"])
+        process = subprocess.Popen(command,
                                    cwd=REPO, env=env, stdout=stream, stderr=subprocess.STDOUT)
         url = f"http://127.0.0.1:{port}"
         try:
@@ -106,3 +115,54 @@ def gateway_process(tmp_path, request):
             assert all(not child.is_running() for child in children)
     text = log.read_text(encoding="utf-8")
     assert all(env[name] not in text for name in ("DDA_AGENT_TOKEN", "DDA_ADMIN_TOKEN", "DDA_SIGNING_SECRET"))
+
+
+@pytest.fixture
+async def isolation_client(gateway_process):
+    """Real SDK calls paired with immediately durable, schema-validated audit."""
+    import json
+
+    from mcp import ClientSession
+    from mcp.client.streamable_http import streamable_http_client
+
+    from ddagent.schemas.calls import Observation, ToolCallRecord
+
+    gateway = gateway_process
+    scopes, texts = {}, {}
+    async with httpx.AsyncClient(base_url=gateway.url, headers=gateway.admin, trust_env=False,
+                                 timeout=30) as admin:
+        async with httpx.AsyncClient(headers=gateway.agent, trust_env=False, timeout=30) as http:
+            async with streamable_http_client(gateway.url + "/mcp", http_client=http) as (rx, tx, get_id):
+                async with ClientSession(rx, tx) as client:
+                    await client.initialize()
+
+                    async def create(run, task=0, group="G2"):
+                        response = await admin.post("/admin/sessions", json={"run_id": run,
+                            "task_id": f"synthetic_{task}_task0", "group": group})
+                        assert response.status_code == 201, response.text
+                        info = response.json()
+                        scopes[info["session"]] = (gateway.root / "runs_root" / run /
+                            f"synthetic_{task}_task0" / info["attempt_id"])
+                        texts[info["session"]] = []
+                        return info["session"]
+
+                    def calls(token):
+                        path = scopes[token] / "calls.jsonl"
+                        return [ToolCallRecord.model_validate_json(row).model_dump(mode="json")
+                                for row in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
+
+                    async def call(token, alias, **args):
+                        response = await client.call_tool(alias, {"session": token, **args})
+                        assert response.isError is False and len(response.content) == 1
+                        text = response.content[0].text
+                        texts[token].append(text)
+                        observation = json.loads(text)
+                        Observation.model_validate(observation)
+                        recorded = calls(token)[-1]
+                        assert recorded["observation"] == observation
+                        assert recorded["scope"]["session"] == token
+                        assert str(gateway.root) not in text
+                        return observation
+
+                    yield SimpleNamespace(gateway=gateway, admin=admin, client=client, transport_id=get_id,
+                        create=create, call=call, calls=calls, scopes=scopes, texts=texts)

@@ -102,3 +102,15 @@ T02 已暂停对此处的语义修订：未新增 nullable 字段、未删 value
   这些为私有持久化/展示细节，不修改冻结核心 Schema、错误码或实验协议。
 - 真实开发集/GPU/Linux/AgentArts/公网尚未验证。Q-001–Q-004 仍待对应任务；Q-006
   保留旧登记/旧结果并另建版本的机制维持 T15 前安排，Q-005/Q-007 授权不扩展。
+
+## T11 验证解释与边界（2026-11-22）
+
+- 无新增需人决定的规格冲突。E09按01 §5.2/02 §5.3/03 §7的REPLAYED、executed=false、
+  idempotent_of及原Observation逐字节重放验证信息语义，不造幂等检查号、不借用Q5、不改原记录。
+- G1/G2的AnswerGuard均shadow；另用G3验证enforce。答案工具保持T10契约的status=ok，
+  用result.verdict表达rejected/accepted_unverified，错误码核对持久化ToolCallRecord/SubmitRecord事件。
+- 断连已受理调用按既有shield完成原子提交，之后无pending且锁释放、会话继续；不误断言必须取消。
+- L未运行：父预检确认现有WSL只有Python3.10且缺依赖、Docker无项目环境。本轮不安装环境，
+  Windows结果不冒充Linux结果；人用命令与全部测试范围见docs/codex_reports/T11.md。
+- 本轮只新增离线测试与测试专用故障服务，不增加生产HTTP故障入口；冻结协议、DORA与既有
+  Q005/Q006/Q007决定保持。真实数据/GPU/AgentArts/公网/实验/冻结仍留用户。

@@ -11,7 +11,6 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 # Independent specification-derived inventory; no implementation mapping imported.
 PLACEHOLDERS = {
-    "T14": ["eval convert", "eval official", "eval strict"],
     "T15": ["run rref", "exp run", "exp report"],
     "T16": ["agentarts probe-message", "run agentarts"],
     "T17": ["faults run"],
@@ -126,6 +125,13 @@ def test_documented_local_options_require_configuration(tmp_path):
 @pytest.mark.parametrize("pipeline", ["g0", "rgold"])
 def test_t13_requires_scope_arguments(pipeline):
     result = run_cli("run", pipeline)
+    assert result.returncode == 2 and "required" in result.stderr
+    assert "not implemented yet" not in result.stdout
+
+
+@pytest.mark.parametrize("command", ["convert", "official", "strict"])
+def test_t14_requires_scope_arguments(command):
+    result = run_cli("eval", command)
     assert result.returncode == 2 and "required" in result.stderr
     assert "not implemented yet" not in result.stdout
 

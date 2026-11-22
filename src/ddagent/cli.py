@@ -134,6 +134,17 @@ def _register_arguments(parser: argparse.ArgumentParser, command: str) -> None:
             options[option] = {"action": "store_true"}
     if command in ("eval convert", "eval official", "eval strict", "runs pack"):
         options["--run-id"] = {}
+    if command in ("eval convert", "eval official", "eval strict"):
+        options["--run-id"]["required"] = True
+        options["--paths-config"] = {"default": "configs/paths.yaml"}
+    if command == "eval convert":
+        options["--split"] = {"choices": ("dev", "test"), "required": True}
+        options["--source"] = {"choices": ("auto", "gateway", "rgold", "rref"), "default": "auto"}
+        options["--rref-dir"] = {}
+    if command in ("eval official", "eval strict"):
+        options["--variant"] = {"choices": ("raw", "resolved"), "default": "resolved"}
+    if command == "eval strict":
+        options["--rgold-run-id"] = {"help": "Attach ordered taxonomy using already evaluated R-gold reference"}
     if command in ("exp run", "run agentarts"):
         options["--plan"] = {}
     if command == "exp run":
@@ -169,6 +180,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _t12(args)
     if getattr(args, "task", None) == "T13":
         return _t12(args) if args.command == "g0" else _t13(args)
+    if getattr(args, "task", None) == "T14":
+        return _t14(args)
     if args.group == "doctor":
         from ddagent.doctor import collect_diagnostics
 
@@ -416,6 +429,36 @@ def _t06(args: argparse.Namespace) -> int:
         return 0 if report["summary"]["all_ok"] else 1
     except (OSError, ValueError, RuntimeError, KeyError) as exc:
         print(f"smoke perception failed: {exc}", file=sys.stderr)
+        return 1
+
+
+def _t14(args: argparse.Namespace) -> int:
+    from pathlib import Path
+    from subprocess import SubprocessError
+
+    try:
+        if args.command == "convert":
+            from ddagent.eval.to_dora import convert_run
+
+            convert_run(Path.cwd(), args.run_id, args.split, paths_config=args.paths_config,
+                        source=args.source, rref_dir=args.rref_dir)
+        elif args.command == "official":
+            from ddagent.eval.official import official_run
+
+            official_run(Path.cwd(), args.run_id, args.variant, paths_config=args.paths_config)
+        else:
+            from ddagent.eval.strict import strict_run
+
+            strict_run(Path.cwd(), args.run_id, paths_config=args.paths_config)
+            if args.rgold_run_id:
+                from ddagent.eval.taxonomy import add_taxonomy
+
+                add_taxonomy(Path.cwd(), args.run_id, args.rgold_run_id, variant=args.variant,
+                             paths_config=args.paths_config)
+        print(canonical_json({"run_id": args.run_id, "operation": args.command, "ok": True}))
+        return 0
+    except (OSError, ValueError, TypeError, KeyError, SubprocessError):
+        print(f"eval {args.command} failed: required input missing, inconsistent or invalid", file=sys.stderr)
         return 1
 
 

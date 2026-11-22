@@ -139,3 +139,26 @@ def make_record(question_meta: Mapping[str, Any], predicted_answer: dict | None,
               "trajectory": copy.deepcopy(trajectory), "elapsed_time": float(elapsed), "timestamp": utc_now_iso()}
     canonical_json(record)  # Reject non-JSON/non-finite values before a JSONL writer sees them.
     return record
+
+
+def official_run(project_root: str | Path, run_id: str, variant: str, *, paths_config="configs/paths.yaml") -> dict[str, TaskScore]:
+    """Refresh conversion, validate whole-sample gold, then use default evaluator."""
+    from ddagent.eval.gold_filter import filter_gold
+    from ddagent.eval.to_dora import convert_run
+    from ddagent.ids import validate_run_id
+    from ddagent.ledger.store import child
+    from ddagent.prereg.snapshot import project_paths
+
+    validate_run_id(run_id)
+    if variant not in {"raw", "resolved"}:
+        raise ValueError("invalid official variant")
+    root = Path(project_root).resolve()
+    paths = project_paths(root, paths_config)
+    directory = child(paths.eval_root, run_id)
+    conversion = read_json(directory / "conversion.json")
+    convert_run(root, run_id, conversion["split"], paths_config=paths_config, source=conversion["source"],
+                rref_dir=conversion.get("rref_dir"))
+    filtered = filter_gold(paths.data_full / "tasks", conversion["task_ids"], paths.gold_root)
+    output = directory / f"official_{variant}.json"
+    run_official(directory / f"dora_{variant}", filtered, output)
+    return parse_official(output, conversion["task_ids"])

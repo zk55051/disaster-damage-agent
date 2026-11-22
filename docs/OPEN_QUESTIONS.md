@@ -127,3 +127,12 @@ T02 已暂停对此处的语义修订：未新增 nullable 字段、未删 value
 - 固定 DORA evaluation.py L663–686 描述“包装后跟已展开调用”；仅嵌套和此展开形态均有合成覆盖。若嵌套体又跟着无法与展开表示区分的调用，诊断 structural_ambiguity，不双跑、不按工具/参数全局去重。真实 dev 出现此情况时，将诊断关联 Q004 再由人核实；只暂停依赖该真实解释的步骤。
 - R-gold 只在评测进程构造内部 replay capability，拥有独立 runs/scratch、共享感知 cache，bridge 根仅 data_public。公开 HTTP/admin 不获得原始路径/gold 或阶段 1 豁免。replay.answer=off 保持；A 零计数不能解释为已运行 A 检查。
 - 真实 dev shadow=0 上线门槛、真实预热和真实 G0 均未运行。Q001–Q003、T15 前置 Q006 与已定 Q005/Q007 安排不变；没有新增需人决定的协议冲突。实现、合成证据及人用命令见 codex_reports/T13.md。
+
+## T14 评测解释与执行边界（2026-11-22）
+
+- 没有新增需用户裁定的规格冲突。官方轨迹保留 FAILED/REJECTED，与严格 resolved 的 executed_or_cached 过滤分开；缓存无 resolved_args 合法。最终 attempt 用数字排序，旧 attempts 不改动。
+- Q004 继续复用 T13 的解析/诊断及 dev 身份核验；真实数据未读取，合成结果不决定真实编号。包装与后续展开重复表示仍阻断，不全局去重。
+- 证据、A2 完成率与无依据断言各按 04 定义统计，空分母为 null，非 null 但类型非法的数值字段仍计入分母。scalar_dict 拒答按预期叶节点，整体 null 的 reason 传播；其他结构化字段整体计数。运行中的 replay.answer=off 不变，离线 AnswerGuard 诊断不宣称开启过运行检查。
+- taxonomy 的参考逐字段比较调用固定官方函数、不改容差。固定 score_scalar(None,None)=1，双方对原 gold 字段得 0 且互相比为 1 时按 04§7 的 perception 条件归因，报告同时保留两侧原分与匹配分，不将 R-gold 当完美答案。
+- 相同 run ID 的转换选择/source/split 改变明确拒绝，避免官方刷新前后使用不同分母；缺题保留并继承可核实的单组身份，无法核实组身份时显式 unknown。
+- 真实 LLM/API/GPU/数据/Linux/AgentArts/公网/实验/冻结未执行。Q001–Q004 外部未知、Q005/Q007 已定例外、T15 前置 Q006 的版本化机制安排不变。实际结果、人用命令见 codex_reports/T14.md。

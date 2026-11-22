@@ -5,6 +5,7 @@ from pathlib import Path
 
 from ddagent.data.io import read_json
 from ddagent.eval.report import TITLES, _costs, build_report, decisions, render_markdown
+from ddagent.hashing import canonical_json, sha256_text
 
 
 def strict(par, wiring, unsupported=.2, refusal=.1):
@@ -84,7 +85,8 @@ def test_costs_include_all_attempts_disjoint_tool_times_and_unknowns():
 def test_single_rep_platform_report_does_not_invent_three_rep_mean():
     manifest = {"exp_id": "fake", "split": "dev", "plan": {"groups": ["G3"]},
         "task_ids": ["a", "b"], "public": {"a": {"event_id": "one"}, "b": {"event_id": "two"}},
-        "preregistration": None, "task_ids_sha256": "fabricated", "plan_sha256": "fabricated", "bootstrap_seed": 20261127}
+        "preregistration": None, "task_ids_sha256": sha256_text(canonical_json(["a", "b"])),
+        "plan_sha256": "fabricated", "bootstrap_seed": 20261127}
     runs = {"G3": [missing_run("G3", 1)], "AA-G3": [missing_run("AA-G3", 1)]}
     report = build_report(manifest, runs)
     platform = report["sections"][8]["data"]

@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any, Literal, TypeVar
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, StrictBool, model_validator
 
 
 class ConfigError(ValueError):
@@ -164,6 +164,10 @@ class ResponseConfig(ConfigModel):
 
 
 class AgentArtsConfig(ConfigModel):
+    # Loader metadata is never serialized. Keep placeholder provenance so the
+    # client can redact even a custom authentication header/nonstandard env name.
+    _header_envs: dict[str, list[str]] = PrivateAttr(default_factory=dict)
+    _expanded: bool = PrivateAttr(default=False)
     endpoint: str
     method: str
     headers: dict[str, str]
@@ -275,7 +279,12 @@ def _load(path: str | Path, model: type[_Model]) -> _Model:
     if not isinstance(raw, dict):
         raise ConfigError("Configuration must be a YAML mapping")
     # Expand only after parsing: environment values cannot inject YAML structure.
-    return model.model_validate(_expand(raw))
+    parsed = model.model_validate(_expand(raw))
+    if isinstance(parsed, AgentArtsConfig):
+        parsed._expanded = True
+        parsed._header_envs = {key: [match.group(1) for match in _ENV.finditer(value)]
+                              for key, value in raw.get("headers", {}).items()}
+    return parsed
 
 
 def load_paths(path: str | Path) -> PathsConfig:

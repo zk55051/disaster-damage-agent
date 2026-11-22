@@ -8,7 +8,8 @@ from pathlib import Path
 
 from ddagent.data.io import read_json
 from ddagent.eval.official import parse_official
-from ddagent.eval.stats import group_stats, mean, paired_stats
+from ddagent.eval.parity import build_parity, record_from_gateway
+from ddagent.eval.stats import group_stats, paired_stats
 from ddagent.eval.strict import aggregate, ratio
 from ddagent.hashing import sha256_file_uncached
 from ddagent.ids import validate_run_id
@@ -104,6 +105,7 @@ def _sources(path: Path, sources: list) -> dict | None:
 
 
 def collect_run(paths, manifest, run_id, group, sources) -> dict:
+    source_start = len(sources)
     if group not in RUN_IDENTITIES:
         raise ValueError("unknown planned report group")
     expected_group, expected_client = RUN_IDENTITIES[group]
@@ -153,6 +155,7 @@ def collect_run(paths, manifest, run_id, group, sources) -> dict:
     call_metrics = []
     call_coverage = True
     guard_records = {q: [] if q in rows else None for q in ids}
+    parity_records = {}
     for qid in ids:
         task_dir = disk.child(root, run_id, qid)
         records = []
@@ -205,6 +208,15 @@ def collect_run(paths, manifest, run_id, group, sources) -> dict:
                 raise ValueError("strict question group/client or attempt differs from planned report group")
         if records:
             latest = records[-1]
+            if group in {"G3", "AA-G3"}:
+                from ddagent.eval.steps import read_gateway
+
+                observed = read_gateway(latest["path"])
+                # Closed, durable final attempts only. A partial/open session is
+                # still observable, but cannot establish a final rate/count.
+                record = record_from_gateway(observed)
+                if record is not None:
+                    parity_records[qid] = record
             calls_file = Path(latest["path"]) / "calls.jsonl"
             if calls_file.exists():
                 sources.append({"path": str(calls_file), "sha256": sha256_file_uncached(calls_file), "status": "present"})
@@ -216,6 +228,7 @@ def collect_run(paths, manifest, run_id, group, sources) -> dict:
     return {"run_id": run_id, "group": group, "official": variants, "strict_rows": rows,
             "conversion": conversion, "attempts": attempts, "guard_records": guard_records,
             "call_metrics": call_metrics, "call_metrics_complete": call_coverage,
+            "parity_records": parity_records, "sources": sources[source_start:].copy(),
             "strict_provenance": {"path": str(directory / "strict.json"),
                 "taxonomy_reference": strict.get("taxonomy_reference"), "placeholder_diagnosis": strict.get("placeholder_diagnosis"),
                 "evidence_evaluation": strict.get("evidence_evaluation")} if strict else None}
@@ -289,23 +302,11 @@ def build_report(manifest: dict, runs: dict[str, list[dict]], *, sources=None, i
         if a in stats and b in stats:
             comparisons[f"{a}-{b}"] = paired_stats(stats[a]["scores"], stats[b]["scores"], ids, events,
                 seed=manifest["bootstrap_seed"], reps_a=stats[a]["reps"], reps_b=stats[b]["reps"])
-    platform = {"status": "missing", "per_task": None}
+    platform = build_parity(manifest, runs)
     if "AA-G3" in stats and "G3" in stats:
         aa, g3 = stats["AA-G3"]["scores"], stats["G3"]["scores"]
         comparisons["AA-G3-G3-rep1"] = paired_stats(aa, {q: [g3[q][0]] for q in ids}, ids, events,
             seed=manifest["bootstrap_seed"], reps_a=1, reps_b=1)
-        platform_complete = stats["AA-G3"]["missing_scores"] == stats["G3"]["missing_scores"] == 0
-        platform = {"status": "collected" if platform_complete else "incomplete",
-            "local_reps": stats["G3"]["reps"], "missing_scores_imputed_zero": not platform_complete,
-            "per_task": {q: {"versus_rep1": aa[q][0] - g3[q][0],
-            "versus_three_rep_mean": aa[q][0] - mean(g3[q]) if stats["G3"]["reps"] == 3 else None} for q in ids},
-            "versus_three_rep_mean": mean(aa[q][0] - mean(g3[q]) for q in ids) if stats["G3"]["reps"] == 3 else None}
-        aa_rows = [run["strict_rows"].get(q, {}) for run in runs["AA-G3"] for q in ids]
-        aa_replays = [rs[-1]["replay"] for run in runs["AA-G3"] for rs in run["attempts"].values() if rs and rs[-1]["replay"]]
-        platform.update(fallback_rate=ratio(sum(r.get("final", {}).get("submitted_by") == "fallback" for r in aa_replays if r.get("final")), len(ids)),
-            timeout_rate=ratio(sum(r.get("state") == "expired" for r in aa_rows), len(ids)),
-            tool_call_difference=costs["AA-G3"]["tool_calls"] - costs["G3"]["tool_calls"] / stats["G3"]["reps"]
-                if _number(costs["AA-G3"]["tool_calls"]) and _number(costs["G3"]["tool_calls"]) else None)
     guards = {q: [] for q in ids}
     for q in ids:
         records = [run["guard_records"][q] for run in runs.get("G2", []) if run["official"]["resolved"][q]["task_score"] == 1.]
@@ -456,6 +457,10 @@ def generate_report(root: Path, exp_id: str, *, paths_config="configs/paths.yaml
                 "change_description": "manual review required" if frozen_sha != actual_sha else "unchanged",
                 "manual_signature": ""})
     report["sections"][11]["data"]["audit_document_snapshots"] = audit_documents
+    if refs["agentarts_g3"]["enabled"]:
+        parity_file = disk.child(paths.eval_root, f"{exp_id}-AA-G3-rep1", "parity.json")
+        parity_file.parent.mkdir(parents=True, exist_ok=True)
+        disk.write_json(parity_file, report["sections"][8]["data"])
     output = disk.child(paths.artifacts, f"benchmark_{exp_id}.json")
     disk.write_json(output, report)
     markdown = disk.child(paths.artifacts, f"benchmark_{exp_id}.md")

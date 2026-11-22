@@ -13,6 +13,13 @@ Codex 遇到规格歧义、规格错误或缺少外部信息时，在这里追�
 | Q-007 | T06 | 11/21 | mcp 1.27.0 + FastMCP 3.2.3 的真实 calculate stdio 把 DORA 的 JSON 字符串返回为 structuredContent={"result":"…JSON对象…"}，而 03 §8/T06 要求优先结构化结果。是否允许只对这个单字段包装做精确 JSON 对象解包（仍优先 structuredContent、保留 raw_text），让 parsed 保持 DORA 原生字段？ | 真实 CPU stdio 已复现；只在自有传输边界适配，不改 DORA/Schema/Q-005/Q-006 | 用户于本对话 2026-11-21 明确选择“允许精确解包（推荐）”。仅解包单字段 result 且其字符串能解析为 JSON 对象的情况；仍优先结构化内容，保留 raw_text。其余形状原样保留。 |
 | Q-008 | T15 | 11/22 | 固定 DORA `dora/agent/llm.py` 的 `build_chat_model` 没有向 ChatOpenAI 传 `max_retries`；额外 generate_args 会进入请求 extra_body，不能用于设置客户端重试。如何满足各组重试次数一致，或是否明确接受参考组的预算差异？ | 只暂停正式 test R-ref 的真实子进程启动；不修改 DORA、不改变冻结主 LLM 预算。W 缺 langgraph/langchain_openai，不能以默认值记忆声称一致。配置、假 runner、独立真实 CPU 评测可离线完成。 | 待人决定；未执行真实 R-ref。 |
 
+## T16 Q-002 样例与离线实现边界（2026-11-22）
+
+- 等待 AgentArts API 样例。开始及实现后复查 `docs/agentarts_api_sample/` 均只有 README，没有 request.json、response.*、notes.md 或 Trace。按原 T16 前置规则完成第 1、2、4 项：JSONPath、可配置 JSON/SSE 客户端及模拟服务测试、评测端 parity/报表接入；不推测真实 API 字段。
+- batch/probe/resume 与 Trace 适配仍待样例，未宣称完整批量运行或平台联调。成员 C 提供脱敏样例后再补具体映射和 batch 三类模拟 MCP 集成/真实验收；本轮仅可配置适配与回环假服务验证。
+- parity 的 fallback 来自核验后的实际有效接受提交；超时率明确只统计最终网关 expired，API-only 超时来源尚无真实 batch 记录定义，保持 null。缺题保留计划分母；最终 attempt 的 DORA 工具数两侧都剔除 gateway/REPLAYED。详见 `codex_reports/T16.md`。
+- Q-008 正式 test R-ref gate 以及既有 Q-001–Q-004 待人工安排保持；本轮未冻结/重冻，未执行真实 LLM/API/AgentArts/数据/GPU/Linux/公网。离线范围完成后由父验收继续 T17，不因样例缺失冒称真实闭环完成。
+
 ## T00 预检修正记录（2026-11-21）
 
 以下为根据用户“先检查附件、查漏补缺”的请求完成的机械修正，不是对上表业务问题的代答：

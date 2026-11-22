@@ -104,7 +104,11 @@ def routes(store: SessionStore) -> list[Route]:
             if session is None:
                 return JSONResponse({"error": "unknown session"}, status_code=404)
             async with store.locks[session.session]:
-                if session.state not in {"open", "submitted"}:
+                # A deadline may already have expired the session (e.g. GET or
+                # a final tool call). Known usage still belongs in its first
+                # ReplayRecord. A committed close is immutable in every state.
+                closed = disk.child(store.directory(session), "replay_record.json").exists()
+                if closed or session.state not in {"open", "submitted", "expired"}:
                     return JSONResponse({"error": "session has already ended"}, status_code=409)
                 await anyio.to_thread.run_sync(disk.write_json, disk.child(store.directory(session), "llm_usage.json"),
                                               payload.model_dump(mode="json"))

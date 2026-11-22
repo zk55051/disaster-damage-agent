@@ -98,13 +98,32 @@ def _register_arguments(parser: argparse.ArgumentParser, command: str) -> None:
         options["--bridge"] = {"choices": ("stdio", "fake"), "default": "stdio"}
     if command == "gateway check-public":
         options["--url"] = {}
-    if command in ("admin new-session", "admin close", "prompt render"):
-        for option in ("--session", "--run-id", "--task-id", "--group", "--reason"):
+    if command == "admin new-session":
+        for option in ("--run-id", "--task-id", "--group"):
             options[option] = {}
+    if command in ("admin close", "prompt render"):
+        options["--session"] = {}
     if command.startswith("run "):
         options.update({"--run-id": {}, "--limit": {"type": int}, "--task-ids": {"nargs": "+"}})
     if command == "run local":
-        options["--group"] = {"choices": ("G1", "G2", "G3")}
+        options["--group"] = {"choices": ("G1", "G2", "G3"), "required": True}
+        options["--split"].update(required=True)
+        options["--run-id"] = {"required": True}
+        options["--concurrency"] = {"type": int, "choices": range(1, 5), "default": 1}
+        options["--llm-config"] = {"default": "configs/llm.yaml"}
+    if command in ("run local", "admin new-session", "admin close", "prompt render"):
+        options["--gateway-url"] = {"default": "http://127.0.0.1:8080"}
+        options["--gateway-config"] = {"default": "configs/gateway.yaml"}
+        options["--paths-config"] = {"default": "configs/paths.yaml"}
+    if command == "admin new-session":
+        for option in ("--group", "--task-id", "--run-id"):
+            options[option]["required"] = True
+        options["--group"]["choices"] = ("G1", "G2", "G3")
+        options["--split"] = {"choices": ("dev", "test"), "required": True}
+    if command in ("admin close", "prompt render"):
+        options["--session"]["required"] = True
+    if command == "admin close":
+        options["--reason"] = {"choices": ("done", "deadline", "infra_aborted", "aborted"), "required": True}
     if command == "run rgold":
         for option in ("--warm-cache", "--diagnose-placeholders"):
             options[option] = {"action": "store_true"}
@@ -121,6 +140,8 @@ def _register_arguments(parser: argparse.ArgumentParser, command: str) -> None:
     if command == "runs pack":
         options["--out"] = {}
     for option, kwargs in options.items():
+        if option == "--group" and command in ("run local", "admin new-session"):
+            kwargs["dest"] = "group_option"
         parser.add_argument(option, **kwargs)
 
 
@@ -139,6 +160,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _t06(args)
     if getattr(args, "task", None) == "T07":
         return _t07(args)
+    if getattr(args, "task", None) == "T12":
+        return _t12(args)
     if args.group == "doctor":
         from ddagent.doctor import collect_diagnostics
 
@@ -180,6 +203,103 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     print(f"not implemented yet ({args.task})")
     return 2
+
+
+def _t12(args: argparse.Namespace) -> int:
+    import os
+    from pathlib import Path
+
+    import anyio
+
+    from ddagent.agent.llm import LLMClient, validate_config
+    from ddagent.agent.loop import RunnerConfig, run_one
+    from ddagent.agent.mcp_client import AdminClient, GatewayMCP
+    from ddagent.agent.prompts import render_user_message
+    from ddagent.config import load_gateway, load_llm
+    from ddagent.ids import validate_run_id
+    from ddagent.ledger import store as disk
+    from ddagent.prereg.snapshot import project_paths
+    from ddagent.schemas.public_task import PublicTask
+    from ddagent.schemas.session import Session
+
+    try:
+        root = Path.cwd()
+        # Verify before loading test manifests, starting clients, or consulting
+        # credentials. The gateway repeats this same gate at session creation.
+        if getattr(args, "split", None) == "test":
+            from ddagent.prereg.verify import verify
+            if not verify(root, paths_config=args.paths_config)["ok"]:
+                print("test run refused: prereg verify failed", file=sys.stderr)
+                return 1
+        if args.group == "run" and args.concurrency != 1:
+            print("concurrency >1 refused: requires verified isolation, R-gold warm-cache "
+                  "and an experiment plan (05 §3; T13/T15)", file=sys.stderr)
+            return 1
+        gateway = load_gateway(args.gateway_config)
+        paths = project_paths(root, args.paths_config)
+        admin_token = os.environ.get(gateway.auth.admin_token_env)
+        if not admin_token:
+            raise ValueError("missing admin credential")
+        async def execute():
+            async with AdminClient(args.gateway_url, admin_token) as admin:
+                if args.group == "admin":
+                    if args.command == "new-session":
+                        result = await admin.new_session(run_id=args.run_id, task_id=args.task_id,
+                                                         group=args.group_option, split=args.split)
+                        print(canonical_json(result))
+                    else:
+                        result = await admin.close(args.session, args.reason)
+                        # This administrative command may return a local path;
+                        # runner output never uses it as a write destination.
+                        print(canonical_json(result))
+                    return 0
+                if args.group == "prompt":
+                    state = await admin.confirmed_session(args.session)
+                    directory = disk.child(paths.runs_root, state.run_id, state.task_id, state.attempt_id)
+                    saved = Session.model_validate_json(disk.child(directory, "session.json").read_text(encoding="utf-8"))
+                    if saved.session != state.session:
+                        raise ValueError("prompt scope mismatch")
+                    task = PublicTask.model_validate_json(disk.child(directory, "public_task.json").read_text(encoding="utf-8"))
+                    if task.task_id != state.task_id:
+                        raise ValueError("prompt task mismatch")
+                    context = {key: getattr(task, key) for key in
+                               ("task_id", "question", "metadata", "answer_fields", "answer_format")}
+                    print(render_user_message(context, state.session, template_dir=root / "prompts/runtime"), end="")
+                    return 0
+                validate_run_id(args.run_id)
+                if args.limit is not None and args.limit < 1:
+                    raise ValueError("limit must be positive")
+                directory = disk.child(paths.public_tasks, args.split)
+                available = {p.stem for p in directory.glob("*.json")}
+                ids = args.task_ids or sorted(available)
+                if len(ids) != len(set(ids)) or set(ids) - available or not ids:
+                    raise ValueError("task ids must be unique members of the public split")
+                if args.limit:
+                    ids = ids[:args.limit]
+                cfg = load_llm(args.llm_config)
+                validate_config(cfg)
+                agent_token = os.environ.get(gateway.auth.agent_token_env)
+                if not agent_token:
+                    raise ValueError("missing agent credential")
+                options = RunnerConfig(cfg, paths.runs_root, template_dir=root / "prompts/runtime",
+                    secret_envs=(gateway.auth.agent_token_env, gateway.auth.admin_token_env,
+                                 gateway.auth.signing_secret_env))
+                async with LLMClient(cfg) as llm:
+                    async with GatewayMCP(args.gateway_url.rstrip("/") + "/mcp", agent_token) as gw:
+                        failed = False
+                        for task_id in ids:
+                            result = await run_one(task_id, args.group_option, args.run_id, args.split,
+                                                   llm, gw, admin, options)
+                            print(canonical_json({key: getattr(result, key) for key in
+                                ("session", "run_id", "task_id", "attempt_id", "state", "reason", "turns")}))
+                            failed |= result.reason != "done"
+                return 1 if failed else 0
+        return anyio.run(execute)
+    except Exception:
+        # No configuration value, request body, credentials or HTTP errors leak.
+        print("local/admin/prompt command failed: check configuration, credentials and session scope",
+              file=sys.stderr)
+        return 1
 
 
 def _t07(args: argparse.Namespace) -> int:

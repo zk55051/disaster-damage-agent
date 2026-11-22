@@ -11,7 +11,6 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 # Independent specification-derived inventory; no implementation mapping imported.
 PLACEHOLDERS = {
-    "T12": ["admin new-session", "admin close", "prompt render", "run local"],
     "T13": ["run g0", "run rgold"],
     "T14": ["eval convert", "eval official", "eval strict"],
     "T15": ["run rref", "exp run", "exp report"],
@@ -116,12 +115,13 @@ def test_all_unimplemented_commands(task, command):
     assert result.stdout.strip() == f"not implemented yet ({task})"
 
 
-def test_documented_options_reach_placeholder():
+def test_documented_local_options_require_configuration(tmp_path):
     result = run_cli(
-        "run", "local", "--group", "G2", "--split", "dev", "--run-id", "synthetic", "--limit", "1"
+        "run", "local", "--group", "G2", "--split", "dev", "--run-id", "synthetic", "--limit", "1",
+        cwd=tmp_path,
     )
-    assert result.returncode == 2
-    assert result.stdout.strip() == "not implemented yet (T12)"
+    assert result.returncode == 1
+    assert "check configuration" in result.stderr
 
 
 def test_unknown_command_is_rejected():

@@ -114,3 +114,9 @@ T02 已暂停对此处的语义修订：未新增 nullable 字段、未删 value
   Windows结果不冒充Linux结果；人用命令与全部测试范围见docs/codex_reports/T11.md。
 - 本轮只新增离线测试与测试专用故障服务，不增加生产HTTP故障入口；冻结协议、DORA与既有
   Q005/Q006/Q007决定保持。真实数据/GPU/AgentArts/公网/实验/冻结仍留用户。
+
+## T12 执行范围记录（2026-11-22）
+
+- Q-001 未决，只暂停真实主 LLM 联调；本轮使用 ScriptedLLM 与本地回环假 OpenAI，不选择真实端点、模型或单价。
+- W 缺 langgraph，DORA runner 不能完整导入。固定原源码三个解析纯函数通过 AST 原样提取执行的一致性测试；不安装依赖，不将其报告为完整 runner 验证。详见 codex_reports/T12.md。
+- 没有新增需用户裁定的规格冲突。expired 未关闭用量回填、CLI 路由/失败退出码、已知凭据出站脱敏均属按既有规格修复；不改 runtime 模板/冻结 Schema/Observation/分组预算，不触碰旧已关闭结果。Q-005/Q-007 保持，Q-006 仍安排 T15 前。

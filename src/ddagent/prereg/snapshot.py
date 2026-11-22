@@ -5,7 +5,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from ddagent.config import PathsConfig, load_gateway, load_llm, load_paths
-from ddagent.hashing import canonical_json, sha256_file, sha256_text
+from ddagent.hashing import canonical_json, sha256_text
+from ddagent.hashing import sha256_file_uncached as sha256_file
 
 AUDIT_DOCS = ("docs/04_eval_spec.md", "docs/05_experiments.md")
 PROTOCOL_FILES = ("configs/tool_contracts.json", "configs/tool_whitelist.json", "configs/exp_plan_1126.yaml")

@@ -46,7 +46,8 @@ def submit(store: "SessionStore", session: Session, answer: dict, refs: dict | N
     call = None
     try:
         if verdict != "rejected":
-            receipt.evidence_url = evidence.build(store, session, task, receipt, store.environment.get())
+            receipt.evidence_url = evidence.build(store, session, task, receipt,
+                store.environment.get_for_session(directory, store.project_root))
         result = {"verdict": verdict, "feedback": [e.message for e in checked.violations] if enforced else [],
                   "retries_left": retries, "evidence_url": receipt.evidence_url}
         observation = {"schema_version": "1.0", "status": "ok", "tool": "task_submit_answer",

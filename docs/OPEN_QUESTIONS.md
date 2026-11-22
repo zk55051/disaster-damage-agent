@@ -11,6 +11,7 @@ Codex 遇到规格歧义、规格错误或缺少外部信息时，在这里追�
 | Q-005 | T02 | 11/21 | value_outputs 的源码可空/有效空条件，历史证据见 T02 记录 | T08 Q1/Post-Guard、契约语义 | 已决定：仅三处明确条件例外，其余缺失/null 拒绝。T08 已落实并见 03 §5.10.1；不补 0、不删 value_outputs。 |
 | Q-006 | T03 | 11/21 | 已有阶段 2 的重冻授权、旧版本与结果作废记录 | T15 实验编排前置机制 | 用户决定保留旧阶段2/原结果，另存版本化新预登记并记录旧结果失效/需重跑；安排 T15，仅机制与合成测试，T08 不执行真实重冻。 |
 | Q-007 | T06 | 11/21 | mcp 1.27.0 + FastMCP 3.2.3 的真实 calculate stdio 把 DORA 的 JSON 字符串返回为 structuredContent={"result":"…JSON对象…"}，而 03 §8/T06 要求优先结构化结果。是否允许只对这个单字段包装做精确 JSON 对象解包（仍优先 structuredContent、保留 raw_text），让 parsed 保持 DORA 原生字段？ | 真实 CPU stdio 已复现；只在自有传输边界适配，不改 DORA/Schema/Q-005/Q-006 | 用户于本对话 2026-11-21 明确选择“允许精确解包（推荐）”。仅解包单字段 result 且其字符串能解析为 JSON 对象的情况；仍优先结构化内容，保留 raw_text。其余形状原样保留。 |
+| Q-008 | T15 | 11/22 | 固定 DORA `dora/agent/llm.py` 的 `build_chat_model` 没有向 ChatOpenAI 传 `max_retries`；额外 generate_args 会进入请求 extra_body，不能用于设置客户端重试。如何满足各组重试次数一致，或是否明确接受参考组的预算差异？ | 只暂停正式 test R-ref 的真实子进程启动；不修改 DORA、不改变冻结主 LLM 预算。W 缺 langgraph/langchain_openai，不能以默认值记忆声称一致。配置、假 runner、独立真实 CPU 评测可离线完成。 | 待人决定；未执行真实 R-ref。 |
 
 ## T00 预检修正记录（2026-11-21）
 
@@ -136,3 +137,11 @@ T02 已暂停对此处的语义修订：未新增 nullable 字段、未删 value
 - taxonomy 的参考逐字段比较调用固定官方函数、不改容差。固定 score_scalar(None,None)=1，双方对原 gold 字段得 0 且互相比为 1 时按 04§7 的 perception 条件归因，报告同时保留两侧原分与匹配分，不将 R-gold 当完美答案。
 - 相同 run ID 的转换选择/source/split 改变明确拒绝，避免官方刷新前后使用不同分母；缺题保留并继承可核实的单组身份，无法核实组身份时显式 unknown。
 - 真实 LLM/API/GPU/数据/Linux/AgentArts/公网/实验/冻结未执行。Q001–Q004 外部未知、Q005/Q007 已定例外、T15 前置 Q006 的版本化机制安排不变。实际结果、人用命令见 codex_reports/T14.md。
+
+## T15 版本化、编排与统计边界（2026-11-22）
+
+- Q006 已按用户决定实现版本化机制：保留父登记/旧结果原字节，以新登记审计记录失效/需重跑。阶段 1、题集、种子和公开清单完全沿用，不重新采样；原 AGENTS/05 的原地重冻歧义以该明确决定消解。只运行临时合成 Git 正反例和失败恢复，没有改动真实登记。
+- 登记版本贯穿计划、admin、Runner、私有结果、证据/replay 及离线评测。转换/官方分/strict 通过稳定输入摘要关联，报表拒绝把旧 a1 评分与新 a2 replay、同 attempt 变化或被改写的 R-ref 数据混合。
+- 正式 test 固定三次重复；dev 可取一次（T18 两题演练）或三次，一次不生成 stable/pass³/F。统计按题和事件聚类，缺失计零且保留来源，不把重复当独立样本。空严格分母保持 null，未确认的零价格不用于宣称成本更低。
+- §9.6 只对有完备证据的量化条件自动判定；每道净增题保留对应成功 G2 的 guard 记录。定性收益来源、“几乎全部感知”“频繁 OOM”与缺数据条件显示 PENDING_MANUAL，并留签字，不自造阈值。
+- Q008 是固定 runner 的实质公平性缺口，仅暂停正式真实 R-ref；Q001–Q004 保持未决，不阻塞离线机制。Rgold 仍 replay.answer=off，离线指标不等于运行过 A 检查。没有执行真实数据、LLM/API、GPU、Linux、AgentArts、公网、正式实验或真实冻结。

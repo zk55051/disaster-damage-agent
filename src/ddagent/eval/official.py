@@ -141,7 +141,7 @@ def make_record(question_meta: Mapping[str, Any], predicted_answer: dict | None,
     return record
 
 
-def official_run(project_root: str | Path, run_id: str, variant: str, *, paths_config="configs/paths.yaml") -> dict[str, TaskScore]:
+def official_run(project_root: str | Path, run_id: str, variant: str, *, paths_config="configs/paths.yaml", preregistration=None) -> dict[str, TaskScore]:
     """Refresh conversion, validate whole-sample gold, then use default evaluator."""
     from ddagent.eval.gold_filter import filter_gold
     from ddagent.eval.to_dora import convert_run
@@ -156,9 +156,19 @@ def official_run(project_root: str | Path, run_id: str, variant: str, *, paths_c
     paths = project_paths(root, paths_config)
     directory = child(paths.eval_root, run_id)
     conversion = read_json(directory / "conversion.json")
+    preregistration = preregistration or (conversion.get("preregistration") or {}).get("path")
     convert_run(root, run_id, conversion["split"], paths_config=paths_config, source=conversion["source"],
-                rref_dir=conversion.get("rref_dir"))
+                rref_dir=conversion.get("rref_dir"), preregistration=preregistration)
+    from ddagent.hashing import sha256_file_uncached
+
+    conversion_sha = sha256_file_uncached(directory / "conversion.json")
     filtered = filter_gold(paths.data_full / "tasks", conversion["task_ids"], paths.gold_root)
     output = directory / f"official_{variant}.json"
     run_official(directory / f"dora_{variant}", filtered, output)
+    if sha256_file_uncached(directory / "conversion.json") != conversion_sha:
+        raise ValueError("conversion changed during official evaluation")
+    provenance_file = output.with_suffix(".provenance.json")
+    provenance = read_json(provenance_file)
+    provenance.update(conversion_sha256=conversion_sha, official_sha256=sha256_file_uncached(output))
+    publish_files({provenance_file: json_bytes(provenance)})
     return parse_official(output, conversion["task_ids"])

@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any, Literal, TypeVar
 
 import yaml
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 
 
 class ConfigError(ValueError):
@@ -177,21 +177,27 @@ class AgentArtsConfig(ConfigModel):
 
 
 class OrderConfig(ConfigModel):
-    shuffle_tasks_per_rep: bool
-    interleave_groups: bool
-    seed_from_prereg: str
+    shuffle_tasks_per_rep: StrictBool
+    interleave_groups: StrictBool
+    seed_from_prereg: Literal["order_seed"]
+
+    @model_validator(mode="after")
+    def fixed_order(self):
+        if not self.shuffle_tasks_per_rep or not self.interleave_groups:
+            raise ValueError("task shuffle and group interleave are required")
+        return self
 
 
 class ConcurrencyConfig(ConfigModel):
-    sessions: int
+    sessions: int = Field(strict=True, ge=1, le=4)
 
 
 class ReferenceConfig(ConfigModel):
-    enabled: bool
+    enabled: StrictBool
 
 
 class RepeatedReferenceConfig(ReferenceConfig):
-    reps: int
+    reps: int = Field(strict=True, ge=1, le=1)
 
 
 class ReferencesConfig(ConfigModel):
@@ -201,21 +207,39 @@ class ReferencesConfig(ConfigModel):
 
 
 class InfraRetryConfig(ConfigModel):
-    max_reruns: int
+    max_reruns: int = Field(strict=True, ge=0, le=1)
 
 
 class ExpPlanConfig(ConfigModel):
     exp_id: str
     split: Literal["dev", "test"]
     task_list: str
-    reps: int
+    reps: int = Field(strict=True, ge=1, le=3)
     groups: list[Literal["G0", "G1", "G2", "G3"]]
     order: OrderConfig
     concurrency: ConcurrencyConfig
-    require_cache_warm: bool
+    require_cache_warm: StrictBool
     gateway_url: str
     references: ReferencesConfig
     infra_retry: InfraRetryConfig
+
+    @model_validator(mode="after")
+    def boundaries(self):
+        from urllib.parse import urlsplit
+
+        from ddagent.ids import validate_run_id
+
+        validate_run_id(self.exp_id)
+        for suffix in [*(f"{group}-rep{self.reps}" for group in self.groups), "AA-G3-rep1", "RGOLD", "RREF"]:
+            validate_run_id(f"{self.exp_id}-{suffix}")
+        if (self.split == "test" and self.reps != 3) or self.reps not in {1, 3}:
+            raise ValueError("test requires three repetitions; dev supports one or three")
+        url = urlsplit(self.gateway_url)
+        if (not self.groups or len(set(self.groups)) != len(self.groups) or
+                url.scheme not in {"http", "https"} or not url.hostname or url.username or url.password or
+                url.query or url.fragment or not self.task_list):
+            raise ValueError("invalid experiment groups, task source or gateway URL")
+        return self
 
 
 _ENV = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}")

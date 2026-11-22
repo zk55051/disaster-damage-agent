@@ -71,6 +71,11 @@ def _register_arguments(parser: argparse.ArgumentParser, command: str) -> None:
         options["--split"] = {"choices": ("dev", "test")}
     if command == "prereg freeze":
         options["--stage"] = {"type": int, "choices": (1, 2), "required": True}
+        options.update({"--new-version": {}, "--parent-preregistration": {}, "--reason": {},
+                        "--supersedes-runs": {"nargs": "+"}})
+    if command in ("prereg verify", "run local", "run g0", "run rgold", "run rref", "admin new-session",
+                   "exp run", "eval convert", "eval official", "eval strict"):
+        options["--preregistration"] = {}
     if command.startswith(("data ", "prereg ")):
         options["--paths-config"] = {"default": "configs/paths.yaml"}
     if command == "eval selftest":
@@ -149,8 +154,20 @@ def _register_arguments(parser: argparse.ArgumentParser, command: str) -> None:
         options["--plan"] = {}
     if command == "exp run":
         options.update({"--dry-run": {"action": "store_true"}, "--resume": {"action": "store_true"}})
+        options["--plan"]["required"] = True
+        options.update({"--only-groups": {}, "--warm-summary": {}, "--isolation-evidence": {}})
+    if command in ("exp run", "exp report", "run rref"):
+        options["--paths-config"] = {"default": "configs/paths.yaml"}
+    if command in ("exp run", "run rref"):
+        options["--llm-config"] = {"default": "configs/llm.yaml"}
+    if command == "exp run":
+        options["--gateway-config"] = {"default": "configs/gateway.yaml"}
+    if command == "run rref":
+        options["--exp"] = {"default": "exp1126"}
+        options["--resume"] = {"action": "store_true"}
+        options["--split"]["required"] = True
     if command == "exp report":
-        options["--exp"] = {}
+        options["--exp"] = {"required": True}
     if command == "faults run":
         options.update({"--scenario": {}, "--groups": {}, "--mode": {"choices": ("scripted", "prefilled")}})
     if command == "runs pack":
@@ -182,6 +199,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _t12(args) if args.command == "g0" else _t13(args)
     if getattr(args, "task", None) == "T14":
         return _t14(args)
+    if getattr(args, "task", None) == "T15":
+        return _t15(args)
     if args.group == "doctor":
         from ddagent.doctor import collect_diagnostics
 
@@ -248,7 +267,7 @@ def _t12(args: argparse.Namespace) -> int:
         # credentials. The gateway repeats this same gate at session creation.
         if getattr(args, "split", None) == "test":
             from ddagent.prereg.verify import verify
-            if not verify(root, paths_config=args.paths_config)["ok"]:
+            if not verify(root, paths_config=args.paths_config, preregistration=args.preregistration)["ok"]:
                 print("test run refused: prereg verify failed", file=sys.stderr)
                 return 1
         if args.group == "run" and getattr(args, "concurrency", 1) != 1:
@@ -265,7 +284,7 @@ def _t12(args: argparse.Namespace) -> int:
                 if args.group == "admin":
                     if args.command == "new-session":
                         result = await admin.new_session(run_id=args.run_id, task_id=args.task_id,
-                                                         group=args.group_option, split=args.split)
+                            group=args.group_option, split=args.split, preregistration=args.preregistration)
                         print(canonical_json(result))
                     else:
                         result = await admin.close(args.session, args.reason)
@@ -304,6 +323,10 @@ def _t12(args: argparse.Namespace) -> int:
                 options = RunnerConfig(cfg, paths.runs_root, template_dir=root / "prompts/runtime",
                     secret_envs=(gateway.auth.agent_token_env, gateway.auth.admin_token_env,
                                  gateway.auth.signing_secret_env))
+                if args.split == "test" or args.preregistration:
+                    from ddagent.prereg.selection import identity, select
+
+                    options.preregistration = identity(root, select(root, paths.preregistration, args.preregistration))
                 async with LLMClient(cfg) as llm:
                     async with GatewayMCP(args.gateway_url.rstrip("/") + "/mcp", agent_token) as gw:
                         failed = False
@@ -334,7 +357,8 @@ def _t13(args: argparse.Namespace) -> int:
     async def execute():
         return await run_rgold(args.split, args.run_id, args.warm_cache,
             paths_config=args.paths_config, gateway_config=args.gateway_config,
-            diagnose_placeholders=args.diagnose_placeholders, task_ids=args.task_ids, limit=args.limit)
+            diagnose_placeholders=args.diagnose_placeholders, task_ids=args.task_ids, limit=args.limit,
+            preregistration=args.preregistration)
     try:
         result = anyio.run(execute)
         # Diagnostic details live only in the evaluation artifact, not stdout.
@@ -432,6 +456,44 @@ def _t06(args: argparse.Namespace) -> int:
         return 1
 
 
+def _t15(args: argparse.Namespace) -> int:
+    from functools import partial
+    from pathlib import Path
+
+    import anyio
+
+    try:
+        if args.group == "run":
+            from ddagent.experiments.rref import run_rref
+
+            if args.run_id or args.task_ids or args.limit:
+                raise ValueError("R-ref uses the complete frozen split and exp ID")
+            result = run_rref(Path.cwd(), args.split, exp_id=args.exp, paths_config=args.paths_config,
+                llm_config=args.llm_config, preregistration=args.preregistration, resume=args.resume)
+            print(canonical_json({"run_id": result["run_id"], "status": result["status"]}))
+        elif args.command == "run":
+            from ddagent.experiments.orchestrator import orchestrate
+
+            result = anyio.run(partial(orchestrate, Path.cwd(), args.plan, paths_config=args.paths_config,
+                gateway_config=args.gateway_config, llm_config=args.llm_config,
+                preregistration=args.preregistration, dry_run=args.dry_run, resume=args.resume,
+                only_groups=args.only_groups.split(",") if args.only_groups is not None else None,
+                warm_summary=Path(args.warm_summary) if args.warm_summary else None,
+                isolation_evidence=args.isolation_evidence))
+            print(canonical_json(result))
+            if not args.dry_run and any(r["state"] != "closed" for r in result["outcomes"]):
+                return 1
+        else:
+            from ddagent.eval.report import generate_report
+
+            result = generate_report(Path.cwd(), args.exp, paths_config=args.paths_config)
+            print(canonical_json({"exp_id": args.exp, "json": str(result[0]), "markdown": str(result[1])}))
+        return 0
+    except Exception:
+        print("experiment command failed: check plan, preregistration, gates and retained evidence", file=sys.stderr)
+        return 1
+
+
 def _t14(args: argparse.Namespace) -> int:
     from pathlib import Path
     from subprocess import SubprocessError
@@ -441,15 +503,15 @@ def _t14(args: argparse.Namespace) -> int:
             from ddagent.eval.to_dora import convert_run
 
             convert_run(Path.cwd(), args.run_id, args.split, paths_config=args.paths_config,
-                        source=args.source, rref_dir=args.rref_dir)
+                        source=args.source, rref_dir=args.rref_dir, preregistration=args.preregistration)
         elif args.command == "official":
             from ddagent.eval.official import official_run
 
-            official_run(Path.cwd(), args.run_id, args.variant, paths_config=args.paths_config)
+            official_run(Path.cwd(), args.run_id, args.variant, paths_config=args.paths_config, preregistration=args.preregistration)
         else:
             from ddagent.eval.strict import strict_run
 
-            strict_run(Path.cwd(), args.run_id, paths_config=args.paths_config)
+            strict_run(Path.cwd(), args.run_id, paths_config=args.paths_config, preregistration=args.preregistration)
             if args.rgold_run_id:
                 from ddagent.eval.taxonomy import add_taxonomy
 
@@ -502,12 +564,14 @@ def _t03(args: argparse.Namespace) -> int:
             if args.command == "verify":
                 from ddagent.prereg.verify import verify
 
-                result = verify(root, paths_config=args.paths_config)
+                result = verify(root, paths_config=args.paths_config, preregistration=args.preregistration)
                 print(canonical_json(result))
                 return 0 if result["ok"] else 1
             from ddagent.prereg.freeze import freeze
 
-            freeze(root, stage=args.stage, paths_config=args.paths_config)
+            freeze(root, stage=args.stage, paths_config=args.paths_config, new_version=args.new_version,
+                   parent_preregistration=args.parent_preregistration, reason=args.reason,
+                   supersedes_runs=args.supersedes_runs)
             print(f"prereg stage {args.stage} frozen; commit immediately")
             return 0
         paths = project_paths(root, args.paths_config)

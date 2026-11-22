@@ -44,9 +44,14 @@ class AdminClient:
         return response.json()
 
     async def new_session(self, *, run_id: str, task_id: str, group: str, split: str = "dev",
-                          client: str = "local_runner", attempt_id: str | None = None) -> dict:
-        return await self._request("POST", "/admin/sessions", dict(run_id=run_id, task_id=task_id,
-            group=group, split=split, client=client, attempt_id=attempt_id))
+                          client: str = "local_runner", attempt_id: str | None = None,
+                          preregistration: str | None = None, preregistration_sha256: str | None = None) -> dict:
+        payload = dict(run_id=run_id, task_id=task_id, group=group, split=split, client=client, attempt_id=attempt_id)
+        if preregistration is not None:
+            payload["preregistration"] = preregistration
+        if preregistration_sha256 is not None:
+            payload["preregistration_sha256"] = preregistration_sha256
+        return await self._request("POST", "/admin/sessions", payload)
 
     async def get_session(self, session: str) -> dict:
         # Strict token parsing prevents a caller from adding a path/query.

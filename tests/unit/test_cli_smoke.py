@@ -11,7 +11,6 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 # Independent specification-derived inventory; no implementation mapping imported.
 PLACEHOLDERS = {
-    "T15": ["run rref", "exp run", "exp report"],
     "T16": ["agentarts probe-message", "run agentarts"],
     "T17": ["faults run"],
     "T18": ["gateway check-public", "runs pack"],
@@ -134,6 +133,25 @@ def test_t14_requires_scope_arguments(command):
     result = run_cli("eval", command)
     assert result.returncode == 2 and "required" in result.stderr
     assert "not implemented yet" not in result.stdout
+
+
+@pytest.mark.parametrize("command", [("run", "rref"), ("exp", "run"), ("exp", "report")])
+def test_t15_requires_scope_arguments(command):
+    result = run_cli(*command)
+    assert result.returncode == 2 and "required" in result.stderr
+    assert "not implemented yet" not in result.stdout
+
+
+@pytest.mark.parametrize("arguments", [
+    ("run", "rref", "--split", "dev"),
+    ("exp", "run", "--plan", "fabricated_missing.yaml", "--dry-run"),
+    ("exp", "report", "--exp", "fabricated"),
+])
+def test_t15_options_require_configuration_before_execution(tmp_path, arguments):
+    result = run_cli(*arguments, cwd=tmp_path)
+    assert result.returncode == 1 and "experiment command failed" in result.stderr
+    assert "not implemented yet" not in result.stdout and "Traceback" not in result.stderr
+    assert not list(tmp_path.rglob("session.json"))
 
 
 @pytest.mark.parametrize("pipeline,message", [("g0", "check configuration"), ("rgold", "R-gold failed")])

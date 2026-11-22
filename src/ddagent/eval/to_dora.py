@@ -9,7 +9,7 @@ from ddagent.data.io import json_bytes, publish_files, read_json
 from ddagent.eval.gold_filter import canonical_task_ids
 from ddagent.eval.official import make_record
 from ddagent.eval.steps import GatewayRun, Step, dora_records, gateway_steps, is_dora, read_gateway
-from ddagent.hashing import canonical_json, sha256_file_uncached
+from ddagent.hashing import canonical_json, sha256_bytes, sha256_file_uncached, sha256_text
 from ddagent.ids import validate_run_id
 from ddagent.ledger.store import child
 from ddagent.prereg.snapshot import project_paths
@@ -47,15 +47,19 @@ def trajectory(steps: list[Step], mapping: dict, variant: str) -> list[dict]:
 def convert_session(public: PublicTask, run: GatewayRun | None, variant: str) -> dict:
     meta = {**public.model_dump(mode="json"), "question_id": public.task_id}
     if run is None:
-        return make_record(meta, None, [], "missing_run", 0)
+        record = make_record(meta, None, [], "missing_run", 0)
+        record["timestamp"] = None  # No observed execution timestamp.
+        return record
     mapping = {h: ref.rel_path for h, ref in public.input_handles.items()}
     mapping.update({h: a.path for h, a in run.registry.artifacts.items()})
     selected = chosen_submit(run)
     state = run.session.state
     reason = run.session.state_history[-1].reason if run.session.state_history else ""
     error = f"{state}: {reason}" if state in {"expired", "infra_aborted", "aborted"} else None
-    return make_record(meta, map_handles(selected.answer, mapping) if selected else None,
+    record = make_record(meta, map_handles(selected.answer, mapping) if selected else None,
         trajectory(gateway_steps(run), mapping, variant), error, run.replay.get("timing", {}).get("wall_s", 0))
+    record["timestamp"] = run.session.created_at
+    return record
 
 
 @dataclass
@@ -66,19 +70,24 @@ class RunContext:
     public: dict[str, PublicTask]
     sessions: dict[str, GatewayRun | None]
     source: str
+    preregistration: dict | None = None
 
 
 def load_run(project_root: Path, run_id: str, split: str, *, paths_config="configs/paths.yaml",
-             source: str = "auto") -> RunContext:
+             source: str = "auto", preregistration=None) -> RunContext:
     validate_run_id(run_id)
     if split not in {"dev", "test"} or source not in {"auto", "gateway", "rgold", "rref"}:
         raise ValueError("invalid evaluation selection")
     paths = project_paths(project_root, paths_config)
+    binding = None
     if split == "test":
         from ddagent.prereg.verify import verify
 
-        if not verify(project_root, paths_config=paths_config, require_stage2=False)["ok"]:
+        if not verify(project_root, paths_config=paths_config, require_stage2=False, preregistration=preregistration)["ok"]:
             raise ValueError("test evaluation requires valid frozen selection")
+        from ddagent.prereg.selection import identity, select
+
+        binding = identity(project_root.resolve(), select(project_root, paths.preregistration, preregistration))
     partition = read_json(paths.event_split)
     ids = canonical_task_ids(partition[f"{split}_task_ids"])
     if set(partition["dev_events"]) & set(partition["test_events"]):
@@ -108,6 +117,11 @@ def load_run(project_root: Path, run_id: str, split: str, *, paths_config="confi
                 if not attempt.is_dir() or not re.fullmatch(r"a[1-9][0-9]*", attempt.name):
                     raise ValueError("invalid attempt directory")
                 run = read_gateway(child(directory, task_dir.name, attempt.name))
+                selected = child(attempt, "preregistration_binding.json")
+                if selected.exists() and read_json(selected) != binding:
+                    raise ValueError("session registration differs from evaluation")
+                if preregistration is not None and split == "test" and not selected.exists():
+                    raise ValueError("explicit version requires session binding")
                 if (run.session.run_id, run.session.task_id, run.session.attempt_id) != (run_id, task_dir.name, attempt.name):
                     raise ValueError("session identity differs from directory")
                 if run.session.public_task_sha256 != sha256_file_uncached(child(paths.public_tasks, split, task_dir.name + ".json")):
@@ -115,19 +129,57 @@ def load_run(project_root: Path, run_id: str, split: str, *, paths_config="confi
                 attempts.append((int(attempt.name[1:]), run))
             if attempts:
                 sessions[task_dir.name] = max(attempts, key=lambda item: item[0])[1]
-    return RunContext(paths, run_id, split, public, sessions, source)
+    return RunContext(paths, run_id, split, public, sessions, source, binding)
+
+
+def input_fingerprint(context: RunContext, rref_dir=None) -> dict:
+    """Hash precisely the durable inputs consumed by conversion/strict metrics."""
+    files = {}
+    for qid, run in context.sessions.items():
+        if run is None:
+            continue
+        root = context.paths.eval_root / "rgold_runs" if context.source == "rgold" else context.paths.runs_root
+        directory = child(root, context.run_id, qid, run.session.attempt_id)
+        for name in ("session.json", "inputs.json", "ledger.json", "artifacts.json", "calls.jsonl", "submits.jsonl",
+                     "replay_record.json", "preregistration_binding.json"):
+            path = child(directory, name)
+            files[f"{qid}/{run.session.attempt_id}/{name}"] = sha256_file_uncached(path) if path.exists() else None
+    if rref_dir is not None:
+        directory = Path(rref_dir).resolve()
+        files.update({"rref/" + path.relative_to(directory).as_posix(): sha256_file_uncached(path)
+                      for path in sorted(directory.rglob("benchmark.jsonl"))})
+        selected = directory / "preregistration_binding.json"
+        if selected.exists() and read_json(selected) != context.preregistration:
+            raise ValueError("R-ref registration binding differs")
+        files["rref/preregistration_binding.json"] = sha256_file_uncached(selected) if selected.exists() else None
+    value = {"source_files": files, "public": {q: sha256_file_uncached(child(context.paths.public_tasks,
+        context.split, q + ".json")) for q in context.public}, "preregistration": context.preregistration,
+        "event_split_sha256": sha256_file_uncached(context.paths.event_split)}
+    return {"inputs": value, "sha256": sha256_text(canonical_json(value))}
+
+
+def validate_conversion(context: RunContext, conversion: dict, directory: Path) -> None:
+    if conversion.get("input_fingerprint") != input_fingerprint(context, conversion.get("rref_dir")):
+        raise ValueError("conversion source bytes changed; convert and evaluate again")
+    hashes = {p.relative_to(directory).as_posix(): sha256_file_uncached(p)
+              for variant in ("raw", "resolved") for p in sorted((directory / f"dora_{variant}").rglob("benchmark.jsonl"))}
+    if hashes != conversion.get("benchmark_sha256"):
+        raise ValueError("converted benchmark bytes changed; evaluate again")
 
 
 def convert_run(project_root: str | Path, run_id: str, split: str, *, paths_config="configs/paths.yaml",
-                source="auto", rref_dir: str | Path | None = None) -> Path:
+                source="auto", rref_dir: str | Path | None = None, preregistration=None) -> Path:
     if (source == "rref") != (rref_dir is not None):
         raise ValueError("R-ref conversion requires source=rref and an explicit run directory")
-    context = load_run(Path(project_root), run_id, split, paths_config=paths_config, source=source)
+    context = load_run(Path(project_root), run_id, split, paths_config=paths_config, source=source, preregistration=preregistration)
+    fingerprint = input_fingerprint(context, rref_dir)
     destination = child(context.paths.eval_root, run_id)
     if (destination / "conversion.json").exists():
         previous = read_json(destination / "conversion.json")
         if (previous["split"], previous["source"], set(previous["task_ids"])) != (split, context.source, set(context.public)):
             raise ValueError("run evaluation selection changed; use a new run ID")
+        if previous.get("preregistration") != context.preregistration:
+            raise ValueError("run evaluation registration changed; use a new run ID")
     references = dora_records(rref_dir) if rref_dir is not None else {}
     if set(references) - context.public.keys():
         raise ValueError("unknown R-ref question ID")
@@ -147,6 +199,7 @@ def convert_run(project_root: str | Path, run_id: str, split: str, *, paths_conf
                     raise ValueError("invalid R-ref answer")
                 record = make_record({**public.model_dump(mode="json"), "question_id": qid},
                     answer if isinstance(answer, dict) else None, row.get("trajectory", []), row.get("error"), row.get("elapsed_time", 0))
+                record["timestamp"] = row.get("timestamp")
             else:
                 record = convert_session(public, context.sessions[qid], variant)
             groups.setdefault(stem, []).append(record)
@@ -157,8 +210,12 @@ def convert_run(project_root: str | Path, run_id: str, split: str, *, paths_conf
                 raise ValueError("converted question set differs from split or has duplicates")
             documents[destination / f"dora_{variant}" / stem / "benchmark.jsonl"] = (
                 "\n".join(canonical_json(r) for r in records) + "\n").encode("utf-8")
+    if fingerprint != input_fingerprint(context, rref_dir):
+        raise ValueError("conversion inputs changed during read")
     documents[destination / "conversion.json"] = json_bytes({"run_id": run_id, "split": split,
-        "source": context.source, "task_ids": list(context.public),
+        "source": context.source, "task_ids": list(context.public), "preregistration": context.preregistration,
+        "input_fingerprint": fingerprint,
+        "benchmark_sha256": {p.relative_to(destination).as_posix(): sha256_bytes(content) for p, content in documents.items()},
         "rref_dir": str(Path(rref_dir).resolve()) if rref_dir is not None else None,
         "attempts": {qid: r.session.attempt_id if r else None for qid, r in context.sessions.items()}})
     publish_files(documents)

@@ -68,7 +68,7 @@
 - 并发 1，每题间隔 `pause_between_s`。顺序用与本地 G3 rep1 相同的打乱结果。
 
 ## 6. 预登记（`ddagent prereg freeze --stage 1|2`）
-分两个阶段写入同一个 `configs/preregistration.json`，每个阶段完成后立即 git commit（以 commit 时间为准）。
+初次冻结分两个阶段写入 `configs/preregistration.json`，每个阶段完成后立即 git commit（以 commit 时间为准）。缺陷修复后的版本化阶段 2 按下述 Q006 决定另存，禁止覆盖已有阶段 2。
 
 **阶段 1（D3，00 §10 要求的冻结）**：
 - `test_task_ids` 及其 sha256；`event_split.json` 的 sha256；
@@ -83,7 +83,13 @@
 - 以下文件的 sha256：`tool_contracts.json`、`tool_whitelist.json`、`gateway.yaml` 的 `profiles`/`group_profiles`/`budgets` 段（规范化后）、`llm.yaml` 的协议字段（`model`、`model_version_note`、`temperature`、`max_tokens`、`max_retries`，以及 base_url 的主机名；不含任何密钥）、`prompts/runtime/*`、`configs/exp_plan_1126.yaml`（该文件提交到 git）。
 - 由于 `gateway.yaml`、`llm.yaml` 的真实副本不提交，预登记中除哈希外，还要**保存上述协议段的规范化内容**（不含密钥；端点只保留主机名），以便事后审计。
 
-`--split test` 的运行在启动时要求阶段 1 与阶段 2 都已存在，且记录的哈希与当前文件一致，否则拒绝运行。阶段 1 冻结后，不得改动阶段 1 的任何内容；阶段 2 冻结后若因缺陷必须改代码，须重新执行阶段 2，在报告附录说明原因，并作废此前用旧版本得到的留出集结果。
+`--split test` 的运行在启动时要求所选登记的阶段 1 与阶段 2 都已存在，且记录的哈希与当前文件一致，否则拒绝运行。阶段 1 冻结后，不得改动阶段 1 的任何内容。
+
+**Q006 用户决定（T15，2026-11-22）**：修复后使用 `prereg freeze --stage 2 --new-version <版本> --parent-preregistration <父登记> --reason <修复原因> [--supersedes-runs <旧run...>]`，另写 `configs/preregistration.<版本>.json`。父文件与原结果字节保持不变；新文件保留完全相同的阶段 1、父文件 SHA/路径、原因及旧结果失效/需要重跑的关系。旧结果的处置通过新登记审计表达，不修改旧 run。修复后的代码、计划先提交为 clean 状态；阶段 1 单独验证通过后才生成新阶段 2，生成后立即提交。发布失败可以重试，已存在的版本永不覆盖。
+
+新计划的 `task_list` 必须显式指向所选新登记 `configs/preregistration.<版本>.json#test_task_ids`；`prereg verify`、`admin new-session`、`run local|g0|rgold|rref`、`exp run`、`eval convert|official|strict` 的 `--preregistration` 选择同一文件。编排器把登记身份传给 Runner/admin，会话私有绑定、证据、replay、评测与报告记录相同 SHA；同一 run ID 及 a2 不得跨版本。不要把 `paths.preregistration` 改为新版本却保留指旧文件的计划。
+
+T15 仅在临时合成 Git 中测试上述机制，没有实际重冻或正式运行。
 
 ## 7. 故障注入集（`ddagent faults run`）
 在开发事件的题目上进行，每类 ≥5 个实例（不同题）。组：G1（base）、G2（bind）、G3（full）。

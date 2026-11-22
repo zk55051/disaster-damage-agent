@@ -272,7 +272,7 @@ def aggregate(rows: list[dict]) -> dict:
     return result
 
 
-def strict_run(project_root: str | Path, run_id: str, *, paths_config="configs/paths.yaml") -> Path:
+def strict_run(project_root: str | Path, run_id: str, *, paths_config="configs/paths.yaml", preregistration=None) -> Path:
     from ddagent.contracts.loader import load_contracts
     from ddagent.data.io import json_bytes, publish_files, read_json
     from ddagent.eval.steps import dora_records, dora_steps
@@ -286,14 +286,20 @@ def strict_run(project_root: str | Path, run_id: str, *, paths_config="configs/p
     root = Path(project_root).resolve()
     paths = project_paths(root, paths_config)
     conversion = read_json(child(paths.eval_root, run_id, "conversion.json"))
-    context = load_run(root, run_id, conversion["split"], paths_config=paths_config, source=conversion["source"])
+    preregistration = preregistration or (conversion.get("preregistration") or {}).get("path")
+    context = load_run(root, run_id, conversion["split"], paths_config=paths_config, source=conversion["source"], preregistration=preregistration)
+    from ddagent.eval.to_dora import validate_conversion
+    from ddagent.hashing import sha256_file_uncached
+
+    validate_conversion(context, conversion, paths.eval_root / run_id)
+    conversion_sha = sha256_file_uncached(paths.eval_root / run_id / "conversion.json")
     if set(conversion["task_ids"]) != set(context.public):
         raise ValueError("run evaluation selection changed; convert a new run ID")
     references = dora_records(conversion["rref_dir"]) if context.source == "rref" else {}
     # Reuse T13's exact development provenance and ambiguity boundaries.
     from types import SimpleNamespace
 
-    loading = SimpleNamespace(**paths.__dict__, config_file=paths_config)
+    loading = SimpleNamespace(**paths.__dict__, config_file=paths_config, selected_preregistration=preregistration)
     dev_cases, dev_identity = load_cases(root, loading, "dev")
     diagnosis = diagnose(dev_cases)
     if context.split == "test":
@@ -342,10 +348,13 @@ def strict_run(project_root: str | Path, run_id: str, *, paths_config="configs/p
         for row in rows:
             if row["group"] == "unknown":
                 row["group"] = next(iter(known_groups))
-    report = {"run_id": run_id, "split": context.split, "source": context.source, "placeholder_diagnosis": diagnosis,
+    report = {"run_id": run_id, "split": context.split, "source": context.source, "preregistration": context.preregistration,
+        "placeholder_diagnosis": diagnosis, "conversion_sha256": conversion_sha,
+        "input_fingerprint": conversion["input_fingerprint"],
         "evidence_evaluation": "offline pure AnswerGuard; runtime answer=off remains disabled",
         "questions": rows, "summary": aggregate(rows),
         "groups": {group: aggregate([r for r in rows if r["group"] == group]) for group in sorted({r["group"] for r in rows})}}
     output = child(paths.eval_root, run_id, "strict.json")
+    validate_conversion(context, conversion, paths.eval_root / run_id)
     publish_files({output: json_bytes(report)})
     return output

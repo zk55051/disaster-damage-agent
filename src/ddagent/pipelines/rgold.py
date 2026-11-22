@@ -297,7 +297,8 @@ class Resolver:
 def load_cases(root: Path, paths, split: str, task_ids: list[str] | None = None, limit: int | None = None):
     if split not in {"dev", "test"} or (limit is not None and limit < 1):
         raise ValueError("invalid split or limit")
-    if split == "test" and not verify(root, paths_config=paths.config_file, require_stage2=False)["ok"]:
+    if split == "test" and not verify(root, paths_config=paths.config_file, require_stage2=False,
+        preregistration=getattr(paths, "selected_preregistration", None))["ok"]:
         raise ValueError("R-gold test requires preregistration stage 1")
     partition = read_json(paths.event_split)
     if set(partition["dev_events"]) & set(partition["test_events"]):
@@ -327,7 +328,7 @@ def load_cases(root: Path, paths, split: str, task_ids: list[str] | None = None,
 async def run_rgold(split: str, run_id: str, warm_cache: bool, *, project_root: Path | None = None,
                     paths_config: str | Path = "configs/paths.yaml", gateway_config: str | Path = "configs/gateway.yaml",
                     diagnose_placeholders: bool = False, task_ids: list[str] | None = None,
-                    limit: int | None = None, bridge_factory=None) -> dict:
+                    limit: int | None = None, bridge_factory=None, preregistration=None) -> dict:
     """Called in its own CLI evaluation process; injected bridges are synthetic tests only."""
     root = (project_root or Path.cwd()).resolve()
     validate_run_id(run_id)
@@ -336,7 +337,7 @@ async def run_rgold(split: str, run_id: str, warm_cache: bool, *, project_root: 
     paths = project_paths(root, paths_config)
     # Keep a config location out of the frozen PathsConfig model.
     from types import SimpleNamespace
-    loading = SimpleNamespace(**paths.__dict__, config_file=paths_config)
+    loading = SimpleNamespace(**paths.__dict__, config_file=paths_config, selected_preregistration=preregistration)
     cases, identity = await anyio.to_thread.run_sync(partial(load_cases, root, loading, split, task_ids, limit))
     diagnosis_path = disk.child(paths.artifacts, "rgold_placeholder_diagnosis.json")
     paths.artifacts.mkdir(parents=True, exist_ok=True)
@@ -398,7 +399,8 @@ async def run_rgold(split: str, run_id: str, warm_cache: bool, *, project_root: 
     try:
         await bridge.start()
         for task_id, task in cases.items():
-            state, _ = await store.create(NewSession(run_id=run_id, task_id=task_id, split=split, group="RGOLD", client="rgold"))
+            state, _ = await store.create(NewSession(run_id=run_id, task_id=task_id, split=split, group="RGOLD", client="rgold",
+                                                    preregistration=str(preregistration) if preregistration else None))
             close_reason, task_ok = "done", True
             try:
                 public = store.task(state)

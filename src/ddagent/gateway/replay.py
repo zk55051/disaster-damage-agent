@@ -51,4 +51,5 @@ def build(store: "SessionStore", session: Session, reason: str) -> ReplayRecord:
                 "tool_s": sum(c.metrics.runtime_s for c in calls),
                 "lock_wait_s": sum(c.metrics.lock_wait_s for c in calls)},
         resources={"peak_vram_mb": peak("peak_vram_mb"), "peak_rss_mb": peak("peak_rss_mb")},
-        llm=store.usage[token], env=store.environment.get(), replay_levels={"L1": True, "L2": "not_run", "L3": "not_run"})
+        llm=store.usage[token], env=store.environment.get_for_session(store.directory(session), store.project_root),
+        replay_levels={"L1": True, "L2": "not_run", "L3": "not_run"})

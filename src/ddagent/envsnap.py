@@ -25,6 +25,23 @@ class EnvironmentCollector:
     def __init__(self, store, contracts):
         self.store, self.contracts, self.cached = store, contracts, None
 
+    def get_for_session(self, directory: Path, project_root: Path | None = None) -> EnvSnapshot:
+        from ddagent.data.io import read_json
+        from ddagent.prereg.selection import identity, select
+
+        snapshot = self.get()
+        binding_file = directory / "preregistration_binding.json"
+        path = self.store.paths.preregistration
+        if binding_file.exists():
+            binding = read_json(binding_file)
+            root = project_root or self.store.project_root
+            path = select(root, path, binding["path"])
+            if identity(root, path) != binding:
+                raise ValueError("session registration changed since creation")
+        # Machine/protocol collection is cached; this per-session identity never is.
+        snapshot.preregistration_sha256 = sha256_file_uncached(path) if path.is_file() else None
+        return snapshot
+
     def get(self) -> EnvSnapshot:
         if self.cached is not None:
             return self.cached.model_copy(deep=True)

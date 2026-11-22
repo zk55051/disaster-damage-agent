@@ -28,6 +28,7 @@ class RunnerConfig:
     runs_root: Path
     template_dir: Path = RUNTIME
     secret_envs: tuple[str, ...] = ("DDA_AGENT_TOKEN", "DDA_ADMIN_TOKEN", "DDA_SIGNING_SECRET")
+    preregistration: dict | None = None
 
 
 @dataclass
@@ -110,7 +111,9 @@ async def run_managed(task_id: str, group: str, run_id: str, split: str, llm, gw
         raise ValueError("unsupported runner group or split")
     if (group == "G0") != (workflow is not None):
         raise ValueError("G0 requires its fixed workflow")
-    info = await admin.new_session(run_id=run_id, task_id=task_id, group=group, split=split)
+    selection = ({"preregistration": cfg.preregistration["path"],
+                  "preregistration_sha256": cfg.preregistration["sha256"]} if cfg.preregistration else {})
+    info = await admin.new_session(run_id=run_id, task_id=task_id, group=group, split=split, **selection)
     token = info["session"]
     directory = None
     messages, turns, accepted = [], 0, False
@@ -140,12 +143,16 @@ async def run_managed(task_id: str, group: str, run_id: str, split: str, llm, gw
             await anyio.to_thread.run_sync(action, disk.child(directory, name), redact(value))
 
     try:
+        if cfg.preregistration is not None and info.get("preregistration") != cfg.preregistration:
+            raise ValueError("admin registration binding mismatch")
         state = await admin.confirmed_session(token)
         if ((state.run_id, state.task_id, state.group, state.client) !=
                 (run_id, task_id, group, "local_runner") or state.attempt_id != info["attempt_id"]
                 or state.deadline_at != info["deadline_at"] or info["context"]["task_id"] != task_id):
             raise ValueError("admin session scope mismatch")
         directory = await anyio.to_thread.run_sync(runner_directory, cfg, state)
+        if info.get("preregistration") is not None:
+            await write("preregistration.json", info["preregistration"])
         await anyio.to_thread.run_sync(disk.write_bytes, disk.child(directory, "transcript.jsonl"), b"")
         prompt = (workflow.prompt(info["context"], cfg.template_dir) if workflow else
                   render_user_message(info["context"], token, template_dir=cfg.template_dir))

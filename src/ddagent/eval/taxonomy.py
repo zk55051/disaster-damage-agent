@@ -73,7 +73,8 @@ def add_taxonomy(project_root: str | Path, run_id: str, rgold_run_id: str, *, va
     paths = project_paths(root, paths_config)
     output = child(paths.eval_root, run_id, "strict.json")
     report = read_json(output)
-    context = load_run(root, run_id, report["split"], paths_config=paths_config, source=report["source"])
+    context = load_run(root, run_id, report["split"], paths_config=paths_config, source=report["source"],
+                       preregistration=(report.get("preregistration") or {}).get("path"))
     rgold = read_json(child(paths.eval_root, rgold_run_id, "conversion.json"))
     if rgold["source"] != "rgold" or rgold["split"] != report["split"] or set(rgold["task_ids"]) != set(context.public):
         raise ValueError("R-gold reference selection differs")

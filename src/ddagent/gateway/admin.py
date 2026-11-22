@@ -33,9 +33,13 @@ def routes(store: SessionStore) -> list[Route]:
         try:
             payload = NewSession.model_validate(await request.json())
             session, context = await store.create(payload)
+            binding_file = disk.child(store.directory(session), "preregistration_binding.json")
+            from ddagent.data.io import read_json
+
             return JSONResponse({"session": session.session, "attempt_id": session.attempt_id,
                                  "deadline_at": session.deadline_at, "profile": session.profile,
-                                 "context": context}, status_code=201)
+                                 "context": context,
+                                 "preregistration": read_json(binding_file) if binding_file.exists() else None}, status_code=201)
         except SessionConflict:
             return JSONResponse({"error": "scope conflict or preregistration gate failed"}, status_code=409)
         except (ValueError, ValidationError, KeyError, TypeError):

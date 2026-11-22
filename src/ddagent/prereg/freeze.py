@@ -1,9 +1,11 @@
 """Initial two-stage freeze (05 §6); formal invocations belong to the human."""
 
+import re
 from pathlib import Path
 
 from ddagent.data.io import json_bytes, publish_files, read_json
-from ddagent.hashing import canonical_json, sha256_bytes, sha256_file, sha256_text
+from ddagent.hashing import canonical_json, sha256_bytes, sha256_text
+from ddagent.hashing import sha256_file_uncached as sha256_file
 from ddagent.prereg.snapshot import (
     AUDIT_DOCS,
     INFRA_POLICY,
@@ -15,10 +17,24 @@ from ddagent.prereg.snapshot import (
 from ddagent.timeutil import utc_now_iso
 
 
-def freeze(project_root: str | Path, *, stage: int, paths_config: str | Path = "configs/paths.yaml") -> dict:
+def freeze(project_root: str | Path, *, stage: int, paths_config: str | Path = "configs/paths.yaml",
+           new_version: str | None = None, parent_preregistration: str | Path | None = None,
+           reason: str | None = None, supersedes_runs: list[str] | None = None) -> dict:
     root = Path(project_root).resolve()
     paths = project_paths(root, paths_config)
-    existing = read_json(paths.preregistration) if paths.preregistration.exists() else {"schema_version": "1.0"}
+    from ddagent.prereg.selection import check_parent, select
+
+    parent = select(root, paths.preregistration, parent_preregistration)
+    target = paths.preregistration
+    if new_version is not None:
+        if stage != 2 or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", new_version) or not reason or not reason.strip():
+            raise ValueError("versioned stage 2 requires a safe version and a repair reason")
+        target = select(root, root / "configs" / f"preregistration.{new_version}.json")
+        if target.exists() or target.resolve() == parent:
+            raise ValueError("new registration version already exists; never overwrite")
+    elif parent_preregistration is not None or reason is not None or supersedes_runs is not None:
+        raise ValueError("revision options require new_version")
+    existing = read_json(parent) if parent.exists() else {"schema_version": "1.0"}
     if stage == 1:
         if "stage1" in existing or "stage2" in existing:
             raise ValueError("stage 1 is immutable and already frozen")
@@ -67,24 +83,39 @@ def freeze(project_root: str | Path, *, stage: int, paths_config: str | Path = "
         return record
     if stage != 2:
         raise ValueError("stage must be 1 or 2")
-    if "stage2" in existing:
-        raise ValueError("stage 2 re-freeze paused pending Q-006 (AGENTS/05 conflict)")
+    if "stage2" in existing and new_version is None:
+        raise ValueError("stage 2 is immutable under Q-006; create a new version with --new-version")
     if git(root, "status", "--porcelain", "--untracked-files=all"):
         raise ValueError("stage 2 requires a clean Git working tree; commit stage 1 first")
     # Stage 1 must be committed, even when a user has ignored the prereg file.
     try:
-        relative = paths.preregistration.relative_to(root).as_posix()
+        relative = parent.relative_to(root).as_posix()
     except ValueError:
         raise ValueError("preregistration must be inside the Git project") from None
-    if git(root, "show", f"HEAD:{relative}") != paths.preregistration.read_text(encoding="utf-8").strip():
+    if git(root, "show", f"HEAD:{relative}") != parent.read_text(encoding="utf-8").strip():
         raise ValueError("stage 1 must be committed")
     if git(root, "show", "HEAD:configs/exp_plan_1126.yaml") != (root / "configs/exp_plan_1126.yaml").read_text(encoding="utf-8").strip():
         raise ValueError("experiment plan must be committed")
-    from ddagent.prereg.verify import verify
+    from ddagent.prereg.verify import verify_stage1
 
-    if not verify(root, paths_config=paths_config, require_stage2=False)["ok"]:
+    if not verify_stage1(root, paths_config=paths_config, preregistration=parent)["ok"]:
         raise ValueError("stage 1 verification failed")
     record = {**existing, "stage2": {"generated_at": utc_now_iso(), "ddagent_git_commit": git(root, "rev-parse", "HEAD"),
                                      "code": code_snapshot(root), **protocol_snapshot(root)}}
-    publish_files({paths.preregistration: json_bytes(record)})
+    if new_version is not None:
+        from ddagent.ids import validate_run_id
+
+        if "stage2" not in existing:
+            raise ValueError("versioned repair requires an existing stage 2 parent")
+        runs = supersedes_runs or []
+        for run_id in runs:
+            validate_run_id(run_id)
+        if len(runs) != len(set(runs)):
+            raise ValueError("duplicate superseded run")
+        record.update(version=new_version, revision={"parent_path": relative,
+            "parent_sha256": sha256_file(parent), "reason": reason.strip(),
+            "result_disposition": "invalidated_requires_rerun", "supersedes_runs": runs,
+            "scope": "all results bound to parent registration; listed runs are known at repair time"})
+        check_parent(root, record)
+    publish_files({target: json_bytes(record)})
     return record

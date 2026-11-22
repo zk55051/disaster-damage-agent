@@ -3,7 +3,8 @@
 from pathlib import Path
 
 from ddagent.data.io import read_json
-from ddagent.hashing import canonical_json, sha256_file, sha256_text
+from ddagent.hashing import canonical_json, sha256_text
+from ddagent.hashing import sha256_file_uncached as sha256_file
 from ddagent.prereg.snapshot import (
     AUDIT_DOCS,
     INFRA_POLICY,
@@ -15,7 +16,18 @@ from ddagent.prereg.snapshot import (
 
 
 def verify(project_root: str | Path, *, paths_config: str | Path = "configs/paths.yaml",
-           require_stage2: bool = True) -> dict:
+           require_stage2: bool = True, preregistration: str | Path | None = None) -> dict:
+    return _verify(project_root, paths_config=paths_config, require_stage2=require_stage2,
+                   preregistration=preregistration)
+
+
+def verify_stage1(project_root: str | Path, *, paths_config="configs/paths.yaml", preregistration=None) -> dict:
+    """Freeze-only selection validation; never used to authorize an Agent test run."""
+    return _verify(project_root, paths_config=paths_config, require_stage2=False,
+                   preregistration=preregistration, stage1_only=True)
+
+
+def _verify(project_root, *, paths_config, require_stage2, preregistration=None, stage1_only=False):
     root = Path(project_root).resolve()
     checks, warnings = [], []
 
@@ -24,7 +36,10 @@ def verify(project_root: str | Path, *, paths_config: str | Path = "configs/path
 
     try:
         paths = project_paths(root, paths_config)
-        record = read_json(paths.preregistration)
+        from ddagent.prereg.selection import check_parent, select
+
+        record = read_json(select(root, paths.preregistration, preregistration))
+        check_parent(root, record)
         first = record["stage1"]
         compare("schema_version", "1.0", record["schema_version"])
         compare("stage1_integrity", record["stage1_sha256"], sha256_text(canonical_json(first)))
@@ -45,7 +60,7 @@ def verify(project_root: str | Path, *, paths_config: str | Path = "configs/path
         for name in AUDIT_DOCS:
             if not (root / name).is_file() or sha256_file(root / name) != first["audit_sha256"][name]:
                 warnings.append(f"audit document changed: {name}; list changes in report appendix")
-        second = record.get("stage2")
+        second = None if stage1_only else record.get("stage2")
         if second is None:
             if require_stage2:
                 compare("stage2_present", True, False)

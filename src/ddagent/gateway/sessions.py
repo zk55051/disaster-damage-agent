@@ -44,6 +44,8 @@ class NewSession(FixedModel):
     split: Literal["dev", "test"] = "dev"
     client: Client = "local_runner"
     attempt_id: AttemptId | None = None
+    preregistration: str | None = None
+    preregistration_sha256: str | None = None
 
 
 def public_context(task: PublicTask) -> dict:
@@ -269,11 +271,25 @@ class SessionStore:
             return await anyio.to_thread.run_sync(self._create, request)
 
     def _create(self, request: NewSession) -> tuple[Session, dict]:
+        from ddagent.prereg.selection import identity, select
+
+        binding = None
         if request.split == "test":
             replay = self.internal_replay and request.group == "RGOLD" and request.client == "rgold"
-            result = verify(self.project_root, paths_config=self.gateway.paths_config, require_stage2=not replay)
+            result = verify(self.project_root, paths_config=self.gateway.paths_config, require_stage2=not replay,
+                            preregistration=request.preregistration)
             if not result["ok"]:
                 raise SessionConflict("test requires matching preregistration stages 1 and 2")
+            binding = identity(self.project_root, select(self.project_root, self.paths.preregistration, request.preregistration))
+        elif request.preregistration is not None:
+            binding = identity(self.project_root, select(self.project_root, self.paths.preregistration, request.preregistration))
+        if request.preregistration_sha256 is not None and (binding is None or binding["sha256"] != request.preregistration_sha256):
+            raise SessionConflict("selected registration differs from request")
+        for other in self.sessions.values():
+            if other.run_id == request.run_id:
+                selected = disk.child(self.directory(other), "preregistration_binding.json")
+                if (read_json(selected) if selected.exists() else None) != binding:
+                    raise SessionConflict("run ID already bound to another registration")
         parent = disk.child(self.paths.runs_root, request.run_id, request.task_id)
         if parent.exists():
             for entry in sorted(parent.iterdir()):
@@ -292,6 +308,9 @@ class SessionStore:
                            key=lambda s: int(s.attempt_id[1:]), default=None)
             if previous is None or previous.state != "infra_aborted" or attempt != "a2" or previous.attempt_id != "a1":
                 raise SessionConflict("only one infrastructure retry as a2 is allowed")
+            old_binding = disk.child(self.directory(previous), "preregistration_binding.json")
+            if (read_json(old_binding) if old_binding.exists() else None) != binding:
+                raise SessionConflict("retry registration differs; use a new run ID")
         elif attempt != "a1":
             raise SessionConflict("first attempt must be a1")
         bridge_id = session_dir_id(request.run_id, request.task_id, attempt)
@@ -318,6 +337,8 @@ class SessionStore:
         staging.mkdir(parents=True, exist_ok=False)
         self._creating[session.session] = staging
         try:
+            if binding is not None:
+                disk.write_json(disk.child(staging, "preregistration_binding.json"), binding)
             disk.write_json(disk.child(staging, "inputs.json"), [r.model_dump(mode="json") for r in records])
             disk.write_json(disk.child(staging, "public_task.json"), self.redact(task.model_dump(mode="json")))
             self.persist(session)

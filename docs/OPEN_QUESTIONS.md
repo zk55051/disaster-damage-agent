@@ -90,3 +90,15 @@ T02 已暂停对此处的语义修订：未新增 nullable 字段、未删 value
   不放宽 P4/P6。当前输入的 frame/GSD 会在缓存命中后重新推导，shadow 不作参数改写。
 - 合成正确回放链 zero-shadow 已覆盖；真实开发集门槛仍留 T13，未运行真实任务/GPU/
   Linux/AgentArts。Q-001–Q-004、T15 前置 Q-006 与 Q-005/Q-007 已定授权均保持原安排。
+
+## T10 实现解释与边界（2026-11-22）
+
+- 本轮没有新增需人裁定的协议冲突。task_open 按 03 §3.2/T10 的明确入口要求作为
+  无旧 session 的唯一开会话工具，其余工具仍要求 session。fallback 的 shadow 违规
+  标记 accepted_unverified；G0/G1/G2 的 agent shadow 提交恒 accepted，原答案不改。
+- 可空的环境/LLM 字段拿不到写 null；冻结 Schema 中的必填哈希、patch 身份不能
+  伪造，采集失败时不签发成功证据。实现不导入 torch、不初始化 CUDA、不安装 GPU 栈。
+- 证据的内部签名 URL 在不可信内容脱敏后生成；连续失败的恢复证据目录逐事务登记。
+  这些为私有持久化/展示细节，不修改冻结核心 Schema、错误码或实验协议。
+- 真实开发集/GPU/Linux/AgentArts/公网尚未验证。Q-001–Q-004 仍待对应任务；Q-006
+  保留旧登记/旧结果并另建版本的机制维持 T15 前安排，Q-005/Q-007 授权不扩展。

@@ -1,7 +1,9 @@
 """Installed MCP client over a real loopback socket, against a fresh gateway process."""
 
 import asyncio
+import html
 import json
+import re
 
 import httpx
 import pytest
@@ -9,7 +11,7 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
 from ddagent.schemas.calls import ToolCallRecord
-from ddagent.schemas.replay import RunIndexLine
+from ddagent.schemas.replay import ReplayRecord, RunIndexLine
 from ddagent.schemas.session import InputRecord, Session
 
 
@@ -61,13 +63,23 @@ async def test_gateway_roundtrip(gateway_process):
                     assert json.loads(unknown.content[0].text)["error"]["message"] == "unknown session"
                     steps = await asyncio.gather(call("calc_div", a=1, b=2), call("calc_div", a=3, b=4))
                     assert sorted(s["step"] for s in steps) == [6, 7]
-                    unimplemented = await call("task_submit_answer", answer={}, evidence={})
-                    assert unimplemented["status"] == "rejected" and "T10" in unimplemented["error"]["message"]
-                    assert (await admin.post(f"/admin/sessions/{token}/fallback_submit", json={})).status_code == 501
-                    assert (await admin.post(f"/admin/sessions/{token}/llm_usage", json={})).status_code == 501
+                    submitted = await call("task_submit_answer", answer={"area": area["result"]["area_m2"]},
+                                           evidence={"area": "@s1.area_m2"})
+                    assert submitted["status"] == "ok" and submitted["result"]["verdict"] == "accepted"
+                    async with httpx.AsyncClient(trust_env=False) as public:
+                        page = await public.get(submitted["result"]["evidence_url"])
+                        assert page.status_code == 200 and "Built with DINOv3" in page.text
+                        source = html.unescape(re.search(r'<img src="([^"]+)"', page.text)[1])
+                        image = await public.get(gateway.url + source)
+                        assert image.status_code == 200 and image.content.startswith(b"\x89PNG")
+                    assert (await admin.post(f"/admin/sessions/{token}/fallback_submit", json={"answer": {}})).status_code == 409
+                    usage = await admin.post(f"/admin/sessions/{token}/llm_usage", json={"model": "synthetic",
+                        "base_url_host": "https://user:synthetic-secret@example.invalid/v1?key=synthetic",
+                        "turns": 2, "prompt_tokens": 17, "completion_tokens": 9})
+                    assert usage.status_code == 200 and usage.json()["base_url_host"] == "example.invalid"
                     closed = await admin.post(f"/admin/sessions/{token}/close", json={"reason": "done"})
-                    assert closed.json()["state"] == "aborted"
-                    assert "replay_record_path" not in closed.json()
+                    assert closed.json()["state"] == "closed"
+                    assert "replay_record_path" in closed.json()
                     assert (await call("calc_div", a=1, b=2))["error"]["code"] == "E-11"
                     assert (await admin.post(f"/admin/sessions/{token}/close", json={"reason": "done"})).status_code == 200
         directory = gateway.root / "runs_root/roundtrip/synthetic_0_task0/a1"
@@ -86,14 +98,16 @@ async def test_gateway_roundtrip(gateway_process):
         assert not calls[2].executed and calls[2].resolved_args is None
         assert all(str(gateway.root) not in json.dumps(c.observation) for c in calls)
         state = Session.model_validate_json((directory / "session.json").read_text())
-        assert state.next_step == 10 and state.state == "aborted"
+        assert state.next_step == 10 and state.state == "closed"
         index = (gateway.root / "runs_root/roundtrip/index.jsonl").read_text().splitlines()
         assert len(index) == 1 and RunIndexLine.model_validate_json(index[0]).n_calls == 9
-        assert not (directory / "replay_record.json").exists()
+        assert (directory / "replay_record.json").exists()
+        replay = ReplayRecord.model_validate_json((directory / "replay_record.json").read_text())
+        assert replay.llm.prompt_tokens == 17 and replay.final.answer == {"area": area["result"]["area_m2"]}
 
 
 @pytest.mark.anyio
-async def test_gateway_scope_conflicts_and_unimplemented_routes(gateway_process):
+async def test_gateway_scope_conflicts_and_unsigned_evidence(gateway_process):
     gateway = gateway_process
     async with httpx.AsyncClient(base_url=gateway.url, headers=gateway.admin, trust_env=False) as admin:
         base = {"run_id": "isolation", "task_id": "synthetic_0_task0", "group": "G1"}
@@ -102,9 +116,15 @@ async def test_gateway_scope_conflicts_and_unimplemented_routes(gateway_process)
         assert (await admin.post("/admin/sessions", json={**base, "split": "test"})).status_code == 409
         assert (await admin.post("/admin/sessions", json={**base, "task_id": "../escape_task0"})).status_code == 400
         assert (await admin.post("/admin/sessions", json={**base, "run_id": "../escape"})).status_code == 400
-        assert (await admin.get("/evidence/s-0000000000000000")).status_code == 501
-        assert (await admin.get("/artifacts/s-0000000000000000/anything")).status_code == 501
+        assert (await admin.get("/evidence/s-0000000000000000")).status_code == 403
+        assert (await admin.get("/artifacts/s-0000000000000000/anything")).status_code == 403
         assert (await admin.get("/mcp/", headers=gateway.agent)).status_code == 404
+        fallback_token = (await admin.post("/admin/sessions", json={**base, "task_id": "synthetic_1_task0"})).json()["session"]
+        fallback = await admin.post(f"/admin/sessions/{fallback_token}/fallback_submit", json={
+            "answer": {"area": 12}, "evidence": None, "raw_text": "<Answer>synthetic</Answer>"})
+        assert fallback.status_code == 200 and fallback.json()["verdict"] == "accepted_unverified"
+        assert fallback.json()["shadow_events"] and not fallback.json()["events"]
+        assert (await admin.post(f"/admin/sessions/{fallback_token}/close", json={"reason": "done"})).status_code == 200
 
 @pytest.mark.anyio
 @pytest.mark.parametrize("gateway_process", [{"deadline": .01}], indirect=True)

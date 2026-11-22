@@ -20,7 +20,8 @@ from ddagent.dora_bridge.paths import session_directory
 from ddagent.gateway.cache import PerceptionCache, metadata
 from ddagent.gateway.idempotency import idempotency_key, lookup
 from ddagent.gateway.monitor import ResourceSampler
-from ddagent.gateway.sessions import SessionStore
+from ddagent.gateway.parameters import validate_args
+from ddagent.gateway.sessions import NewSession, SessionConflict, SessionStore, public_context
 from ddagent.gateway.transactions import begin as begin_transaction
 from ddagent.gateway.transactions import failed_record
 from ddagent.guards.post import check_outputs, event
@@ -124,6 +125,21 @@ class Executor:
 
     async def handle_call(self, alias: str, arguments: dict) -> dict:
         public_alias = self.redact_secrets(alias) if re.fullmatch(r"[A-Za-z0-9_]{1,128}", alias) else "unknown"
+        if alias == "task_open":
+            schema = self.gateway_schemas.get(alias)
+            if schema is None or not validate_args(arguments, schema):
+                return observation_error(public_alias, 0, make_error("E-01", "demo tool is disabled or arguments are invalid"))
+            if arguments["task_id"] not in self.config.demo.task_ids:
+                return observation_error(public_alias, 0, make_error("E-05", "task is not in the demo whitelist"))
+            try:
+                session, _ = await self.sessions.create(NewSession(
+                    run_id=self.config.demo.run_id_prefix + "-" + utc_now_iso()[:10].replace("-", ""),
+                    task_id=arguments["task_id"], group="DEMO", split="dev", client="agentarts_demo"))
+                arguments = {**arguments, "session": session.session}
+            except SessionConflict:
+                return observation_error(public_alias, 0, make_error("E-11", "demo task already has an active or completed session"))
+            except (ValueError, OSError, KeyError, TypeError):
+                return observation_error(public_alias, 0, make_error("E-16", "demo task cannot be opened"), failed=True)
         session = self.sessions.get(arguments.get("session"))
         if session is None:
             return observation_error(public_alias, 0, make_error("E-05", "unknown session"))
@@ -148,7 +164,8 @@ class Executor:
         try:
             await anyio.to_thread.run_sync(self.sessions.persist, session)
             if await anyio.to_thread.run_sync(self.sessions.expire, session):
-                raise CallFailure("E-11", "session is expired or not open")
+                raise CallFailure("E-11", "session already submitted" if session.state == "submitted" else
+                                  "session is expired or not open")
             try:
                 # Check the original payload too, before recursive normalization.
                 if len(canonical_json(arguments).encode("utf-8")) > self.config.budgets.max_args_bytes:
@@ -186,6 +203,12 @@ class Executor:
             if pre.error:
                 raise CallFailure(pre.error.code, pre.error.message, error=pre.error, hint=pre.hint)
             if tool is None:
+                if alias == "task_submit_answer":
+                    from ddagent.gateway.submission import submit
+                    _, observation = await anyio.to_thread.run_sync(partial(submit, self.sessions, session,
+                        self.redact_secrets(raw_args["answer"]), self.redact_secrets(raw_args["evidence"]),
+                        step=step, started=started))
+                    return observation
                 raw = self._gateway(alias, session)
                 observation = self._success(public_alias, step,
                     self.public_result(raw, {path: handle for handle, path in sources.items()}), [])
@@ -300,6 +323,12 @@ class Executor:
                                   idem_key, replay_of, cache_key, cache_payload, cache_hit)
 
     def _gateway(self, alias: str, session: Session) -> dict:
+        if alias == "task_open":
+            from ddagent.agent.dora_compat import answer_fields_hint
+            task = self.sessions.task(session)
+            context = public_context(task)
+            return {"session": session.session, "question": context["question"], "metadata": context["metadata"],
+                    "answer_fields_hint": answer_fields_hint(task.answer_fields, task.answer_format)}
         if alias == "meta_inspect_scene":
             return {"inputs": [{"handle": r.handle, "role": r.role, "modality": r.declared.modality,
                                 "pixel_size_m": r.declared.pixel_size_m, "width": r.file.width,

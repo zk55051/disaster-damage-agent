@@ -19,13 +19,14 @@ def build_server(executor: Executor) -> tuple[Server, StreamableHTTPSessionManag
                     for tool in executor.contracts.tools.values()}
     descriptions.update(meta_inspect_scene="Inspect this session's public scene receipts.",
                         ledger_list_artifacts="List committed artifacts in this session.",
-                        task_submit_answer="Not implemented until T10.",
-                        task_open="Demo only; not implemented until T10.")
+                        task_submit_answer="Submit the final answer with a value_ref or reason for each numeric field.",
+                        task_open="Open a whitelisted development demo task and return its session and public context.")
     tools = []
     for alias, schema in (executor.schemas | executor.gateway_schemas).items():
         schema = copy.deepcopy(schema)
-        schema["properties"]["session"] = {"type": "string", "description": "Session token from admin"}
-        schema["required"] = ["session", *schema.get("required", [])]
+        if alias != "task_open":
+            schema["properties"]["session"] = {"type": "string", "description": "Session token from admin or task_open"}
+            schema["required"] = ["session", *schema.get("required", [])]
         schema["additionalProperties"] = False
         tools.append(types.Tool(name=alias, description=descriptions[alias], inputSchema=schema))
 

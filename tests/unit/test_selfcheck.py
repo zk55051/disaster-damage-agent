@@ -75,7 +75,8 @@ def test_gateway_transitive_import_graph_has_no_gold():
 def test_lifespan_cleanup_and_fresh_imports(gateway_case, mode):
     c = gateway_case
     env = {**os.environ, "DDA_AGENT_TOKEN": secrets.token_urlsafe(48),
-           "DDA_ADMIN_TOKEN": secrets.token_urlsafe(48), "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"}
+           "DDA_ADMIN_TOKEN": secrets.token_urlsafe(48), "DDA_SIGNING_SECRET": secrets.token_urlsafe(48),
+           "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"}
     result = subprocess.run([sys.executable, "-B", str(REPO / "tests/helpers/gateway_synthetic.py"),
                              mode, str(c.config.paths_config.parent / "gateway.yaml")],
                             env=env, capture_output=True, text=True, encoding="utf-8", timeout=30)
@@ -85,7 +86,8 @@ def test_lifespan_cleanup_and_fresh_imports(gateway_case, mode):
 
 def test_cache_index_and_ledger_recovery_in_clean_app_process(tmp_path):
     env = {**os.environ, "DDA_AGENT_TOKEN": secrets.token_urlsafe(48),
-           "DDA_ADMIN_TOKEN": secrets.token_urlsafe(48), "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"}
+           "DDA_ADMIN_TOKEN": secrets.token_urlsafe(48), "DDA_SIGNING_SECRET": secrets.token_urlsafe(48),
+           "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"}
     helper = str(REPO / "tests/helpers/gateway_synthetic.py")
     setup = subprocess.run([sys.executable, "-B", helper, "setup", str(tmp_path / "gateway"), "--checkpoint"],
                            env=env, capture_output=True, text=True, encoding="utf-8", timeout=30)

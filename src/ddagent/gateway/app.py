@@ -16,6 +16,8 @@ from ddagent.contracts.loader import Contracts
 from ddagent.dora_bridge.base import Bridge
 from ddagent.gateway.admin import routes
 from ddagent.gateway.auth import AuthMiddleware, tokens
+from ddagent.gateway.evidence import routes as evidence_routes
+from ddagent.gateway.evidence import signing_secret
 from ddagent.gateway.executor import Executor
 from ddagent.gateway.mcp_server import build_server
 from ddagent.gateway.selfcheck import selfcheck
@@ -36,6 +38,7 @@ async def load_cache_index(cache) -> dict:
 
 def create_app(gateway_cfg: GatewayConfig, paths_cfg: PathsConfig, contracts: Contracts, bridge: Bridge) -> Starlette:
     tokens(gateway_cfg.auth)
+    signing_secret(gateway_cfg)
     store = SessionStore(gateway_cfg, paths_cfg)
     executor = Executor(gateway_cfg, contracts, store, bridge)
     server, manager = build_server(executor)
@@ -71,7 +74,7 @@ def create_app(gateway_cfg: GatewayConfig, paths_cfg: PathsConfig, contracts: Co
 
     app = Starlette(routes=[Route("/healthz", health),
                             Route("/mcp", MCPTransport(manager), methods=["GET", "POST", "DELETE"]),
-                            *routes(store)], middleware=[Middleware(AuthMiddleware, config=gateway_cfg.auth)],
+                            *routes(store), *evidence_routes(store)], middleware=[Middleware(AuthMiddleware, config=gateway_cfg.auth)],
                     lifespan=lifespan)
     app.router.redirect_slashes = False
     app.state.sessions, app.state.executor = store, executor

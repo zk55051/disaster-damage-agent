@@ -1,1 +1,243 @@
-"""ASGI 应用、认证、会话、MCP 工具面、executor、缓存、幂等、证据包、监控。"""
+"""Offline evidence rendering and session-bound signed downloads."""
+
+import hashlib
+import hmac
+import os
+import re
+import time
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+from urllib.parse import quote
+
+import anyio
+from jinja2 import Environment, FileSystemLoader, StrictUndefined
+from starlette.responses import HTMLResponse, JSONResponse, Response
+from starlette.routing import Route
+
+from ddagent.config import GatewayConfig
+from ddagent.data.io import read_json
+from ddagent.guards.answer import REF, AnswerLedger, effective_args, resolve_value, stat_sources
+from ddagent.hashing import canonical_json, sha256_file_uncached
+from ddagent.ledger import store as disk
+from ddagent.ledger.handles import HandleRegistry
+from ddagent.raster.overlay import render_overlay
+from ddagent.schemas.common import Scope
+from ddagent.schemas.public_task import PublicTask
+from ddagent.schemas.replay import EnvSnapshot
+from ddagent.schemas.session import Session
+from ddagent.schemas.submit import SubmitRecord
+
+if TYPE_CHECKING:
+    from ddagent.gateway.sessions import SessionStore
+
+NOTICE = "数量为损毁连通区域数（非精确栋数）；面积为像元估算；仅供历史影像辅助核查，需人工复核"
+
+
+def scope_of(session: Session) -> Scope:
+    return Scope(**{key: getattr(session, key) for key in Scope.model_fields})
+
+
+def signing_secret(config: GatewayConfig) -> bytes:
+    secret = os.environ.get(config.auth.signing_secret_env, "").encode("utf-8")
+    if len(secret) < 32:
+        raise ValueError("signing secret must contain at least 32 bytes")
+    return secret
+
+
+def signed_url(config: GatewayConfig, path: str, exp: int) -> str:
+    signature = hmac.new(signing_secret(config), f"{path}|{exp}".encode(), hashlib.sha256).hexdigest()
+    return f"{path}?exp={exp}&sig={signature}"
+
+
+def authorized(config: GatewayConfig, request) -> bool:
+    params = request.query_params
+    if len(params.getlist("exp")) != 1 or len(params.getlist("sig")) != 1:
+        return False
+    exp, signature = params["exp"], params["sig"]
+    if not re.fullmatch(r"[0-9]{1,12}", exp) or not re.fullmatch(r"[0-9a-f]{64}", signature):
+        return False
+    if int(exp) <= int(time.time()):
+        return False
+    expected = hmac.new(signing_secret(config), f"{request.url.path}|{exp}".encode(), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, signature)
+
+
+def public_tree(value: Any, store: "SessionStore", session: Session) -> Any:
+    """No raw outputs, private paths, credentials, or other session receipts."""
+    mapping = {r.abs_path: r.handle for r in store.inputs[session.session]}
+    mapping.update({a.path: a.handle for a in store.artifacts[session.session].values()})
+    secrets = [os.environ.get(name, "") for name in (store.gateway.auth.agent_token_env,
+               store.gateway.auth.admin_token_env, store.gateway.auth.signing_secret_env)]
+
+    def clean(item):
+        if isinstance(item, dict):
+            return {clean(k): clean(v) for k, v in item.items()}
+        if isinstance(item, list):
+            return [clean(v) for v in item]
+        if isinstance(item, str):
+            for secret in secrets:
+                if secret:
+                    item = item.replace(secret, "[redacted]")
+            for path, handle in sorted(mapping.items(), key=lambda p: -len(p[0])):
+                item = item.replace(path, handle)
+            if re.search(r"[A-Za-z]:[\\/]|(?:^|\s)/(?:[^\s]+)|\\\\", item):
+                return "[redacted path]"
+        return item
+    return clean(value)
+
+
+def build(store: "SessionStore", session: Session, task: PublicTask, submission: SubmitRecord, env: EnvSnapshot) -> str:
+    directory = disk.child(store.directory(session), "evidence")
+    directory.mkdir(exist_ok=False)
+    registry, calls = store.artifacts[session.session], store.calls[session.session]
+    ledger = AnswerLedger(HandleRegistry(store.inputs[session.session], registry), store.contracts.tools, scope_of(session))
+    by_id = {c.call_id: c for c in calls if c.status == "SUCCEEDED" and c.scope == scope_of(session)}
+    masks, visited = set(), set()
+
+    def visit_handle(handle):
+        if handle in visited:
+            return
+        visited.add(handle)
+        artifact = registry.get(handle)
+        if artifact is None:
+            return
+        if artifact.kind == "raster_mask":
+            masks.add(handle)
+        visit_call(by_id.get(artifact.call_id))
+        for edge in artifact.inputs:
+            visit_handle(edge.handle)
+
+    def visit_call(call):
+        if call is None or call.call_id in visited:
+            return
+        visited.add(call.call_id)
+        for handle in call.outputs:
+            visit_handle(handle)
+        if call.tool == "calc.div":
+            args = effective_args(call)
+            for name in ("a", "b"):
+                for origin in stat_sources(args.get(name), call.step_idx, ledger, calls):
+                    visit_call(origin)
+        for value in call.llm_raw_args.values():
+            if isinstance(value, str):
+                if value in registry:
+                    visit_handle(value)
+                elif REF.fullmatch(value):
+                    try:
+                        _, origin = resolve_value(value, calls, scope_of(session))
+                        visit_call(origin)
+                    except ValueError:
+                        pass
+
+    def refs(value):
+        if isinstance(value, dict):
+            for item in value.values():
+                refs(item)
+        elif isinstance(value, str) and REF.fullmatch(value):
+            try:
+                _, origin = resolve_value(value, calls, scope_of(session))
+                visit_call(origin)
+            except ValueError:
+                pass
+    refs(submission.evidence)
+    refs(submission.answer)
+    overlays, downloads = [], {}
+    exp = int(time.time()) + store.gateway.auth.signed_url_ttl_s
+    for handle in sorted(masks):
+        artifact = registry[handle]
+        source = next((r for r in store.inputs[session.session] if r.handle == artifact.grid_source), None)
+        if source is None:
+            raise ValueError("mask grid source is unavailable")
+        mask = disk.child(store.directory(session), *Path(artifact.path).relative_to(store.directory(session)).parts)
+        pre = disk.child(store.paths.data_public, *Path(source.abs_path).relative_to(store.paths.data_public).parts)
+        if sha256_file_uncached(mask) != artifact.sha256 or sha256_file_uncached(pre) != source.sha256:
+            raise ValueError("overlay source differs from receipt")
+        name = "overlay-" + handle[1:].replace(".", "-")
+        path = disk.child(directory, name + ".png")
+        render_overlay(pre, mask, path)
+        downloads[name] = {"filename": path.name, "sha256": sha256_file_uncached(path)}
+        url = signed_url(store.gateway, f"/artifacts/{session.session}/{name}", exp)
+        overlays.append({"handle": handle, "url": url})
+    disk.write_json(disk.child(directory, "downloads.json"), downloads)
+    bundle = {"session": session.session, "scope": scope_of(session).model_dump(),
+        "group": session.group, "profile": session.profile, "question": task.question,
+        "inputs": [{"handle": r.handle, "role": r.role, "sha256": r.sha256,
+                    "declared": r.declared.model_dump(mode="json"), "file": r.file.model_dump(mode="json")}
+                   for r in store.inputs[session.session]],
+        "calls": [{"step": c.step_idx, "tool": c.tool, "status": c.status,
+                   "args": {**(c.resolved_args or c.llm_raw_args)},
+                   "events": [e.model_dump(mode="json") for e in c.guard_events],
+                   "shadow_events": [e.model_dump(mode="json") for e in c.shadow_events],
+                   "result": c.observation.get("result")} for c in calls],
+        "artifacts": [{"handle": a.handle, "sha256": a.sha256, "kind": a.kind,
+                       "class_schema": a.class_schema,
+                       "url": signed_url(store.gateway, f"/artifacts/{session.session}/{quote(a.handle, safe='@.')}", exp)}
+                      for a in registry.values()],
+        "answer": submission.answer, "evidence": submission.evidence, "verdict": submission.verdict,
+        "events": [e.model_dump(mode="json") for e in submission.events],
+        "shadow_events": [e.model_dump(mode="json") for e in submission.shadow_events],
+        "env": env.model_dump(mode="json"), "notice": NOTICE,
+        "attribution": ["Built with DINOv3"] + (["© OpenStreetMap contributors"] if
+            any(r.role == "vector_layer" and "osm" in (r.handle + r.rel_path).lower()
+                for r in store.inputs[session.session]) else []), "overlays": overlays}
+    # Do not ask a text sanitizer to infer trust from an URL prefix. Add only
+    # these locally generated, receipt-bound URLs AFTER cleaning untrusted data.
+    artifact_urls = {a["handle"]: a.pop("url") for a in bundle["artifacts"]}
+    overlay_urls = {a["handle"]: a.pop("url") for a in bundle["overlays"]}
+    bundle = public_tree(bundle, store, session)
+    for artifact in bundle["artifacts"]:
+        artifact["url"] = artifact_urls[artifact["handle"]]
+    for overlay in bundle["overlays"]:
+        overlay["url"] = overlay_urls[overlay["handle"]]
+    disk.write_json(disk.child(directory, "bundle.json"), bundle)
+    template = Environment(loader=FileSystemLoader(Path(__file__).parent / "templates"),
+                           autoescape=True, undefined=StrictUndefined).get_template("evidence.html.j2")
+    html = template.render(bundle=bundle, answer_json=canonical_json(bundle["answer"]),
+                           evidence_json=canonical_json(bundle["evidence"]))
+    disk.write_bytes(disk.child(directory, "index.html"), html.encode("utf-8"))
+    return store.gateway.server.public_base_url.rstrip("/") + signed_url(
+        store.gateway, f"/evidence/{session.session}", exp)
+
+
+def routes(store: "SessionStore") -> list[Route]:
+    async def serve(request):
+        try:
+            if not authorized(store.gateway, request):
+                return JSONResponse({"error": "invalid or expired signature"}, status_code=403)
+            session = store.get(request.path_params["session"])
+            if session is None:
+                return JSONResponse({"error": "unavailable evidence"}, status_code=404)
+            async with store.locks[session.session]:
+                def read():
+                    directory = store.directory(session)
+                    if (session.state not in {"submitted", "closed"} or
+                            disk.child(directory, "answer_pending.json").exists() or
+                            disk.child(directory, "output_pending.json").exists()) or not any(
+                            s.verdict != "rejected" for s in store.submits[session.session]):
+                        raise ValueError("uncommitted evidence")
+                    if "handle" not in request.path_params:
+                        return disk.child(directory, "evidence", "index.html").read_bytes(), "text/html; charset=utf-8"
+                    handle = request.path_params["handle"]
+                    artifact = store.artifacts[session.session].get(handle)
+                    if artifact:
+                        path = disk.child(directory, *Path(artifact.path).relative_to(directory).parts)
+                        digest = artifact.sha256
+                        media = "image/png" if path.suffix.lower() == ".png" else "application/octet-stream"
+                    else:
+                        item = read_json(disk.child(directory, "evidence", "downloads.json"))[handle]
+                        path = disk.child(directory, "evidence", item["filename"])
+                        digest, media = item["sha256"], "image/png"
+                    payload = path.read_bytes()
+                    from ddagent.hashing import sha256_bytes
+                    if sha256_bytes(payload) != digest:
+                        raise ValueError("download differs from receipt")
+                    return payload, media
+                payload, media = await anyio.to_thread.run_sync(read)
+                headers = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+                           "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; frame-ancestors 'none'"}
+                return HTMLResponse(payload, headers=headers) if media.startswith("text/html") else Response(
+                    payload, media_type=media, headers=headers)
+        except (OSError, ValueError, KeyError, TypeError):
+            return JSONResponse({"error": "unavailable evidence"}, status_code=404)
+    return [Route("/evidence/{session}", serve, methods=["GET"]),
+            Route("/artifacts/{session}/{handle}", serve, methods=["GET"])]

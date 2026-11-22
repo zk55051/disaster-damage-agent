@@ -1,6 +1,7 @@
 """Session lifecycle and input receipts; runtime never imports manifest generators."""
 
 import asyncio
+import os
 import re
 from datetime import timedelta
 from pathlib import Path
@@ -9,8 +10,10 @@ from typing import Literal
 import anyio
 
 from ddagent.config import GatewayConfig, PathsConfig
+from ddagent.contracts.loader import load_contracts
 from ddagent.data.io import contained_path, image_relative, read_json
 from ddagent.dora_bridge.paths import unaliased_child
+from ddagent.gateway.answer_transactions import recover as recover_answer_transaction
 from ddagent.gateway.transactions import recover as recover_output_transaction
 from ddagent.guards.frames import input_frame
 from ddagent.hashing import sha256_file, sha256_text
@@ -24,8 +27,9 @@ from ddagent.schemas.calls import ToolCallRecord
 from ddagent.schemas.common import AttemptId, Client, FixedModel, Group, RunId, TaskId
 from ddagent.schemas.ledger import Artifact
 from ddagent.schemas.public_task import PublicTask
-from ddagent.schemas.replay import RunIndexLine
+from ddagent.schemas.replay import LlmUsage, RunIndexLine
 from ddagent.schemas.session import DeclaredInput, InputRecord, Session, StateTransition
+from ddagent.schemas.submit import SubmitRecord
 from ddagent.timeutil import parse_iso, utc_now_iso
 
 
@@ -89,6 +93,31 @@ class SessionStore:
         self.run_locks: dict[str, asyncio.Lock] = {}
         self._creation_lock = asyncio.Lock()
         self._creating: dict[str, Path] = {}
+        self.submits: dict[str, list[SubmitRecord]] = {}
+        self.usage: dict[str, LlmUsage] = {}
+        self.tasks: dict[str, PublicTask] = {}
+        self.contracts = load_contracts(gateway.contracts)
+        from ddagent.envsnap import EnvironmentCollector
+        self.environment = EnvironmentCollector(self, self.contracts)
+
+    def redact(self, value):
+        if isinstance(value, dict):
+            return {self.redact(k): self.redact(v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [self.redact(v) for v in value]
+        if isinstance(value, str):
+            for name in (self.gateway.auth.agent_token_env, self.gateway.auth.admin_token_env,
+                         self.gateway.auth.signing_secret_env):
+                secret = os.environ.get(name, "")
+                if secret:
+                    value = value.replace(secret, "[redacted]")
+        return value
+
+    def task(self, session: Session) -> PublicTask:
+        if session.session not in self.tasks:
+            self.tasks[session.session] = PublicTask.model_validate(read_json(
+                disk.child(self.directory(session), "public_task.json")))
+        return self.tasks[session.session]
 
     def directory(self, session: Session) -> Path:
         if session.session in self._creating:
@@ -183,6 +212,7 @@ class SessionStore:
                             unaliased_child(attempt, entry.name)
                         self._quarantine_creation(attempt, "legacy_unpublished_creation")
                         continue
+                    recovered_answer = recover_answer_transaction(attempt)
                     session = Session.model_validate(read_json(disk.child(attempt, "session.json")))
                     if self.directory(session) != attempt or session.session in self.sessions:
                         raise ValueError("persisted session scope mismatch")
@@ -207,12 +237,17 @@ class SessionStore:
                     for artifact in sorted(artifacts, key=lambda a: (a.producer.step_idx, a.output_key)):
                         Ledger(registry).register([artifact])
                     self.sessions[session.session] = session
+                    submits_file = disk.child(attempt, "submits.jsonl")
+                    self.submits[session.session] = [SubmitRecord.model_validate_json(row) for row in
+                        submits_file.read_text(encoding="utf-8").splitlines()] if submits_file.exists() else []
+                    usage_file = disk.child(attempt, "llm_usage.json")
+                    self.usage[session.session] = LlmUsage.model_validate(read_json(usage_file)) if usage_file.exists() else LlmUsage()
                     self.inputs[session.session], self.calls[session.session] = records, calls
                     # Orphaned artifacts from a crash before the call append are never exposed.
                     self.artifacts[session.session] = registry.artifacts
                     self.locks[session.session] = asyncio.Lock()
                     self.run_locks.setdefault(session.run_id, asyncio.Lock())
-                    if session.state in {"open", "submitted"}:
+                    if recovered_answer or session.state in {"open", "submitted"}:
                         self.transition(session, "infra_aborted", "gateway restarted")
 
     async def create(self, request: NewSession) -> tuple[Session, dict]:
@@ -279,6 +314,7 @@ class SessionStore:
         self._creating[session.session] = staging
         try:
             disk.write_json(disk.child(staging, "inputs.json"), [r.model_dump(mode="json") for r in records])
+            disk.write_json(disk.child(staging, "public_task.json"), self.redact(task.model_dump(mode="json")))
             self.persist(session)
             disk.replace(staging, directory)
         finally:
@@ -287,6 +323,8 @@ class SessionStore:
         self.locks[session.session] = asyncio.Lock()
         self.run_locks.setdefault(session.run_id, asyncio.Lock())
         self.artifacts[session.session], self.calls[session.session] = {}, []
+        self.tasks[session.session] = task
+        self.submits[session.session], self.usage[session.session] = [], LlmUsage()
         return session, public_context(task)
 
     async def close(self, token: str, reason: str) -> Session | None:
@@ -298,10 +336,24 @@ class SessionStore:
                 return await anyio.to_thread.run_sync(self._close, session, reason)
 
     def _close(self, session: Session, reason: str) -> Session:
+        recovered_answer = recover_answer_transaction(self.directory(session))
+        if recovered_answer:
+            # Recovery has withdrawn success rows and evidence. Reload these
+            # containers before any final answer can enter a ReplayRecord.
+            session.__dict__.update(recovered_answer.__dict__)
+            self.transition(session, "infra_aborted", "recovered unfinished answer transaction")
+            self.submits[session.session] = [SubmitRecord.model_validate_json(row) for row in
+                disk.child(self.directory(session), "submits.jsonl").read_text(encoding="utf-8").splitlines()]
         if recover_output_transaction(self.directory(session), self.paths.cache_root, session):
             calls = disk.child(self.directory(session), "calls.jsonl")
             self.calls[session.session] = [ToolCallRecord.model_validate_json(row)
                 for row in calls.read_text(encoding="utf-8").splitlines()]
+            if session.state in {"open", "submitted"}:
+                self.transition(session, "infra_aborted", "recovered unfinished output transaction")
+        if session.state == "infra_aborted":
+            calls_file = disk.child(self.directory(session), "calls.jsonl")
+            self.calls[session.session] = [ToolCallRecord.model_validate_json(row) for row in
+                calls_file.read_text(encoding="utf-8").splitlines()] if calls_file.exists() else []
         if session.state in {"open", "submitted"}:
             target = {"deadline": "expired", "infra_aborted": "infra_aborted", "aborted": "aborted",
                       "done": "closed" if session.state == "submitted" else "aborted"}[reason]
@@ -312,7 +364,12 @@ class SessionStore:
         entries = [RunIndexLine.model_validate_json(row) for row in
                    index_path.read_text(encoding="utf-8").splitlines()] if index_path.exists() else []
         if any((e.task_id, e.attempt_id) == (session.task_id, session.attempt_id) for e in entries):
+            if not disk.child(self.directory(session), "replay_record.json").is_file():
+                raise OSError("committed replay record is unavailable")
             return session
+        from ddagent.gateway.replay import build
+        replay = build(self, session, reason)
+        disk.write_json(disk.child(self.directory(session), "replay_record.json"), replay.model_dump(mode="json"))
         calls = self.calls[session.session]
         at = session.state_history[-1].at
         entry = RunIndexLine(run_id=session.run_id, task_id=session.task_id, attempt_id=session.attempt_id,
@@ -320,6 +377,6 @@ class SessionStore:
                              wall_s=max(0., (parse_iso(at) - parse_iso(session.created_at)).total_seconds()),
                              n_calls=len(calls), n_rejected=sum(c.status == "REJECTED" for c in calls),
                              n_failed=sum(c.status == "FAILED" for c in calls), submitted_by=session.submitted_by,
-                             verdict=None, closed_at=at)
+                             verdict=replay.final.verdict if replay.final else None, closed_at=at)
         disk.append_jsonl(index_path, entry.model_dump(mode="json"))
         return session

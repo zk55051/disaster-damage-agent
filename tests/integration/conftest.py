@@ -28,6 +28,31 @@ def gateway_setup(tmp_path):
 
 
 @pytest.fixture
+async def answer_gateway(gateway_case, monkeypatch):
+    from ddagent.gateway.sessions import NewSession
+    c = gateway_case
+    for name, value in (("DDA_AGENT_TOKEN", "a"), ("DDA_ADMIN_TOKEN", "b"), ("DDA_SIGNING_SECRET", "c")):
+        monkeypatch.setenv(name, value * 48)
+    async def create(group="G3", task=0, run="answers"):
+        return (await c.store.create(NewSession(run_id=run, task_id=f"synthetic_{task}_task0", group=group)))[0]
+    async def call(session, alias, **args):
+        return await c.executor.handle_call(alias, {"session": session.session, **args})
+    async def chain(session):
+        seg = await call(session, "seg_building_damage", pre_image_path="@in.pre_image.image_path",
+                         post_image_path="@in.post_image.image_path")
+        assert seg["status"] == "ok", seg
+        area = await call(session, "ras_area", mask_path=seg["result"]["mask_path"], pixel_size_m=.3, classes=[3])
+        assert area["status"] == "ok", area
+        return area["result"]["area_m2"], f"@s{area['step']}.area_m2"
+    c.create, c.call, c.chain = create, call, chain
+    await c.bridge.start()
+    try:
+        yield c
+    finally:
+        await c.bridge.stop()
+
+
+@pytest.fixture
 def gateway_process(tmp_path, request):
     # Pass the already-bound socket to uvicorn in the child? The actual CLI owns
     # binding, so reserve a port immediately before spawning and wait for health.
@@ -40,6 +65,8 @@ def gateway_process(tmp_path, request):
         raw = yaml.safe_load(config.read_text(encoding="utf-8"))
         if "deadline" in request.param:
             raw["budgets"]["session_deadline_s"] = request.param["deadline"]
+        if request.param.get("demo"):
+            raw["demo"].update(enabled=True, task_ids=["synthetic_0_task0"])
         config.write_text(yaml.safe_dump(raw), encoding="utf-8")
     env = {**os.environ, "DDA_AGENT_TOKEN": secrets.token_urlsafe(48),
            "DDA_ADMIN_TOKEN": secrets.token_urlsafe(48), "DDA_SIGNING_SECRET": secrets.token_urlsafe(48),

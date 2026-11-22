@@ -105,6 +105,8 @@ async def test_test_gate_before_opening_manifest(gateway_case):
 @pytest.mark.anyio
 async def test_prereg_real_stage_gate_and_current_hashes(synthetic_project):
     import subprocess
+    from pathlib import Path
+    from types import SimpleNamespace
 
     from ddagent.config import load_gateway
     from ddagent.data.io import read_json
@@ -130,6 +132,11 @@ async def test_prereg_real_stage_gate_and_current_hashes(synthetic_project):
     freeze(root, stage=2)
     state, _ = await store.create(request)
     assert state.state == "open"
+    # The preregistration project is fabricated, while the running gateway and
+    # DORA inference code live in this checkout. Record that actual environment.
+    from ddagent.envsnap import EnvironmentCollector
+    store.environment = EnvironmentCollector(SimpleNamespace(project_root=Path(__file__).resolve().parents[2],
+        paths=paths, gateway=config), store.contracts)
     await store.close(state.session, "aborted")
     manifest = paths.public_tasks / "test" / (request.task_id + ".json")
     data = read_json(manifest)

@@ -267,7 +267,40 @@ def make_rgold_cases(path: Path) -> None:
         encoding="utf-8", newline="\n")
 
 
+def make_fault_tasks(path: Path) -> None:
+    """Ten public development questions, five distinct class queries per modality."""
+    from ddagent.hashing import canonical_json, sha256_text
+
+    tasks = []
+    for modality in ("optical", "sar"):
+        for i, classes in enumerate(([1], [2], [3], [1, 2], [2, 3])):
+            sample = f"fabricated_{modality}_{i}"
+            task = {"schema_version": "1.0", "task_id": sample + "_task0", "sample_id": sample,
+                "event_id": "fabricated", "split": "dev", "task_category": "synthetic area",
+                "task_category_code": "T1", "question": f"Estimate synthetic area of classes {classes}.",
+                "answer_fields": {"area": "scalar_continuous"}, "answer_format": {},
+                "metadata": {"synthetic": True, "input_data": {}, "classes": {
+                    "1": "intact", "2": "partially damaged", "3": "totally destroyed"}},
+                "input_handles": {}, "source_sha256": sha256_text(sample)}
+            for role, name in (("pre_image", "pre_opt.tif"), ("post_image", "post_sar.tif" if modality == "sar"
+                                                                       else "post_opt.tif"), ("osm", "osm.geojson")):
+                handle = f"@in.{role}.image_path"
+                task["metadata"]["input_data"][role] = {
+                    "image_path": handle, "modality": modality if role == "post_image" else "optical",
+                    "pixel_size_m": .3, "timestamp": "2026-01-01T00:00:00Z" if role == "pre_image"
+                                                       else "2026-02-01T00:00:00Z"}
+                task["input_handles"][handle] = {"keypath": [role, "image_path"], "rel_path": name,
+                    "role": "vector_layer" if role == "osm" else role}
+            tasks.append(task)
+    path.write_text(canonical_json({"synthetic": True, "tasks": tasks}) + "\n", encoding="utf-8", newline="\n")
+
+
 if __name__ == "__main__":
+    import sys
+
+    if "--faults-only" in sys.argv:
+        make_fault_tasks(Path(__file__).with_name("fault_tasks.json"))
+        raise SystemExit(0)
     Path(__file__).with_name("contracts.json").write_text(
         json.dumps(contract_examples(), ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False) + "\n",
         encoding="utf-8", newline="\n",
@@ -278,3 +311,4 @@ if __name__ == "__main__":
     make_osm(Path(__file__).with_name("osm_hospitals.geojson"))
     make_pre_guard_replay(Path(__file__).with_name("mini_dora") / "preguard_replay.json")
     make_rgold_cases(Path(__file__).with_name("rgold_cases.json"))
+    make_fault_tasks(Path(__file__).with_name("fault_tasks.json"))

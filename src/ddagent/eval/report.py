@@ -7,6 +7,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from ddagent.data.io import read_json
+from ddagent.eval.faults import collect_faults, summarize_faults
 from ddagent.eval.official import parse_official
 from ddagent.eval.parity import build_parity, record_from_gateway
 from ddagent.eval.stats import group_stats, paired_stats
@@ -342,7 +343,8 @@ def build_report(manifest: dict, runs: dict[str, list[dict]], *, sources=None, i
         {"statistics": stats.get("RREF"), "strict": strict.get("RREF"),
          "runner_receipt": runs.get("RREF", [{}])[0].get("runner_receipt"),
          "notice": "official runner; wall time not comparable; retry parity Q-008"},
-        {"synthetic": True, "included_in_benchmark": False, "results": faults}, appendix]
+        {"synthetic": True, "included_in_benchmark": False, "results": faults,
+         "summary": summarize_faults(faults or [])}, appendix]
     return {"schema_version": "1.0", "exp_id": manifest["exp_id"], "manifest": manifest,
         "runs": runs, "sections": [{"number": i, "title": title, "data": data} for i, (title, data) in enumerate(zip(TITLES, contents, strict=True), 1)]}
 
@@ -393,6 +395,13 @@ def render_markdown(report: dict) -> str:
                 [[q, v["versus_rep1"], v["versus_three_rep_mean"]] for q, v in data["per_task"].items()]))
         elif section["number"] == 10 and data.get("statistics") is not None:
             lines.extend(table(["官方均分", "题数", "完成率"], [[data["statistics"][k] for k in ("mean", "n_tasks", "completion_rate")]]))
+        elif section["number"] == 11:
+            lines.extend(table(["F", "组", "模式", "不同题数", "检测召回", "期望处置召回", "实际拒绝", "改写", "误拦", "自修复", "已评分/题数"],
+                [[r["scenario"], r["group"], r["mode"], r["n_distinct_questions"],
+                  *[_rate(r[k]) for k in ("detection_recall", "expected_behavior_recall", "actual_rejection_rate",
+                                         "rewrite_rate", "false_interception_rate", "self_repair_rate")],
+                  f"{r['official_score_coverage']['numerator']}/{r['official_score_coverage']['denominator']}"]
+                 for r in data["summary"]]))
         # Every detailed table and all provenance are also rendered directly
         # from the JSON. The renderer performs no statistical calculation.
         lines.extend(["```json", json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False), "```", ""])
@@ -430,10 +439,7 @@ def generate_report(root: Path, exp_id: str, *, paths_config="configs/paths.yaml
                 any(summary.get("identity", {}).get(k) != v for k, v in expected.items())):
             raise ValueError("R-gold report summary identity differs")
         summary["unmapped_fields"] = _sources(paths.artifacts / f"rgold_{exp_id}-RGOLD_unmapped.json", sources)
-    faults = []
-    for file in sorted((paths.artifacts / "faults").glob("*.json")):
-        value = _sources(file, sources)
-        faults.append({"path": str(file), "results": value, "scope": "synthetic development faults; separately reported"})
+    faults = collect_faults(paths.artifacts / "faults", sources)
     infra_file = paths.artifacts / "infra_reruns.jsonl"
     infra = []
     if infra_file.exists():

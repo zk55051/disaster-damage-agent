@@ -25,6 +25,8 @@ artifacts/**/*.tif
 artifacts/**/*.tar.gz
 artifacts/smoke/
 artifacts/screenshots/
+# Synthetic diagnostic ledgers/results are regenerated, like smoke runs.
+artifacts/faults/
 
 # 真实配置与机密（只提交 *.example.*）
 /configs/*.yaml

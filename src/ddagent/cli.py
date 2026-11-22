@@ -169,7 +169,14 @@ def _register_arguments(parser: argparse.ArgumentParser, command: str) -> None:
     if command == "exp report":
         options["--exp"] = {"required": True}
     if command == "faults run":
-        options.update({"--scenario": {}, "--groups": {}, "--mode": {"choices": ("scripted", "prefilled")}})
+        options.update({"--scenario": {"required": True, "choices": tuple(f"F{i:02d}" for i in range(1, 11))},
+                        "--groups": {"default": "G1,G2,G3"},
+                        "--mode": {"choices": ("scripted", "prefilled"), "default": "scripted"},
+                        "--n": {"type": int, "default": 5},
+                        "--bridge": {"choices": ("fake", "real"), "default": "fake"},
+                        "--continuation": {"choices": ("scripted", "llm"), "default": "llm"},
+                        "--paths-config": {}, "--gateway-config": {}, "--work-root": {}, "--out": {},
+                        "--llm-config": {"default": "configs/llm.yaml"}, "--task-ids": {"nargs": "+"}})
     if command == "runs pack":
         options["--out"] = {}
     for option, kwargs in options.items():
@@ -201,6 +208,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _t14(args)
     if getattr(args, "task", None) == "T15":
         return _t15(args)
+    if getattr(args, "task", None) == "T17":
+        return _t17(args)
     if args.group == "doctor":
         from ddagent.doctor import collect_diagnostics
 
@@ -242,6 +251,29 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     print(f"not implemented yet ({args.task})")
     return 2
+
+
+def _t17(args: argparse.Namespace) -> int:
+    from functools import partial
+    from pathlib import Path
+
+    import anyio
+
+    from ddagent.faults.run_faults import run_faults
+
+    try:
+        result = anyio.run(partial(run_faults, Path.cwd(), args.scenario, groups=args.groups.split(","),
+            n=args.n, mode=args.mode, bridge=args.bridge, paths_config=args.paths_config,
+            gateway_config=args.gateway_config, work_root=args.work_root, output=args.out,
+            continuation=args.continuation, llm_config=args.llm_config, task_ids=args.task_ids))
+        print(canonical_json({"batch_id": result["batch_id"], "scenario": result["scenario"],
+            "n_distinct_questions": result["n_distinct_questions"], "rows": len(result["rows"]), "synthetic": True}))
+        return 0 if all(r["expected_behavior_observed"] and not r["control"]["false_interception"]
+                        and r.get("q2_companion", {"expected_behavior_observed": True})["expected_behavior_observed"]
+                        for r in result["rows"]) else 1
+    except Exception:
+        print("fault campaign failed: check public dev selection, owned resources and retained audit", file=sys.stderr)
+        return 1
 
 
 def _t12(args: argparse.Namespace) -> int:

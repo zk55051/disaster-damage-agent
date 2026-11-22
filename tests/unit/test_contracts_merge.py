@@ -216,3 +216,30 @@ def test_file_models_reject_malformed_and_duplicate_yaml(tmp_path, raw_overrides
     path.write_text('{"tools":["fake.measure"],"source":"s"}', encoding="utf-8")
     with pytest.raises(ValueError):
         load_whitelist(path)
+
+
+def test_q005_exceptions_are_explicit_hashed_and_tool_specific():
+    from ddagent.contracts.extract import extract_dora
+    from ddagent.contracts.merge import load_overrides, merge_contracts
+    from ddagent.schemas.tool_contracts import Overrides
+
+    repo = Path(__file__).resolve().parents[2]
+    schema = extract_dora(repo / "third_party/DORA")
+    raw = load_overrides(repo / "configs/tool_contracts.overrides.yaml").model_dump(mode="json")
+    expected = {"ras.vectorize": {"total_area_m2": "vectorize_empty_area"},
+                "vec.intersect": {"intersection_area_m2": "intersect_uncomputable_area"},
+                "vec.buffer": {"distance_input_m": "buffer_empty_distance"}}
+    bundle = merge_contracts(schema, Overrides.model_validate(raw))
+    for tool, rules in expected.items():
+        assert bundle.tools[tool].output_exceptions == rules
+        assert set(rules) <= set(bundle.tools[tool].value_outputs)
+    bad = copy.deepcopy(raw)
+    bad["tools"]["ras.area"]["output_exceptions"] = {"area_m2": "vectorize_empty_area"}
+    with pytest.raises(ValueError, match="exception"):
+        merge_contracts(schema, Overrides.model_validate(bad))
+    bad = copy.deepcopy(raw)
+    bad["tools"]["ras.vectorize"]["output_exceptions"]["total_area_m2"] = "intersect_uncomputable_area"
+    with pytest.raises(ValueError, match="exception"):
+        merge_contracts(schema, Overrides.model_validate(bad))
+    del raw["tools"]["ras.vectorize"]["output_exceptions"]
+    assert merge_contracts(schema, Overrides.model_validate(raw)).contracts_sha256 != bundle.contracts_sha256

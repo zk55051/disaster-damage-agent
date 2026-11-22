@@ -68,6 +68,7 @@ tools:
     outputs:
       vector_path: {kind: vector, frame_from: mask_path}
     value_outputs: [count, total_pixels, total_area_m2]
+    output_exceptions: {total_area_m2: vectorize_empty_area}  # Q-005; 03 §5.10.1
     empty_notes:
       - {pattern: "No raster data available", semantics: missing_input}
 
@@ -90,6 +91,7 @@ tools:
     outputs:
       intersection_path: {kind: vector, frame_from: vector_a_path}
     value_outputs: [intersection_count, intersecting_a_count, intersecting_b_count, intersection_area_m2]
+    output_exceptions: {intersection_area_m2: intersect_uncomputable_area}
     empty_notes:
       - {pattern: "One or both inputs are empty or have no geometry", semantics: empty_input}
 
@@ -101,6 +103,7 @@ tools:
     outputs:
       buffer_path: {kind: vector, frame_from: vector_path}
     value_outputs: [distance_input_m]
+    output_exceptions: {distance_input_m: buffer_empty_distance}
     empty_notes:
       - {pattern: "Empty input; no features to buffer", semantics: empty_input}
 

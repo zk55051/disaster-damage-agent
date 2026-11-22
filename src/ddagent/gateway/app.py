@@ -30,9 +30,8 @@ class MCPTransport:
         await self.manager.handle_request(scope, receive, send)
 
 
-async def load_cache_index() -> dict:
-    """T08 owns cache indexing; no cache is used by T07."""
-    return {}
+async def load_cache_index(cache) -> dict:
+    return await anyio.to_thread.run_sync(cache.load_index)
 
 
 def create_app(gateway_cfg: GatewayConfig, paths_cfg: PathsConfig, contracts: Contracts, bridge: Bridge) -> Starlette:
@@ -51,7 +50,7 @@ def create_app(gateway_cfg: GatewayConfig, paths_cfg: PathsConfig, contracts: Co
             raise RuntimeError("Bridge temp root differs from gateway paths")
         try:
             await bridge.start()
-            app.state.cache_index = await load_cache_index()
+            app.state.cache_index = await load_cache_index(executor.cache)
             await anyio.to_thread.run_sync(store.load)
             result = await anyio.to_thread.run_sync(lambda: subprocess.run(
                 ["git", "rev-parse", "HEAD"], capture_output=True, text=True, timeout=10, check=False))

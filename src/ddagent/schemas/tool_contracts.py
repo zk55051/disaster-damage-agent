@@ -114,6 +114,8 @@ class ToolSemantics(ContractModel):
     frame_check: list[list[str]] = Field(default_factory=list)
     outputs: dict[str, OutputSpec] = Field(default_factory=dict)
     value_outputs: list[str] = Field(default_factory=list)
+    output_exceptions: dict[str, Literal["vectorize_empty_area", "intersect_uncomputable_area",
+                                          "buffer_empty_distance"]] = Field(default_factory=dict)
     warn_keys: list[str] = Field(default_factory=list)
     empty_notes: list[EmptyNote] = Field(default_factory=list)
 
@@ -170,6 +172,15 @@ def is_path_param(name: str, param: StaticParam) -> bool:
 
 def validate_semantics(name: str, signature: StaticTool, semantics: ToolOverride | ToolContract) -> None:
     """Validate every parameter reference, not only keys under params."""
+    allowed_exceptions = {"ras.vectorize": {"total_area_m2": "vectorize_empty_area"},
+                          "vec.intersect": {"intersection_area_m2": "intersect_uncomputable_area"},
+                          "vec.buffer": {"distance_input_m": "buffer_empty_distance"}}
+    for key, rule in semantics.output_exceptions.items():
+        if key not in semantics.value_outputs or allowed_exceptions.get(name, {}).get(key) != rule:
+            raise ValueError(f"{name}: invalid conditional output exception {key}")
+    if semantics.checkpoint is not None:
+        from ddagent.dora_bridge.paths import safe_leaf
+        safe_leaf(semantics.checkpoint)
     def existing(param: str) -> None:
         if param not in signature.params:
             raise ValueError(f"{name}: unknown parameter {param}")

@@ -35,10 +35,11 @@ def gateway_process(tmp_path, request):
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     root = tmp_path / "gateway"
-    config = helper.setup(root, port)
+    config = helper.setup(root, port, checkpoint=getattr(request, "param", {}).get("checkpoint", False))
     if hasattr(request, "param"):
         raw = yaml.safe_load(config.read_text(encoding="utf-8"))
-        raw["budgets"]["session_deadline_s"] = request.param["deadline"]
+        if "deadline" in request.param:
+            raw["budgets"]["session_deadline_s"] = request.param["deadline"]
         config.write_text(yaml.safe_dump(raw), encoding="utf-8")
     env = {**os.environ, "DDA_AGENT_TOKEN": secrets.token_urlsafe(48),
            "DDA_ADMIN_TOKEN": secrets.token_urlsafe(48), "DDA_SIGNING_SECRET": secrets.token_urlsafe(48),

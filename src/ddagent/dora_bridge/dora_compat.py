@@ -454,6 +454,20 @@ def _merge_overlapping(gdf):
     return gpd.GeoDataFrame(pd.DataFrame(rows).reset_index(drop=True), geometry=merged, crs=gdf.crs)
 
 
+# Source: dora/tools/analysis.py L2057–L2067; 0463254, Apache-2.0.
+def normalize_intersection_geometry(gdf):
+    """Expose DORA's nested normalization for independent Post-Guard verification."""
+    if len(gdf) == 0 or 'geometry' not in gdf.columns:
+        return gdf
+    types = gdf.geometry.geom_type.unique()
+    if len(types) > 1:
+        try:
+            gdf = gdf.explode(ignore_index=True)
+        except Exception:
+            pass
+    return gdf
+
+
 # Source: dora/tools/analysis.py L2037–L2156; Apache-2.0.
 @_tool_guard("vec.intersect")
 def vec_intersect(vector_a_path: str, vector_b_path: str, pixel_size_m: float = None) -> str:

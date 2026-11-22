@@ -13,7 +13,7 @@ import yaml
 REPO = Path(__file__).resolve().parents[2]
 
 
-def setup(root: Path, port: int) -> Path:
+def setup(root: Path, port: int, *, checkpoint: bool = False) -> Path:
     from ddagent.data.io import json_bytes
     from ddagent.data.roots import build_public_root
     from ddagent.hashing import sha256_text
@@ -22,6 +22,8 @@ def setup(root: Path, port: int) -> Path:
     source = root / "resources"
     (source / "images").mkdir(parents=True)
     (source / "checkpoints").mkdir()
+    if checkpoint:
+        (source / "checkpoints/seg_building_damage.safetensors").write_bytes(b"fabricated test checkpoint")
     for name in ("pre_opt.tif", "post_opt.tif", "post_opt.png"):
         shutil.copyfile(REPO / "tests/fixtures/rasters" / name, source / "images" / name)
     shutil.copyfile(REPO / "tests/fixtures/osm_hospitals.geojson", source / "images/osm.geojson")
@@ -126,6 +128,21 @@ async def lifecycle(config_file: Path, mode: str) -> None:
             await super().stop()
 
     bridge = Bridge(paths.bridge_tmp)
+    if mode == "cache_recovery":
+        from ddagent.gateway.executor import Executor
+        from ddagent.gateway.sessions import NewSession, SessionStore
+        store = SessionStore(config, paths)
+        first, _ = await store.create(NewSession(run_id="cache_recovery", task_id="synthetic_0_task0", group="G2"))
+        await bridge.start()
+        executor = Executor(config, load_contracts(config.contracts), store, bridge)
+        result = await executor.handle_call("seg_building_damage", {"session": first.session,
+            "pre_image_path": "@in.pre_image.image_path", "post_image_path": "@in.post_image.image_path"})
+        assert result["status"] == "ok" and store.calls[first.session][0].cache_key
+        await store.close(first.session, "done")
+        await bridge.stop()
+        def no_inference(*args):
+            raise AssertionError("recovered cache must skip inference")
+        bridge.fault = no_inference
     if mode == "recovery":
         from ddagent.gateway.sessions import NewSession, SessionStore
         store = SessionStore(config, paths)
@@ -136,7 +153,7 @@ async def lifecycle(config_file: Path, mode: str) -> None:
         half.mkdir(parents=True)
         (half / "inputs.json").write_text("[]\n", encoding="utf-8")
     if mode == "cache":
-        async def fail_cache():
+        async def fail_cache(cache):
             raise RuntimeError("synthetic cache startup failure")
         module.load_cache_index = fail_cache
     app = create_app(config, paths, load_contracts(config.contracts), bridge)
@@ -156,6 +173,15 @@ async def lifecycle(config_file: Path, mode: str) -> None:
                 state, _ = await restored.create(NewSession(run_id="recovery", task_id="synthetic_1_task0", group="G2"))
                 assert state.attempt_id == "a1"
                 assert len((paths.runs_root / "recovery/index.jsonl").read_text().splitlines()) == 1
+            if mode == "cache_recovery":
+                assert app.state.cache_index
+                restored = app.state.sessions
+                assert restored.get(first.session).state == "aborted"
+                second, _ = await restored.create(NewSession(run_id="cache_recovery", task_id="synthetic_1_task0", group="G2"))
+                result = await app.state.executor.handle_call("seg_building_damage", {"session": second.session,
+                    "pre_image_path": "@in.pre_image.image_path", "post_image_path": "@in.post_image.image_path"})
+                assert result["status"] == "ok" and restored.calls[second.session][0].metrics.cache_hit
+                assert not restored.calls[second.session][0].executed
     assert bridge.stopped and not any(bridge.alive().values())
     assert not any(n == "ddagent.eval" or n.startswith("ddagent.eval.") or
                    n == "ddagent.data.gold" for n in sys.modules)
@@ -164,13 +190,14 @@ async def lifecycle(config_file: Path, mode: str) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=["setup", "probe", "lifecycle", "partial", "cache", "recovery"])
+    parser.add_argument("mode", choices=["setup", "probe", "lifecycle", "partial", "cache", "recovery", "cache_recovery"])
     parser.add_argument("target")
     parser.add_argument("--port", type=int, default=0)
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--checkpoint", action="store_true")
     args = parser.parse_args()
     if args.mode == "setup":
-        print(setup(Path(args.target), args.port))
+        print(setup(Path(args.target), args.port, checkpoint=args.checkpoint))
     elif args.mode == "probe":
         asyncio.run(probe(args.target, args.out))
     else:

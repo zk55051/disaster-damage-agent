@@ -11,9 +11,12 @@ import anyio
 from ddagent.config import GatewayConfig, PathsConfig
 from ddagent.data.io import contained_path, image_relative, read_json
 from ddagent.dora_bridge.paths import unaliased_child
+from ddagent.gateway.transactions import recover as recover_output_transaction
 from ddagent.hashing import sha256_file, sha256_text
 from ddagent.ids import new_session_token, next_attempt_id, session_dir_id
 from ddagent.ledger import store as disk
+from ddagent.ledger.handles import HandleRegistry
+from ddagent.ledger.ledger import Ledger
 from ddagent.prereg.verify import verify
 from ddagent.raster.inspect import inspect_raster, inspect_vector
 from ddagent.schemas.calls import ToolCallRecord
@@ -135,6 +138,14 @@ class SessionStore:
             self.transition(session, "expired", "deadline")
         return session.state != "open"
 
+    def _indexed_attempts(self, run: Path) -> set[tuple[str, str]]:
+        index = disk.child(run, "index.jsonl")
+        entries = [RunIndexLine.model_validate_json(row) for row in
+                   index.read_text(encoding="utf-8").splitlines()] if index.exists() else []
+        if any(entry.run_id != run.name for entry in entries):
+            raise ValueError("committed index scope mismatch")
+        return {(entry.task_id, entry.attempt_id) for entry in entries}
+
     def load(self) -> None:
         """Recover interrupted attempts as infrastructure failures, preserving records."""
         self.paths.runs_root.mkdir(parents=True, exist_ok=True)
@@ -145,6 +156,7 @@ class SessionStore:
             if not run.is_dir():
                 continue
             run = disk.child(self.paths.runs_root, run.name)
+            indexed = self._indexed_attempts(run)
             for task in sorted(run.iterdir()):
                 if not task.is_dir():
                     continue
@@ -157,6 +169,8 @@ class SessionStore:
                         self._quarantine_creation(attempt, "unpublished_creation")
                         continue
                     if not disk.child(attempt, "session.json").exists():
+                        if (task.name, attempt.name) in indexed:
+                            raise ValueError("missing committed session state (run index evidence)")
                         # T07 legacy failure shape: only inputs and interrupted
                         # atomic-write temporaries, with no committed evidence.
                         entries = list(attempt.iterdir())
@@ -172,16 +186,29 @@ class SessionStore:
                     if self.directory(session) != attempt or session.session in self.sessions:
                         raise ValueError("persisted session scope mismatch")
                     records = [InputRecord.model_validate(row) for row in read_json(disk.child(attempt, "inputs.json"))]
+                    recovered = recover_output_transaction(attempt, self.paths.cache_root, session)
+                    if recovered and session.state in {"open", "submitted"}:
+                        self.transition(session, "infra_aborted", "recovered unfinished output transaction")
                     calls_file = disk.child(attempt, "calls.jsonl")
                     calls = [ToolCallRecord.model_validate_json(row) for row in
                              calls_file.read_text(encoding="utf-8").splitlines()] if calls_file.exists() else []
-                    ledger = disk.child(attempt, "artifacts.json")
-                    artifacts = [Artifact.model_validate(row) for row in read_json(ledger)] if ledger.exists() else []
                     succeeded = {call.call_id for call in calls if call.status == "SUCCEEDED"}
+                    ledgers = []
+                    for filename in ("ledger.json", "artifacts.json"):
+                        ledger = disk.child(attempt, filename)
+                        if ledger.exists():
+                            ledgers.append({a.handle: a for a in
+                                (Artifact.model_validate(row) for row in read_json(ledger)) if a.call_id in succeeded})
+                    if len(ledgers) == 2 and ledgers[0] != ledgers[1]:
+                        raise ValueError("committed ledger copies disagree")
+                    artifacts = list(ledgers[0].values()) if ledgers else []
+                    registry = HandleRegistry(records, {})
+                    for artifact in sorted(artifacts, key=lambda a: (a.producer.step_idx, a.output_key)):
+                        Ledger(registry).register([artifact])
                     self.sessions[session.session] = session
                     self.inputs[session.session], self.calls[session.session] = records, calls
                     # Orphaned artifacts from a crash before the call append are never exposed.
-                    self.artifacts[session.session] = {a.handle: a for a in artifacts if a.call_id in succeeded}
+                    self.artifacts[session.session] = registry.artifacts
                     self.locks[session.session] = asyncio.Lock()
                     self.run_locks.setdefault(session.run_id, asyncio.Lock())
                     if session.state in {"open", "submitted"}:
@@ -213,6 +240,8 @@ class SessionStore:
                     self._quarantine_creation(disk.child(parent, entry.name), "unpublished_creation")
         existing = [p.name for p in parent.iterdir() if p.is_dir()] if parent.exists() else []
         attempt = request.attempt_id or next_attempt_id(existing)
+        if (request.task_id, attempt) in self._indexed_attempts(parent.parent):
+            raise SessionConflict("attempt has committed run index evidence")
         directory = disk.child(parent, attempt)
         if directory.exists():
             raise SessionConflict("attempt already exists")
@@ -268,6 +297,10 @@ class SessionStore:
                 return await anyio.to_thread.run_sync(self._close, session, reason)
 
     def _close(self, session: Session, reason: str) -> Session:
+        if recover_output_transaction(self.directory(session), self.paths.cache_root, session):
+            calls = disk.child(self.directory(session), "calls.jsonl")
+            self.calls[session.session] = [ToolCallRecord.model_validate_json(row)
+                for row in calls.read_text(encoding="utf-8").splitlines()]
         if session.state in {"open", "submitted"}:
             target = {"deadline": "expired", "infra_aborted": "infra_aborted", "aborted": "aborted",
                       "done": "closed" if session.state == "submitted" else "aborted"}[reason]

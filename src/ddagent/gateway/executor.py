@@ -1,4 +1,4 @@
-"""T07 pipeline boundary: P1/S0, Bridge, minimal Q1/Q5 and record-before-return."""
+"""Scoped P1/S0 → pre hook → replay/cache → Bridge → Q1–Q5 → durable call."""
 
 import copy
 import os
@@ -16,13 +16,20 @@ from ddagent.config import GatewayConfig
 from ddagent.contracts.loader import Contracts
 from ddagent.dora_bridge.base import Bridge
 from ddagent.dora_bridge.normalize import normalize_tool_arguments
+from ddagent.dora_bridge.paths import session_directory
+from ddagent.gateway.cache import PerceptionCache, metadata
+from ddagent.gateway.idempotency import idempotency_key, lookup
 from ddagent.gateway.monitor import ResourceSampler
 from ddagent.gateway.parameters import parameter_schema, validate_args
 from ddagent.gateway.sessions import SessionStore
-from ddagent.hashing import canonical_json
+from ddagent.gateway.transactions import begin as begin_transaction
+from ddagent.gateway.transactions import failed_record
+from ddagent.guards.post import check_outputs, event
+from ddagent.hashing import canonical_json, sha256_file_uncached, sha256_text
 from ddagent.ids import call_id, looks_like_raw_path, session_dir_id
 from ddagent.ledger import store as disk
-from ddagent.ledger.handles import commit_outputs, discard_outputs
+from ddagent.ledger.handles import HandleRegistry, commit_outputs, discard_outputs
+from ddagent.ledger.ledger import Ledger
 from ddagent.schemas.calls import CallMetrics, Observation, ToolCallRecord
 from ddagent.schemas.common import Scope
 from ddagent.schemas.errors import ErrorObject, GuardEvent, make_error
@@ -51,22 +58,8 @@ async def service_for_call(bridge: Bridge, tool: str) -> AsyncIterator[int | Non
 
 
 async def pre_guard(session: Session, tool: str, args: dict) -> tuple[dict, list, list]:
-    """T08: P2–P8, same function for shadow and enforce."""
+    """T09 hook: P2–P8 will use the same function for shadow and enforce."""
     return args, [], []
-
-
-async def idempotency_lookup(session: Session, tool: str, args: dict) -> None:
-    """T08: lookup after pre-guard, before cache."""
-    return None
-
-
-async def cache_lookup(session: Session, tool: str, args: dict) -> None:
-    """T08: materialize only perception cache, then run post-guard."""
-    return None
-
-
-async def post_guard(session: Session, tool: str, raw: dict) -> None:
-    """T09: remaining Q1 and Q2–Q4, before atomic commit."""
 
 
 def observation_error(alias: str, step: int, error: ErrorObject, *, failed: bool = False) -> dict:
@@ -92,6 +85,7 @@ def _strings(value):
 class Executor:
     def __init__(self, config: GatewayConfig, contracts: Contracts, sessions: SessionStore, bridge: Bridge) -> None:
         self.config, self.contracts, self.sessions, self.bridge = config, contracts, sessions, bridge
+        self.cache = PerceptionCache(sessions.paths, contracts, dora_root=sessions.project_root / "third_party/DORA")
         self.schemas = {tool.alias: {"type": "object", "properties": {
             name: parameter_schema(param) for name, param in tool.params.items()},
             "required": [name for name in tool.param_order if tool.params[name].required],
@@ -160,6 +154,8 @@ class Executor:
         raw_args, resolved, raw, records, events, shadow = {}, None, None, [], [], []
         executed, cold, lock_wait = False, False, 0.
         sampling = {}
+        idem_key, replay_of, cache_key, cache_payload, hit = None, None, None, None, None
+        cache_hit = False
         try:
             await anyio.to_thread.run_sync(self.sessions.persist, session)
             if await anyio.to_thread.run_sync(self.sessions.expire, session):
@@ -192,6 +188,10 @@ class Executor:
                 checked = disk.child(root, *relative.parts)
                 if not checked.is_file():
                     raise CallFailure("E-05", "handle file is unavailable", check="S0")
+                receipt = HandleRegistry(self.sessions.inputs[session.session],
+                                         self.sessions.artifacts[session.session]).get(raw_args[name])
+                if await anyio.to_thread.run_sync(sha256_file_uncached, checked) != receipt.sha256:
+                    raise CallFailure("E-05", "handle file no longer matches its receipt", check="S0")
                 resolved[name] = str(checked)
             if tool is None:
                 raw = self._gateway(alias, session)
@@ -199,51 +199,71 @@ class Executor:
                     self.public_result(raw, {path: handle for handle, path in sources.items()}), [])
             else:
                 resolved, events, shadow = await pre_guard(session, tool_name, resolved)
-                await idempotency_lookup(session, tool_name, resolved)
-                await cache_lookup(session, tool_name, resolved)
-                waiting = time.monotonic()
-                # Keep ownership in this task through _record(), including
-                # durable registration and rollback. handle_call closes stack.
-                await stack.enter_async_context(self.bridge.locked())
-                lock_wait = time.monotonic() - waiting
-                remaining = (parse_iso(session.deadline_at) - parse_iso(utc_now_iso())).total_seconds()
-                if remaining <= 0:
-                    await anyio.to_thread.run_sync(self.sessions.expire, session)
-                    raise CallFailure("E-11", "session deadline exceeded")
-                async with service_for_call(self.bridge, tool_name) as pid:
-                    remaining = (parse_iso(session.deadline_at) - parse_iso(utc_now_iso())).total_seconds()
-                    if remaining <= 0:
-                        await anyio.to_thread.run_sync(self.sessions.expire, session)
-                        raise CallFailure("E-11", "session deadline exceeded")
-                    with (ResourceSampler(0, pid, interval_s=self.config.monitor.sample_ms / 1000)
-                          if tool.gpu else nullcontext()) as sampler:
-                        executed = True
-                        result = await self.bridge.call(tool_name, resolved,
-                            session_dir_id(session.run_id, session.task_id, session.attempt_id),
-                            min(self.config.bridge.step_timeout_s, remaining))
-                    if sampler is not None:
-                        sampling = sampler.result
-                    cold, raw = result.cold_start, result.parsed
-                    if result.transport_error is not None:
-                        code = "E-11" if "timed out" in result.transport_error.lower() else "E-10"
-                        raise CallFailure(code, "tool transport timed out" if code == "E-11" else
-                                          "tool transport failed", failed=True)
-                    if not isinstance(raw, dict):
-                        raise CallFailure("E-16", "tool returned no JSON object", failed=True, check="Q1")
-                    if raw.get("status") == "stub" or "error" in raw:
-                        oom = "out of memory" in str(raw.get("error", "")).lower()
-                        raise CallFailure("E-06", "tool returned stub or error", failed=True,
-                                          check="Q1", subcode="oom" if oom else None)
+                idem_key = idempotency_key(session.session, tool_name, resolved)
+                replay = lookup(self.sessions.calls[session.session], idem_key)
+                if replay is not None:
+                    replay_of, raw = replay.call_id, copy.deepcopy(replay.raw_output)
+                    observation = copy.deepcopy(replay.observation)
+                else:
+                    cache_payload = (await anyio.to_thread.run_sync(self.cache.payload, tool_name, resolved)
+                                     if self.config.cache.enabled else None)
+                    if cache_payload is not None:
+                        cache_key = sha256_text(canonical_json(cache_payload))
+                        hit = await anyio.to_thread.run_sync(self.cache.materialize, cache_key, cache_payload,
+                            self.sessions.directory(session), call_id(step))
+                    cache_hit = hit is not None
+                    if hit is not None:
+                        raw = hit.raw
+                    else:
+                        waiting = time.monotonic()
+                        # Keep lock ownership through durable _record(), including rollback.
+                        await stack.enter_async_context(self.bridge.locked())
+                        lock_wait = time.monotonic() - waiting
+                        remaining = (parse_iso(session.deadline_at) - parse_iso(utc_now_iso())).total_seconds()
+                        if remaining <= 0:
+                            await anyio.to_thread.run_sync(self.sessions.expire, session)
+                            raise CallFailure("E-11", "session deadline exceeded")
+                        async with service_for_call(self.bridge, tool_name) as pid:
+                            remaining = (parse_iso(session.deadline_at) - parse_iso(utc_now_iso())).total_seconds()
+                            if remaining <= 0:
+                                await anyio.to_thread.run_sync(self.sessions.expire, session)
+                                raise CallFailure("E-11", "session deadline exceeded")
+                            with (ResourceSampler(0, pid, interval_s=self.config.monitor.sample_ms / 1000)
+                                  if tool.gpu else nullcontext()) as sampler:
+                                executed = True
+                                result = await self.bridge.call(tool_name, resolved,
+                                    session_dir_id(session.run_id, session.task_id, session.attempt_id),
+                                    min(self.config.bridge.step_timeout_s, remaining))
+                            if sampler is not None:
+                                sampling = sampler.result
+                            cold, raw = result.cold_start, result.parsed
+                            if result.transport_error is not None:
+                                code = "E-11" if "timed out" in result.transport_error.lower() else "E-10"
+                                raise CallFailure(code, "tool transport timed out" if code == "E-11" else
+                                                  "tool transport failed", failed=True)
                     if await anyio.to_thread.run_sync(self.sessions.expire, session):
                         raise CallFailure("E-11", "session deadline exceeded", failed=True)
-                    await post_guard(session, tool_name, raw)
-                    records, mapping = await anyio.to_thread.run_sync(partial(commit_outputs,
-                        session, self.sessions.directory(session), self.bridge.temp_root, step,
-                        tool_name, tool, raw, raw_args, self.sessions.inputs[session.session],
-                        self.sessions.artifacts[session.session]))
+                    registry = HandleRegistry(self.sessions.inputs[session.session], self.sessions.artifacts[session.session])
+                    source_root = hit.directory if hit else session_directory(self.bridge.temp_root,
+                        session_dir_id(session.run_id, session.task_id, session.attempt_id))
+                    post_args = {**resolved, **{p: raw_args[p] for p in path_params}}
+                    post = await anyio.to_thread.run_sync(partial(check_outputs, self.contracts, tool_name, raw,
+                        session=session, step=step, args=post_args, registry=registry, source_root=source_root,
+                        started_at=parse_iso(result.started_at if executed else started).timestamp(),
+                        mtime_tolerance_s=self.config.bridge.mtime_tolerance_s,
+                        cache_hashes=hit.hashes if hit else None, cache_key=cache_key))
+                    events.extend(post.events)
+                    if post.error:
+                        raise CallFailure(post.error.code, post.error.message, failed=True, subcode=post.error.subcode)
+                    if hit and any(metadata(a) != hit.metadata[a.output_key] for a in post.artifacts):
+                        raise CallFailure("E-16", "cached metadata failed validation", failed=True, check="Q2")
+                    records, mapping = await anyio.to_thread.run_sync(
+                        commit_outputs, self.sessions.directory(session), step, post)
                     mapping.update({path: handle for handle, path in sources.items()})
                     observation = self._success(public_alias, step, self.public_result(raw, mapping), records)
-            status, error = "SUCCEEDED", None
+                    if session.profile in {"bind", "full"}:
+                        observation["notes"] = [e.model_dump(mode="json") for e in events if e.action != "reject"]
+            status, error = "REPLAYED" if replay_of else "SUCCEEDED", None
         except CallFailure as exc:
             error, status = exc.error, "FAILED" if exc.failed else "REJECTED"
             observation = observation_error(public_alias, step, error, failed=exc.failed)
@@ -259,6 +279,14 @@ class Executor:
         except (OSError, ValueError, RuntimeError, TypeError, KeyError):
             error, status = make_error("E-16", "tool output or audit storage is unavailable"), "FAILED"
             observation = observation_error(public_alias, step, error, failed=True)
+            events.append(event("Q5", "E-16", "reject", error.message))
+        if hit:
+            try:
+                await anyio.to_thread.run_sync(self.cache.cleanup, hit.directory)
+            except (OSError, ValueError):
+                error, status = make_error("E-16", "cached output staging could not be finalized"), "FAILED"
+                observation = observation_error(public_alias, step, error, failed=True)
+                events.append(event("Q5", "E-16", "reject", error.message))
         if status != "SUCCEEDED" and records:
             try:
                 await anyio.to_thread.run_sync(discard_outputs, records, self.sessions.directory(session))
@@ -267,7 +295,8 @@ class Executor:
             records = []
         return await self._record(session, public_alias, tool_name, step, raw_args, resolved, raw,
                                   records, events, shadow, status, error, observation, started,
-                                  time.monotonic() - tick, lock_wait, cold, sampling, executed)
+                                  time.monotonic() - tick, lock_wait, cold, sampling, executed,
+                                  idem_key, replay_of, cache_key, cache_payload, cache_hit)
 
     def _gateway(self, alias: str, session: Session) -> dict:
         if alias == "meta_inspect_scene":
@@ -292,38 +321,51 @@ class Executor:
         return value
 
     async def _record(self, session, alias, tool, step, args, resolved, raw, records, events, shadow,
-                      status, error, observation, started, runtime, lock_wait, cold, sampling, executed):
+                      status, error, observation, started, runtime, lock_wait, cold, sampling, executed,
+                      idem_key, replay_of, cache_key, cache_payload, cache_hit):
         registered = self.sessions.artifacts[session.session]
         combined = {**registered, **{a.handle: a for a in records}}
         directory = self.sessions.directory(session)
+        staging, appended = None, False
+        record = None
+        journal = disk.child(directory, "output_pending.json")
+        calls_file = disk.child(directory, "calls.jsonl")
+        offset = calls_file.stat().st_size if calls_file.exists() else 0
         try:
+            # Validate the whole prospective ledger without exposing handles.
+            Ledger(HandleRegistry(self.sessions.inputs[session.session], dict(registered))).register(records)
             record = ToolCallRecord(call_id=call_id(step), step_idx=step,
                 scope=Scope(run_id=session.run_id, task_id=session.task_id,
                             attempt_id=session.attempt_id, session=session.session),
                 group=session.group, profile=session.profile, tool_alias=alias, tool=tool,
                 llm_raw_args=args, resolved_args=resolved if executed else None, bindings=[], status=status,
-                executed=executed, idempotent_of=None, error=error, guard_events=events,
+                executed=executed, idempotent_of=replay_of, error=error, guard_events=events,
                 shadow_events=shadow, raw_output=raw, outputs=[r.handle for r in records],
                 observation=observation, metrics=CallMetrics(
                     started_at=started, ended_at=utc_now_iso(), runtime_s=runtime, lock_wait_s=lock_wait,
                     cold_start=cold, peak_vram_mb=sampling.get("peak_vram_mb"),
                     vram_baseline_mb=sampling.get("vram_baseline_mb"), peak_rss_mb=sampling.get("peak_rss_mb"),
-                    cache_hit=False), cache_key=None, idempotency_key=None)
+                    cache_hit=cache_hit), cache_key=cache_key, idempotency_key=idem_key)
+            if records and executed and cache_key:
+                staging = await anyio.to_thread.run_sync(self.cache.prepare, cache_key, cache_payload, raw, records)
             if records:
+                await anyio.to_thread.run_sync(begin_transaction, directory,
+                    self.redact_secrets(record.model_dump(mode="json")), offset, staging)
+                if staging is not None:
+                    self.cache.uncommitted.add(cache_key)
                 await anyio.to_thread.run_sync(disk.write_json, disk.child(directory, "artifacts.json"),
                                               [a.model_dump(mode="json") for a in combined.values()])
-            await anyio.to_thread.run_sync(disk.append_jsonl, disk.child(directory, "calls.jsonl"),
+                await anyio.to_thread.run_sync(disk.write_json, disk.child(directory, "ledger.json"),
+                                              [a.model_dump(mode="json") for a in combined.values()])
+            await anyio.to_thread.run_sync(disk.append_jsonl, calls_file,
                                           self.redact_secrets(record.model_dump(mode="json")))
-        except (OSError, ValueError, TypeError):
+            appended = True
+            if staging is not None:
+                await anyio.to_thread.run_sync(self.cache.publish, staging, cache_key)
             if records:
-                try:
-                    await anyio.to_thread.run_sync(discard_outputs, records, directory)
-                    await anyio.to_thread.run_sync(disk.write_json, disk.child(directory, "artifacts.json"),
-                                                  [a.model_dump(mode="json") for a in registered.values()])
-                except (OSError, ValueError):
-                    # Orphans remain unreachable; load() exposes only calls
-                    # with a durable SUCCEEDED record.
-                    pass
+                await anyio.to_thread.run_sync(journal.unlink)
+            self.cache.uncommitted.discard(cache_key)
+        except (OSError, ValueError, TypeError):
             # Disk-full paths may prevent even the failure record. Return no
             # handles and stop this session from issuing more tool side effects.
             if session.state in {"open", "submitted"}:
@@ -334,7 +376,45 @@ class Executor:
                 await anyio.to_thread.run_sync(self.sessions.persist, session)
             except OSError:
                 pass
-            return observation_error(alias, step, make_error("E-16", "audit record could not be persisted"), failed=True)
-        self.sessions.artifacts[session.session] = combined
+            # Rollback steps are independent. Retain the durable journal if any
+            # step fails, so load() can finish rollback after storage recovers.
+            restore_tail = appended or (journal.exists() and calls_file.exists())
+            rollback_ok, tail_ok = True, not restore_tail
+            operations = []
+            if restore_tail:
+                operations.append((disk.truncate_jsonl, calls_file, offset))
+            if staging is not None and staging.exists():
+                operations.append((self.cache.cleanup, staging))
+            if staging is not None:
+                operations.append((self.cache.remove, cache_key))
+            if records:
+                operations.append((discard_outputs, records, directory))
+                for filename in ("artifacts.json", "ledger.json"):
+                    operations.append((disk.write_json, disk.child(directory, filename),
+                                       [a.model_dump(mode="json") for a in registered.values()]))
+            for operation in operations:
+                try:
+                    await anyio.to_thread.run_sync(*operation)
+                    if operation[0] is disk.truncate_jsonl:
+                        tail_ok = True
+                except (OSError, ValueError, TypeError):
+                    rollback_ok = False
+            failure = failed_record(record) if record is not None else None
+            if failure is not None and tail_ok:
+                try:
+                    await anyio.to_thread.run_sync(disk.append_jsonl, calls_file,
+                        self.redact_secrets(failure.model_dump(mode="json")))
+                    self.sessions.calls[session.session].append(failure)
+                except (OSError, ValueError, TypeError):
+                    rollback_ok = False
+            if rollback_ok:
+                try:
+                    await anyio.to_thread.run_sync(partial(journal.unlink, missing_ok=True))
+                    self.cache.uncommitted.discard(cache_key)
+                except OSError:
+                    pass  # The journal remains authoritative until recovery.
+            return failure.observation if failure is not None else observation_error(alias, step,
+                make_error("E-16", "output transaction could not be persisted"), failed=True)
+        registered.update({a.handle: a for a in records})
         self.sessions.calls[session.session].append(record)
         return observation

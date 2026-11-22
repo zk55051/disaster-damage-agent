@@ -8,8 +8,8 @@ Codex 遇到规格歧义、规格错误或缺少外部信息时，在这里追�
 | Q-002 | 规划 | 11/21 | AgentArts 已发布 API 的请求与响应格式（见 `docs/agentarts_api_sample/`） | T16 |  |
 | Q-003 | 规划 | 11/21 | 云端区域与域名方案（是否需要 ICP 备案） | T07 部署、AgentArts 联调 |  |
 | Q-004 | 规划 | 11/21 | 金标准占位符 `trajectory[N]` 的计数方式（T13 用开发数据诊断后填写） | R-gold |  |
-| Q-005 | T02 | 11/21 | overrides 的 value_outputs 与 03 §5.10 的非空要求是否应保留现行严格拒绝，或为源码允许的可空/有效空数值明确条件？具体源码与影响见下方 T02 记录；未自行改动协议 | 后续 Q1/Post-Guard 对正常可空面积与有效空 buffer 可能判 E-16；不阻塞 AST 提取、契约忠实导出与查询 |  |
-| Q-006 | T03 | 11/21 | AGENTS 规则 12 禁止含阶段 2 后修改 preregistration.json；05 §6 又要求缺陷修复后重新阶段 2。请明确重冻授权、旧阶段 2 的保留形式与旧结果作废记录 | 初次两阶段冻结和 verify 已实现；已有阶段 2 的重冻操作明确拒绝，等人裁定后再实施 |  |
+| Q-005 | T02 | 11/21 | value_outputs 的源码可空/有效空条件，历史证据见 T02 记录 | T08 Q1/Post-Guard、契约语义 | 已决定：仅三处明确条件例外，其余缺失/null 拒绝。T08 已落实并见 03 §5.10.1；不补 0、不删 value_outputs。 |
+| Q-006 | T03 | 11/21 | 已有阶段 2 的重冻授权、旧版本与结果作废记录 | T15 实验编排前置机制 | 用户决定保留旧阶段2/原结果，另存版本化新预登记并记录旧结果失效/需重跑；安排 T15，仅机制与合成测试，T08 不执行真实重冻。 |
 | Q-007 | T06 | 11/21 | mcp 1.27.0 + FastMCP 3.2.3 的真实 calculate stdio 把 DORA 的 JSON 字符串返回为 structuredContent={"result":"…JSON对象…"}，而 03 §8/T06 要求优先结构化结果。是否允许只对这个单字段包装做精确 JSON 对象解包（仍优先 structuredContent、保留 raw_text），让 parsed 保持 DORA 原生字段？ | 真实 CPU stdio 已复现；只在自有传输边界适配，不改 DORA/Schema/Q-005/Q-006 | 用户于本对话 2026-11-21 明确选择“允许精确解包（推荐）”。仅解包单字段 result 且其字符串能解析为 JSON 对象的情况；仍优先结构化内容，保留 raw_text。其余形状原样保留。 |
 
 ## T00 预检修正记录（2026-11-21）
@@ -60,3 +60,22 @@ T02 已暂停对此处的语义修订：未新增 nullable 字段、未删 value
 - Q-007 的既有用户授权继续有效，未改 T06 的精确解包。
 - 启动自检区分拒绝根的配置引用（data_full/gold_root）与实际运行路径；不打开前两者，eval_root 只供离线评测。真实网关在新进程验证禁止导入 eval/data.gold，未删除 sys.modules 项。
 - T07 close 不伪造尚属 T10 的 ReplayRecord；答案/证据接口明确未实现，未把工具链成功称为 GPU 或 AgentArts 验收。详见 docs/codex_reports/T07.md。本轮没有新增需人裁定的协议问题。
+
+## T08 决定与实现边界（2026-11-21）
+
+- Q-005 的用户授权已传入 T08：三处精确条件例外，见 03 §5.10.1、overrides 的
+  output_exceptions 与真实固定 CPU 源码对照回归。T02 上文是历史暂停记录，不再是未决。
+  额外源码核验发现非空 ras.vectorize 在缺 GSD 时 area_m2 属性实际写 0，故不能因缺
+  GSD 放行 null；只有验证为空的筛选结果允许 null total_area_m2。未修改 DORA、未补 0。
+- 为维持 T01 Artifact.path 必填及可追溯性，有效空 buffer 的 null 路径对应一个网关
+  明确标注来源的空 FC；DORA raw_output/公开 result 仍保留原 null，数值仍保持缺失。
+- checkpoint 两个文件名在 T07 基线契约中已存在；本轮只读固定 MODEL_ZOO 再核对、
+  重导出并实用实际 SHA，不导入 perception/torch。无 checkpoint 时关闭缓存，不虚构 SHA。
+- 父验收进一步发现旧半目录恢复遗漏 run index 的已提交证据；新增索引核查并回归，
+  有提交证据的缺失状态明确报损坏，不隔离、不复用 attempt。原失败证据保留。
+- T08 最终独立审查的两项 P2 已按失败回归修复：Q-005 混合几何规范化与二次写盘失败
+  的未完成输出事务恢复。审查与原探针保留，修复后 W 默认 880 项、DORA 61 项通过；
+  详细范围与最终日志见 T08 报告。这些是原 T08 真实性/恢复要求的修复，没有扩展到 T09。
+- Q-001–Q-004 不阻塞本轮离线功能；Q-006 按用户决定留至 T15，Q-007 精确解包继续有效。
+  T08 不实现 T09 P2–P8/T10 A1–A3，不修改核心 Schema/Observation、错误码、runtime prompts、
+  profiles/group_profiles/budgets 或旧预登记，不执行 GPU/Linux/AgentArts 或真实实验。

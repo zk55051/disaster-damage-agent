@@ -76,6 +76,12 @@ async def test_gateway_roundtrip(gateway_process):
         calls = [ToolCallRecord.model_validate_json(row) for row in (directory / "calls.jsonl").read_text().splitlines()]
         assert len(calls) == 10 and [c.step_idx for c in calls] == list(range(10))
         assert calls[0].executed and calls[0].outputs == ["@s0.mask_path"]
+        assert calls[0].idempotency_key and calls[0].metrics.runtime_s >= 0
+        assert calls[0].observation == seg and not calls[0].metrics.cache_hit
+        assert calls[0].raw_output["mask_path"].endswith(".tif")
+        artifacts = json.loads((directory / "ledger.json").read_text())
+        assert artifacts == json.loads((directory / "artifacts.json").read_text())
+        assert artifacts[0]["shape"] == [64, 64] and artifacts[0]["value_set"] == [0, 1, 2, 3]
         assert calls[1].llm_raw_args["classes"] == [3]
         assert not calls[2].executed and calls[2].resolved_args is None
         assert all(str(gateway.root) not in json.dumps(c.observation) for c in calls)
@@ -119,3 +125,38 @@ async def test_expired_session_over_real_sdk(gateway_process):
                     assert observation["error"]["code"] == "E-11" and observation["step"] == 0
         state = (await admin.get(f"/admin/sessions/{token}")).json()
         assert state["state"] == "expired" and state["next_step"] == 1
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("gateway_process", [{"checkpoint": True}], indirect=True)
+async def test_http_replay_and_cross_session_cache(gateway_process):
+    gateway = gateway_process
+    async with httpx.AsyncClient(base_url=gateway.url, headers=gateway.admin, trust_env=False) as admin:
+        sessions = []
+        for index in range(2):
+            response = await admin.post("/admin/sessions", json={"run_id": "httpcache",
+                "task_id": f"synthetic_{index}_task0", "group": "G2"})
+            assert response.status_code == 201
+            sessions.append(response.json()["session"])
+        async with httpx.AsyncClient(headers=gateway.agent, trust_env=False) as http:
+            async with streamable_http_client(gateway.url + "/mcp", http_client=http) as (rx, tx, _):
+                async with ClientSession(rx, tx) as client:
+                    await client.initialize()
+                    async def seg(token):
+                        response = await client.call_tool("seg_building_damage", {"session": token,
+                            "pre_image_path": "@in.pre_image.image_path", "post_image_path": "@in.post_image.image_path"})
+                        return json.loads(response.content[0].text)
+                    first = await seg(sessions[0])
+                    assert first["status"] == "ok" and await seg(sessions[0]) == first
+                    second = await seg(sessions[1])
+                    assert second["status"] == "ok" and second["step"] == 0
+        records = []
+        for i in range(2):
+            path = gateway.root / f"runs_root/httpcache/synthetic_{i}_task0/a1/calls.jsonl"
+            records.append([ToolCallRecord.model_validate_json(row) for row in path.read_text().splitlines()])
+        assert [r.status for r in records[0]] == ["SUCCEEDED", "REPLAYED"]
+        assert records[0][1].step_idx == 1 and records[0][1].observation["step"] == 0
+        assert records[0][0].executed and not records[0][0].metrics.cache_hit
+        assert not records[1][0].executed and records[1][0].metrics.cache_hit
+        assert records[0][0].cache_key == records[1][0].cache_key
+        assert str(gateway.root) not in json.dumps(second)

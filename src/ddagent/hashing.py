@@ -21,8 +21,13 @@ def sha256_text(text: str) -> str:
 
 @lru_cache(maxsize=256)
 def _hash_file(resolved_path: Path, size: int, mtime_ns: int) -> str:
+    return sha256_file_uncached(resolved_path)
+
+
+def sha256_file_uncached(path: str | Path) -> str:
+    """Stream bytes for integrity checks even when size and mtime were preserved."""
     digest = hashlib.sha256()
-    with resolved_path.open("rb") as stream:
+    with Path(path).open("rb") as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()

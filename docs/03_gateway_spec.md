@@ -65,7 +65,7 @@
 
 参数 kind：`image_in`（原始输入影像，只能是 `@in.*`）、`raster_in`（栅格产物，`accepts` 列出允许的 kind）、`vector_in`（矢量产物或 `@in.*` 矢量）、`classes`、`gsd`、`distance_m`、`number`、`denominator`、`json_data`、`string`、`bool`。
 
-工具级字段：`server`、`gpu`、`cacheable`、`category`（`perception`/`stat`/`vector_op`/`calc`/`poi`）、`modality`、`same_shape`、`frame_check`、`outputs`（键 → {kind, class_schema_key, grid_from, frame_from, georef}）、`value_outputs`、`warn_keys`、`empty_notes`（{pattern, semantics: `missing_input`|`empty_input`}）。另有全局 `global_empty_notes`。
+工具级字段：`server`、`gpu`、`cacheable`、`checkpoint`（固定 MODEL_ZOO 文件名）、`category`（`perception`/`stat`/`vector_op`/`calc`/`poi`）、`modality`、`same_shape`、`frame_check`、`outputs`（键 → {kind, class_schema_key, grid_from, frame_from, georef}）、`value_outputs`、`output_exceptions`（§5.10.1 的固定条件名）、`warn_keys`、`empty_notes`（{pattern, semantics: `missing_input`|`empty_input`}）。另有全局 `global_empty_notes`。
 
 ## 5. 检查规则（精确判定）
 
@@ -126,11 +126,28 @@ kind=`denominator` 的参数等于 0 → E-15；kind=`distance_m` 的参数 ≤0
 ### 5.10 Q1 结果信封（所有 profile 都 enforce）
 解析 DORA 返回：MCP 结果优先取 structured content，否则取第一个 text 块做 `json.loads`。依次判断：
 1. `status == "stub"` → E-06；`error` 文本中含 "out of memory"（不区分大小写）时 `subcode="oom"`；
-2. 有非空 `error` 键 → E-06；
+2. 存在 `error` 键 → E-06（包括 null、空串、false、0；保留 T07 的错误信封回归）；
 3. `note` 命中 empty_notes（工具级优先，然后全局）：
    - `missing_input` → E-14；
    - `empty_input` → 若该调用所有矢量/栅格输入都是 `valid_empty` 或 `feature_count == 0`，视为有效空，否则 E-14；
 4. `outputs` 中的键与 `value_outputs` 中的键必须存在且不为 null（有效空时允许 null 路径）→ 否则 E-16。
+
+### 5.10.1 Q-005 条件例外（用户于 2026-11-21 决定）
+
+只允许下面三项；`value_outputs` 保留。`output_exceptions` 的键必须属于该工具的
+value_outputs，条件名与工具/字段必须精确对应，参与契约哈希；不能配置通用 nullable。
+面积键**仍必须存在**，缺键和其他数值 null 均 E-16。不能补 0。
+
+| 工具/字段 | 条件名 | 可核验的固定源码条件 |
+| --- | --- | --- |
+| ras.vectorize.total_area_m2 | vectorize_empty_area | analysis.py L220–267、L1648–1661：输出 FC 确实为空、count/total_pixels 均 0，且读取输入掩膜按本次 classes 筛选没有目标像素。仅此时允许显式 null。固定源码对非空、缺 GSD 的像素多边形写 area_m2=0，所以“缺 GSD”本身不能批准 null。 |
+| vec.intersect.intersection_area_m2 | intersect_uncomputable_area | analysis.py L2069–2154：resolved pixel_size_m=None；(a) 用真实输入独立核验交集为空，输出 FC 为空且三个 count 均 0；带 empty_input note 仍须满足所有相关输入账本/文件有效空；或 (b) 实际叠加结果非空、DORA 读取规则下无显式 CRS、没有可转换的 pixel_size_m* 属性，故不能推导面积，输出 count/FC 数与实际叠加一致且 area_m2 属性均 null。显式/属性 GSD 或实际 CRS 可计算时不允许 null。 |
+| vec.buffer.distance_input_m | buffer_empty_distance | analysis.py L2383–2388：命中该工具 empty_input note，所有相关输入均有 valid_empty 或 feature_count=0 的账本依据，且真实文件仍为空；buffer_path 键存在且为 null。仅允许**省略** distance_input_m，显式 null 仍拒绝。 |
+
+有效空核验同时追溯输入句柄链，未知引用/循环拒绝；空输入集合不能用 all([]) 放行。
+buffer 的原始信封和公开 result 保留 null 路径；因 T01 Artifact.path 必填，网关在本会话
+生成一份明确标记为派生的空 FeatureCollection，登记 valid_empty、feature_count=0、上游
+SHA 与 warning，不把它冒充 DORA 写出的文件，不修改原信封、不虚构数值。
 
 ### 5.11 Q2 产物文件
 对每个路径类输出：
@@ -175,6 +192,23 @@ kind=`denominator` 的参数等于 0 → E-15；kind=`distance_m` 的参数 ≤0
 ## 7. 缓存与幂等
 - `cache_key = sha256(canonical({tool, dora_commit, tool_schema_sha256, checkpoint_sha256, inference_patch, input_sha256: [按参数名排序], args: 规范化后去掉路径的非路径参数}))`。只用于 `cacheable: true` 的工具（感知类）。缓存目录：`cache_root/<cache_key>/{files…, receipt.json}`；写入用临时目录 + `os.replace`；已存在则不覆盖。命中时把文件硬链接（失败则复制）到会话的 `artifacts/<call_id>/`，然后照常跑 Q2–Q5。
 - `idempotency_key = sha256(canonical({session, tool, resolved_args}))`。命中时返回原调用的 observation（step 不变），本次记为 `REPLAYED`，`idempotent_of` 指向原 call_id。被拒的调用不进入幂等表。
+
+T08 实现细化：tool_schema_sha256 是该工具完整静态签名记录（StaticTool 字段）的规范化
+JSON SHA；checkpoint 缺失或 inference_patch=unknown 时不构造缓存键。输入与 checkpoint
+SHA 每次流式重读，缓存完整性检查不依赖 size/mtime 哈希缓存。仅 durable SUCCEEDED 可幂等。
+缓存收据保存键载荷、无会话路径的结果、文件名、SHA/大小和可重验元数据；命中先验证收据，
+在本会话 artifacts/_cache-<call_id> 硬链接/复制，再执行 Q1–Q5，以当前输入生成新句柄与账本。
+Q2 使用收据 SHA 而非 mtime；不接收调用方收据。发布缓存使用关闭文件后的临时目录与
+os.replace，不覆盖既有条目；失败不暴露句柄/成功缓存。启动索引验证收据与文件，破损和半写
+条目保留诊断并隔离；被拒的别名保持不可命中，不阻断其他有效会话。
+ledger.json 与 T07 artifacts.json 保存相同 Artifact 数据，只恢复有 durable SUCCEEDED 支撑的
+句柄；两份已提交记录不一致时报错，不静默修补。调用锁保持至持久化完成，记录先于返回。
+
+内部 output_pending.json 在成功行之前持久化，成功结束时移除；若回滚本身再次写盘失败，
+其偏移/已提交前缀 SHA、同作用域失败回执和缓存发布身份使启动能够完成撤回。原始尾部和
+该批文件保留恢复证据；更早的成功记录不能被覆盖。缓存 publication_id 只标识本次发布，
+未完成事务不得删除同一内容键下后来由其他会话成功发布的条目。它们属于内部持久化布局，
+不改变 Observation、ToolCallRecord 或 Artifact Schema。
 
 ## 8. Bridge（`dora_bridge/stdio_bridge.py`）
 - 启动：对 `bridge.servers` 中的每个服务执行 `python -m dora.tools.<server> --temp_dir <bridge_tmp>`。环境变量：`DORA_DATA=<data_public>`、`PYTHONIOENCODING=utf-8`、`PYTHONUTF8=1`、`FASTMCP_SHOW_SERVER_BANNER=false`、`FASTMCP_CHECK_FOR_UPDATES=off`、`FASTMCP_LOG_LEVEL=WARNING`；perception 服务另加 `CUDA_VISIBLE_DEVICES`。这些与 DORA `server_specs` 一致。

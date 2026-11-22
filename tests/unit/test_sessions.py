@@ -249,3 +249,19 @@ async def test_missing_session_with_call_evidence_is_not_discarded(gateway_case)
     with pytest.raises(ValueError, match="committed"):
         SessionStore(c.config, c.paths).load()
     assert (half / "calls.jsonl").read_text() == "{}\n"
+
+
+@pytest.mark.anyio
+async def test_missing_session_with_committed_index_must_not_reuse_attempt(gateway_case):
+    c = gateway_case
+    state, _ = await create(c)
+    await c.store.close(state.session, "done")
+    directory = c.store.directory(state)
+    index = c.paths.runs_root / "sessions/index.jsonl"
+    original_index, original_inputs = index.read_bytes(), (directory / "inputs.json").read_bytes()
+    (directory / "session.json").unlink()
+    with pytest.raises(ValueError, match="committed"):
+        SessionStore(c.config, c.paths).load()
+    assert index.read_bytes() == original_index
+    assert (directory / "inputs.json").read_bytes() == original_inputs
+    assert directory.exists()

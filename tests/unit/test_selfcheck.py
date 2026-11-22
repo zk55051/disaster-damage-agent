@@ -81,3 +81,16 @@ def test_lifespan_cleanup_and_fresh_imports(gateway_case, mode):
                             env=env, capture_output=True, text=True, encoding="utf-8", timeout=30)
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout)["stopped"] is True
+
+
+def test_cache_index_and_ledger_recovery_in_clean_app_process(tmp_path):
+    env = {**os.environ, "DDA_AGENT_TOKEN": secrets.token_urlsafe(48),
+           "DDA_ADMIN_TOKEN": secrets.token_urlsafe(48), "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"}
+    helper = str(REPO / "tests/helpers/gateway_synthetic.py")
+    setup = subprocess.run([sys.executable, "-B", helper, "setup", str(tmp_path / "gateway"), "--checkpoint"],
+                           env=env, capture_output=True, text=True, encoding="utf-8", timeout=30)
+    assert setup.returncode == 0, setup.stderr
+    result = subprocess.run([sys.executable, "-B", helper, "cache_recovery", setup.stdout.strip()],
+                            env=env, capture_output=True, text=True, encoding="utf-8", timeout=30)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["isolated_imports"]

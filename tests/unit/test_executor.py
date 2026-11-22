@@ -328,10 +328,11 @@ async def test_global_lock_covers_commit_and_session_steps(gateway_case, monkeyp
     try:
         results = await asyncio.gather(*(call(c, state) for state in states for _ in range(2)))
         assert all(r["status"] == "ok" for r in results), results
-        assert [r["step"] for r in results] == [0, 1, 0, 1]
-        assert c.bridge.calls == 4
+        assert [r["step"] for r in results] == [0, 0, 0, 0]  # T08 replays the original Observation.
+        assert c.bridge.calls == 2
+        assert all([r.status for r in c.store.calls[state.session]] == ["SUCCEEDED", "REPLAYED"] for state in states)
         files = [a.path for state in states for a in c.store.artifacts[state.session].values()]
-        assert len(set(files)) == 4
+        assert len(set(files)) == 2
         third = await session(c, 2)
         foreign = await c.executor.handle_call("ras_area", {"session": third.session,
             "mask_path": "@s0.mask_path", "pixel_size_m": .3, "classes": [3]})

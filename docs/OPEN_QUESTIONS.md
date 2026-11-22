@@ -120,3 +120,10 @@ T02 已暂停对此处的语义修订：未新增 nullable 字段、未删 value
 - Q-001 未决，只暂停真实主 LLM 联调；本轮使用 ScriptedLLM 与本地回环假 OpenAI，不选择真实端点、模型或单价。
 - W 缺 langgraph，DORA runner 不能完整导入。固定原源码三个解析纯函数通过 AST 原样提取执行的一致性测试；不安装依赖，不将其报告为完整 runner 验证。详见 codex_reports/T12.md。
 - 没有新增需用户裁定的规格冲突。expired 未关闭用量回填、CLI 路由/失败退出码、已知凭据出站脱敏均属按既有规格修复；不改 runtime 模板/冻结 Schema/Observation/分组预算，不触碰旧已关闭结果。Q-005/Q-007 保持，Q-006 仍安排 T15 前。
+
+## T13 Q004 诊断与执行边界（2026-11-22）
+
+- 真实金标准未读取，Q004 仍未决。dev-only 命令比较包含 loop/reduce 包装的前序计数和展开后计数；合成数据只验证机制，不代表真实编号。两个解释均失败或 producer/key 不同均阻断；同一 producer/key 可记 equivalent。test 不选择编号，必须复核已有 dev 诊断身份。
+- 固定 DORA evaluation.py L663–686 描述“包装后跟已展开调用”；仅嵌套和此展开形态均有合成覆盖。若嵌套体又跟着无法与展开表示区分的调用，诊断 structural_ambiguity，不双跑、不按工具/参数全局去重。真实 dev 出现此情况时，将诊断关联 Q004 再由人核实；只暂停依赖该真实解释的步骤。
+- R-gold 只在评测进程构造内部 replay capability，拥有独立 runs/scratch、共享感知 cache，bridge 根仅 data_public。公开 HTTP/admin 不获得原始路径/gold 或阶段 1 豁免。replay.answer=off 保持；A 零计数不能解释为已运行 A 检查。
+- 真实 dev shadow=0 上线门槛、真实预热和真实 G0 均未运行。Q001–Q003、T15 前置 Q006 与已定 Q005/Q007 安排不变；没有新增需人决定的协议冲突。实现、合成证据及人用命令见 codex_reports/T13.md。

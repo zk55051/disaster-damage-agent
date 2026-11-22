@@ -11,7 +11,6 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 # Independent specification-derived inventory; no implementation mapping imported.
 PLACEHOLDERS = {
-    "T13": ["run g0", "run rgold"],
     "T14": ["eval convert", "eval official", "eval strict"],
     "T15": ["run rref", "exp run", "exp report"],
     "T16": ["agentarts probe-message", "run agentarts"],
@@ -122,6 +121,19 @@ def test_documented_local_options_require_configuration(tmp_path):
     )
     assert result.returncode == 1
     assert "check configuration" in result.stderr
+
+
+@pytest.mark.parametrize("pipeline", ["g0", "rgold"])
+def test_t13_requires_scope_arguments(pipeline):
+    result = run_cli("run", pipeline)
+    assert result.returncode == 2 and "required" in result.stderr
+    assert "not implemented yet" not in result.stdout
+
+
+@pytest.mark.parametrize("pipeline,message", [("g0", "check configuration"), ("rgold", "R-gold failed")])
+def test_t13_options_require_configuration(tmp_path, pipeline, message):
+    result = run_cli("run", pipeline, "--split", "dev", "--run-id", "synthetic", cwd=tmp_path)
+    assert result.returncode == 1 and message in result.stderr and "Traceback" not in result.stderr
 
 
 def test_unknown_command_is_rejected():

@@ -82,9 +82,13 @@ def input_records(task: PublicTask, root: Path) -> list[InputRecord]:
 
 
 class SessionStore:
-    def __init__(self, gateway: GatewayConfig, paths: PathsConfig, *, project_root: Path | None = None) -> None:
+    def __init__(self, gateway: GatewayConfig, paths: PathsConfig, *, project_root: Path | None = None,
+                 internal_replay: bool = False) -> None:
         self.gateway, self.paths = gateway, paths
         self.project_root = (project_root or Path.cwd()).resolve()
+        # Only the isolated evaluator constructs this capability. No HTTP input
+        # or group/profile spelling may grant the stage-1-only R-gold gate.
+        self.internal_replay = internal_replay
         self.sessions: dict[str, Session] = {}
         self.inputs: dict[str, list[InputRecord]] = {}
         self.artifacts: dict[str, dict[str, Artifact]] = {}
@@ -266,7 +270,8 @@ class SessionStore:
 
     def _create(self, request: NewSession) -> tuple[Session, dict]:
         if request.split == "test":
-            result = verify(self.project_root, paths_config=self.gateway.paths_config, require_stage2=True)
+            replay = self.internal_replay and request.group == "RGOLD" and request.client == "rgold"
+            result = verify(self.project_root, paths_config=self.gateway.paths_config, require_stage2=not replay)
             if not result["ok"]:
                 raise SessionConflict("test requires matching preregistration stages 1 and 2")
         parent = disk.child(self.paths.runs_root, request.run_id, request.task_id)

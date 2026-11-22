@@ -10,8 +10,10 @@ from pathlib import Path
 
 from ddagent.config import PathsConfig
 from ddagent.contracts.loader import Contracts
-from ddagent.data.io import read_json
+from ddagent.data.io import contained_path, read_json
+from ddagent.data.roots import MARKER, verify_public_root
 from ddagent.dora_bridge.patch_status import patch_status
+from ddagent.dora_bridge.paths import unaliased_child
 from ddagent.hashing import canonical_json, sha256_file_uncached, sha256_text
 from ddagent.ledger import store as disk
 from ddagent.schemas.ledger import Artifact
@@ -168,6 +170,42 @@ class PerceptionCache:
         except BaseException:
             self.cleanup(destination)
             raise
+
+    def verify_warm_summary(self, summary: dict) -> bool:
+        """Recheck R-gold cache bytes/identity for T15 without importing gold.
+
+        The caller must separately match summary.identity to its intended split.
+        """
+        if (not summary.get("warm_cache_complete") or not summary.get("completed") or
+                summary.get("n_succeeded") != summary.get("n_tasks") or not summary.get("n_tasks") or
+                summary.get("cache_root_identity") != sha256_text(str(self.root)) or
+                summary.get("cache_verified_calls") != summary.get("perception_calls") or
+                not summary.get("perception_calls") or not summary.get("cache_receipt_sha256")):
+            return False
+        try:
+            marker = unaliased_child(self.paths.data_public, MARKER)
+            if fresh_sha(marker) != summary.get("data_public_manifest_sha256"):
+                return False
+            verify_public_root(self.paths.data_public)
+            # Re-read bytes, including same-size/same-mtime changes, rather than
+            # treating a marker or a process-local stat hash cache as proof.
+            for item in read_json(marker)["manifest"]:
+                resource = contained_path(self.paths.data_public, item["path"])
+                if fresh_sha(resource) != item["sha256"]:
+                    return False
+            for key, expected in summary["cache_receipt_sha256"].items():
+                receipt, digest = self._receipt(key)
+                payload = receipt["key_payload"]
+                tool = self.contracts.tools[payload["tool"]]
+                schema = {k: tool.model_dump(mode="json")[k] for k in StaticTool.model_fields}
+                if (digest != expected or payload["dora_commit"] != self.contracts.dora_commit or
+                        payload["inference_patch"] != self.inference_patch or
+                        payload["tool_schema_sha256"] != sha256_text(canonical_json(schema)) or
+                        payload["checkpoint_sha256"] != fresh_sha(disk.child(self.paths.data_public, "checkpoints", tool.checkpoint))):
+                    return False
+        except (OSError, ValueError, KeyError, TypeError):
+            return False
+        return True
 
     def prepare(self, key: str, payload: dict, raw: dict, artifacts: list[Artifact]) -> Path | None:
         self.root.mkdir(parents=True, exist_ok=True)

@@ -238,6 +238,35 @@ def make_pre_guard_replay(path: Path) -> None:
                     encoding="utf-8", newline="\n")
 
 
+def make_rgold_cases(path: Path) -> None:
+    """Fabricated provenance/counter cases. Gold numbers deliberately differ from FakeBridge."""
+    import copy
+
+    seg = {"call": "seg.building_damage", "args": {"pre_image_path": "pre_opt.tif", "post_image_path": "post_opt.tif"},
+           "obs": {"mask_path": "/fabricated/output/mask.tif", "classes": {"1": "intact", "2": "partially damaged", "3": "totally destroyed"}}}
+    area = {"call": "ras.area", "args": {"mask_path": "/fabricated/output/mask.tif", "classes": [3], "pixel_size_m": .3},
+            "obs": {"tool": "ras.area", "area_m2": 100.}}
+    def task(index):
+        return {"trajectory": [copy.deepcopy(seg), {"call": "tool.loop", "args": {"calls": [copy.deepcopy(area)]}},
+                    {"call": "calc.div", "args": {"a": f"<area_m2> from trajectory[{index}].obs", "b": 2},
+                     "obs": [{"type": "text", "text": '{"tool":"calc.div","ratio":50.0}'}]}],
+                "final_answer": {"area": 100., "ratio": 50., "missing": 98765.}}
+    wrapped, expanded, unresolved = task(2), task(1), task(99)
+    ambiguous = task(2)
+    other = copy.deepcopy(area)
+    other["args"]["classes"] = [2]
+    other["obs"]["area_m2"] = 200.
+    ambiguous["trajectory"].insert(2, other)
+    siblings = task(1)
+    siblings["trajectory"][1] = {"call": "tool.loop", "args": {"loop_over": []}}
+    siblings["trajectory"].insert(2, copy.deepcopy(area))
+    mixed = task(2)
+    mixed["trajectory"].insert(2, copy.deepcopy(area))
+    path.write_text(json.dumps({"synthetic": True, "wrapped": wrapped, "expanded": expanded,
+        "unresolved": unresolved, "ambiguous": ambiguous, "siblings": siblings, "mixed": mixed}, indent=2) + "\n",
+        encoding="utf-8", newline="\n")
+
+
 if __name__ == "__main__":
     Path(__file__).with_name("contracts.json").write_text(
         json.dumps(contract_examples(), ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False) + "\n",
@@ -248,3 +277,4 @@ if __name__ == "__main__":
     make_rasters(Path(__file__).with_name("rasters"))
     make_osm(Path(__file__).with_name("osm_hospitals.geojson"))
     make_pre_guard_replay(Path(__file__).with_name("mini_dora") / "preguard_replay.json")
+    make_rgold_cases(Path(__file__).with_name("rgold_cases.json"))

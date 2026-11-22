@@ -20,6 +20,12 @@ def _trim_blank_lines(value: str) -> str:
     return "\n".join(lines)
 
 
+def render_literal(template: str, values: dict[str, str]) -> str:
+    """Substitute known tokens in one scan; inserted user text stays literal."""
+    values = {key: _trim_blank_lines(value) for key, value in values.items()}
+    return _PLACEHOLDERS.sub(lambda match: values[match[1]], template).rstrip("\r\n") + "\n"
+
+
 def render_user_message(context: dict, session: str, *, template_dir: Path = RUNTIME) -> str:
     values = {
         "SESSION": session,
@@ -30,8 +36,7 @@ def render_user_message(context: dict, session: str, *, template_dir: Path = RUN
     }
     template = (template_dir / "agent_user_template.md").read_text(encoding="utf-8")
     # Scan the template once; inserted text cannot introduce substitutions.
-    values = {key: _trim_blank_lines(value) for key, value in values.items()}
-    return _PLACEHOLDERS.sub(lambda match: values[match[1]], template).rstrip("\r\n") + "\n"
+    return render_literal(template, values)
 
 
 def prompt_templates_sha256(*, template_dir: Path = RUNTIME) -> str:

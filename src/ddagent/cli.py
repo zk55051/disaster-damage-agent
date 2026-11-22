@@ -105,13 +105,14 @@ def _register_arguments(parser: argparse.ArgumentParser, command: str) -> None:
         options["--session"] = {}
     if command.startswith("run "):
         options.update({"--run-id": {}, "--limit": {"type": int}, "--task-ids": {"nargs": "+"}})
-    if command == "run local":
-        options["--group"] = {"choices": ("G1", "G2", "G3"), "required": True}
+    if command in ("run local", "run g0"):
+        if command == "run local":
+            options["--group"] = {"choices": ("G1", "G2", "G3"), "required": True}
+            options["--concurrency"] = {"type": int, "choices": range(1, 5), "default": 1}
         options["--split"].update(required=True)
         options["--run-id"] = {"required": True}
-        options["--concurrency"] = {"type": int, "choices": range(1, 5), "default": 1}
         options["--llm-config"] = {"default": "configs/llm.yaml"}
-    if command in ("run local", "admin new-session", "admin close", "prompt render"):
+    if command in ("run local", "run g0", "admin new-session", "admin close", "prompt render"):
         options["--gateway-url"] = {"default": "http://127.0.0.1:8080"}
         options["--gateway-config"] = {"default": "configs/gateway.yaml"}
         options["--paths-config"] = {"default": "configs/paths.yaml"}
@@ -125,6 +126,10 @@ def _register_arguments(parser: argparse.ArgumentParser, command: str) -> None:
     if command == "admin close":
         options["--reason"] = {"choices": ("done", "deadline", "infra_aborted", "aborted"), "required": True}
     if command == "run rgold":
+        options["--split"].update(required=True)
+        options["--run-id"] = {"required": True}
+        options["--paths-config"] = {"default": "configs/paths.yaml"}
+        options["--gateway-config"] = {"default": "configs/gateway.yaml"}
         for option in ("--warm-cache", "--diagnose-placeholders"):
             options[option] = {"action": "store_true"}
     if command in ("eval convert", "eval official", "eval strict", "runs pack"):
@@ -162,6 +167,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _t07(args)
     if getattr(args, "task", None) == "T12":
         return _t12(args)
+    if getattr(args, "task", None) == "T13":
+        return _t12(args) if args.command == "g0" else _t13(args)
     if args.group == "doctor":
         from ddagent.doctor import collect_diagnostics
 
@@ -231,7 +238,7 @@ def _t12(args: argparse.Namespace) -> int:
             if not verify(root, paths_config=args.paths_config)["ok"]:
                 print("test run refused: prereg verify failed", file=sys.stderr)
                 return 1
-        if args.group == "run" and args.concurrency != 1:
+        if args.group == "run" and getattr(args, "concurrency", 1) != 1:
             print("concurrency >1 refused: requires verified isolation, R-gold warm-cache "
                   "and an experiment plan (05 §3; T13/T15)", file=sys.stderr)
             return 1
@@ -288,8 +295,12 @@ def _t12(args: argparse.Namespace) -> int:
                     async with GatewayMCP(args.gateway_url.rstrip("/") + "/mcp", agent_token) as gw:
                         failed = False
                         for task_id in ids:
-                            result = await run_one(task_id, args.group_option, args.run_id, args.split,
-                                                   llm, gw, admin, options)
+                            if args.command == "g0":
+                                from ddagent.pipelines.g0_fixed import run_g0_one
+                                result = await run_g0_one(task_id, args.run_id, args.split, llm, gw, admin, options)
+                            else:
+                                result = await run_one(task_id, args.group_option, args.run_id, args.split,
+                                                       llm, gw, admin, options)
                             print(canonical_json({key: getattr(result, key) for key in
                                 ("session", "run_id", "task_id", "attempt_id", "state", "reason", "turns")}))
                             failed |= result.reason != "done"
@@ -298,6 +309,29 @@ def _t12(args: argparse.Namespace) -> int:
     except Exception:
         # No configuration value, request body, credentials or HTTP errors leak.
         print("local/admin/prompt command failed: check configuration, credentials and session scope",
+              file=sys.stderr)
+        return 1
+
+
+def _t13(args: argparse.Namespace) -> int:
+    import anyio
+
+    from ddagent.pipelines.rgold import run_rgold
+
+    async def execute():
+        return await run_rgold(args.split, args.run_id, args.warm_cache,
+            paths_config=args.paths_config, gateway_config=args.gateway_config,
+            diagnose_placeholders=args.diagnose_placeholders, task_ids=args.task_ids, limit=args.limit)
+    try:
+        result = anyio.run(execute)
+        # Diagnostic details live only in the evaluation artifact, not stdout.
+        if args.diagnose_placeholders:
+            print(canonical_json({"status": result["status"], "selected": result["selected"]}))
+            return 0 if result["selected"] else 1
+        print(canonical_json(result))
+        return 0 if result["completed"] and (not args.warm_cache or result["warm_cache_complete"]) else 1
+    except Exception:
+        print("R-gold failed: check split/preregistration, dev placeholder diagnosis and replay evidence",
               file=sys.stderr)
         return 1
 

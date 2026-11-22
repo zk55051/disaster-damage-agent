@@ -1,0 +1,378 @@
+{
+  "synthetic": true,
+  "wrapped": {
+    "trajectory": [
+      {
+        "call": "seg.building_damage",
+        "args": {
+          "pre_image_path": "pre_opt.tif",
+          "post_image_path": "post_opt.tif"
+        },
+        "obs": {
+          "mask_path": "/fabricated/output/mask.tif",
+          "classes": {
+            "1": "intact",
+            "2": "partially damaged",
+            "3": "totally destroyed"
+          }
+        }
+      },
+      {
+        "call": "tool.loop",
+        "args": {
+          "calls": [
+            {
+              "call": "ras.area",
+              "args": {
+                "mask_path": "/fabricated/output/mask.tif",
+                "classes": [
+                  3
+                ],
+                "pixel_size_m": 0.3
+              },
+              "obs": {
+                "tool": "ras.area",
+                "area_m2": 100.0
+              }
+            }
+          ]
+        }
+      },
+      {
+        "call": "calc.div",
+        "args": {
+          "a": "<area_m2> from trajectory[2].obs",
+          "b": 2
+        },
+        "obs": [
+          {
+            "type": "text",
+            "text": "{\"tool\":\"calc.div\",\"ratio\":50.0}"
+          }
+        ]
+      }
+    ],
+    "final_answer": {
+      "area": 100.0,
+      "ratio": 50.0,
+      "missing": 98765.0
+    }
+  },
+  "expanded": {
+    "trajectory": [
+      {
+        "call": "seg.building_damage",
+        "args": {
+          "pre_image_path": "pre_opt.tif",
+          "post_image_path": "post_opt.tif"
+        },
+        "obs": {
+          "mask_path": "/fabricated/output/mask.tif",
+          "classes": {
+            "1": "intact",
+            "2": "partially damaged",
+            "3": "totally destroyed"
+          }
+        }
+      },
+      {
+        "call": "tool.loop",
+        "args": {
+          "calls": [
+            {
+              "call": "ras.area",
+              "args": {
+                "mask_path": "/fabricated/output/mask.tif",
+                "classes": [
+                  3
+                ],
+                "pixel_size_m": 0.3
+              },
+              "obs": {
+                "tool": "ras.area",
+                "area_m2": 100.0
+              }
+            }
+          ]
+        }
+      },
+      {
+        "call": "calc.div",
+        "args": {
+          "a": "<area_m2> from trajectory[1].obs",
+          "b": 2
+        },
+        "obs": [
+          {
+            "type": "text",
+            "text": "{\"tool\":\"calc.div\",\"ratio\":50.0}"
+          }
+        ]
+      }
+    ],
+    "final_answer": {
+      "area": 100.0,
+      "ratio": 50.0,
+      "missing": 98765.0
+    }
+  },
+  "unresolved": {
+    "trajectory": [
+      {
+        "call": "seg.building_damage",
+        "args": {
+          "pre_image_path": "pre_opt.tif",
+          "post_image_path": "post_opt.tif"
+        },
+        "obs": {
+          "mask_path": "/fabricated/output/mask.tif",
+          "classes": {
+            "1": "intact",
+            "2": "partially damaged",
+            "3": "totally destroyed"
+          }
+        }
+      },
+      {
+        "call": "tool.loop",
+        "args": {
+          "calls": [
+            {
+              "call": "ras.area",
+              "args": {
+                "mask_path": "/fabricated/output/mask.tif",
+                "classes": [
+                  3
+                ],
+                "pixel_size_m": 0.3
+              },
+              "obs": {
+                "tool": "ras.area",
+                "area_m2": 100.0
+              }
+            }
+          ]
+        }
+      },
+      {
+        "call": "calc.div",
+        "args": {
+          "a": "<area_m2> from trajectory[99].obs",
+          "b": 2
+        },
+        "obs": [
+          {
+            "type": "text",
+            "text": "{\"tool\":\"calc.div\",\"ratio\":50.0}"
+          }
+        ]
+      }
+    ],
+    "final_answer": {
+      "area": 100.0,
+      "ratio": 50.0,
+      "missing": 98765.0
+    }
+  },
+  "ambiguous": {
+    "trajectory": [
+      {
+        "call": "seg.building_damage",
+        "args": {
+          "pre_image_path": "pre_opt.tif",
+          "post_image_path": "post_opt.tif"
+        },
+        "obs": {
+          "mask_path": "/fabricated/output/mask.tif",
+          "classes": {
+            "1": "intact",
+            "2": "partially damaged",
+            "3": "totally destroyed"
+          }
+        }
+      },
+      {
+        "call": "tool.loop",
+        "args": {
+          "calls": [
+            {
+              "call": "ras.area",
+              "args": {
+                "mask_path": "/fabricated/output/mask.tif",
+                "classes": [
+                  3
+                ],
+                "pixel_size_m": 0.3
+              },
+              "obs": {
+                "tool": "ras.area",
+                "area_m2": 100.0
+              }
+            }
+          ]
+        }
+      },
+      {
+        "call": "ras.area",
+        "args": {
+          "mask_path": "/fabricated/output/mask.tif",
+          "classes": [
+            2
+          ],
+          "pixel_size_m": 0.3
+        },
+        "obs": {
+          "tool": "ras.area",
+          "area_m2": 200.0
+        }
+      },
+      {
+        "call": "calc.div",
+        "args": {
+          "a": "<area_m2> from trajectory[2].obs",
+          "b": 2
+        },
+        "obs": [
+          {
+            "type": "text",
+            "text": "{\"tool\":\"calc.div\",\"ratio\":50.0}"
+          }
+        ]
+      }
+    ],
+    "final_answer": {
+      "area": 100.0,
+      "ratio": 50.0,
+      "missing": 98765.0
+    }
+  },
+  "siblings": {
+    "trajectory": [
+      {
+        "call": "seg.building_damage",
+        "args": {
+          "pre_image_path": "pre_opt.tif",
+          "post_image_path": "post_opt.tif"
+        },
+        "obs": {
+          "mask_path": "/fabricated/output/mask.tif",
+          "classes": {
+            "1": "intact",
+            "2": "partially damaged",
+            "3": "totally destroyed"
+          }
+        }
+      },
+      {
+        "call": "tool.loop",
+        "args": {
+          "loop_over": []
+        }
+      },
+      {
+        "call": "ras.area",
+        "args": {
+          "mask_path": "/fabricated/output/mask.tif",
+          "classes": [
+            3
+          ],
+          "pixel_size_m": 0.3
+        },
+        "obs": {
+          "tool": "ras.area",
+          "area_m2": 100.0
+        }
+      },
+      {
+        "call": "calc.div",
+        "args": {
+          "a": "<area_m2> from trajectory[1].obs",
+          "b": 2
+        },
+        "obs": [
+          {
+            "type": "text",
+            "text": "{\"tool\":\"calc.div\",\"ratio\":50.0}"
+          }
+        ]
+      }
+    ],
+    "final_answer": {
+      "area": 100.0,
+      "ratio": 50.0,
+      "missing": 98765.0
+    }
+  },
+  "mixed": {
+    "trajectory": [
+      {
+        "call": "seg.building_damage",
+        "args": {
+          "pre_image_path": "pre_opt.tif",
+          "post_image_path": "post_opt.tif"
+        },
+        "obs": {
+          "mask_path": "/fabricated/output/mask.tif",
+          "classes": {
+            "1": "intact",
+            "2": "partially damaged",
+            "3": "totally destroyed"
+          }
+        }
+      },
+      {
+        "call": "tool.loop",
+        "args": {
+          "calls": [
+            {
+              "call": "ras.area",
+              "args": {
+                "mask_path": "/fabricated/output/mask.tif",
+                "classes": [
+                  3
+                ],
+                "pixel_size_m": 0.3
+              },
+              "obs": {
+                "tool": "ras.area",
+                "area_m2": 100.0
+              }
+            }
+          ]
+        }
+      },
+      {
+        "call": "ras.area",
+        "args": {
+          "mask_path": "/fabricated/output/mask.tif",
+          "classes": [
+            3
+          ],
+          "pixel_size_m": 0.3
+        },
+        "obs": {
+          "tool": "ras.area",
+          "area_m2": 100.0
+        }
+      },
+      {
+        "call": "calc.div",
+        "args": {
+          "a": "<area_m2> from trajectory[2].obs",
+          "b": 2
+        },
+        "obs": [
+          {
+            "type": "text",
+            "text": "{\"tool\":\"calc.div\",\"ratio\":50.0}"
+          }
+        ]
+      }
+    ],
+    "final_answer": {
+      "area": 100.0,
+      "ratio": 50.0,
+      "missing": 98765.0
+    }
+  }
+}

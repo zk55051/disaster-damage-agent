@@ -104,8 +104,10 @@ class LLMClient:
         errors: list[str] = []
         attempts = 0
         parameters = dict(model=self.cfg.model, temperature=self.cfg.temperature,
-                          max_tokens=self.cfg.max_tokens, tool_choice="auto", extra_body=self.cfg.extra_body)
-        if self.cfg.send_parallel_tool_calls:
+                          max_tokens=self.cfg.max_tokens, extra_body=self.cfg.extra_body)
+        if tools:
+            parameters.update(tools=tools, tool_choice="auto")
+        if tools and self.cfg.send_parallel_tool_calls:
             parameters["parallel_tool_calls"] = False
         for retry in range(self.cfg.max_retries + 1):
             if deadline is not None and deadline - time.monotonic() < self.cfg.request_timeout_s:
@@ -114,8 +116,7 @@ class LLMClient:
             attempts += 1
             try:
                 with anyio.fail_after(self.cfg.request_timeout_s):
-                    response = await self.client.chat.completions.create(messages=messages, tools=tools,
-                                                                         **parameters)
+                    response = await self.client.chat.completions.create(messages=messages, **parameters)
                 choice = response.choices[0]
                 return LLMResponse(content=choice.message.content,
                     tool_calls=[ToolCall(call.id, call.function.name, call.function.arguments)

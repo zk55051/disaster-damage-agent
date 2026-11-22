@@ -25,7 +25,9 @@ def submit(store: "SessionStore", session: Session, answer: dict, refs: dict | N
     if session.state != "open":
         raise ValueError("session is not open")
     task = store.task(session)
-    mode = "shadow" if submitted_by == "fallback" else getattr(store.gateway.profiles, session.profile).answer
+    mode = getattr(store.gateway.profiles, session.profile).answer
+    if submitted_by == "fallback" and mode != "off":
+        mode = "shadow"
     ledger = AnswerLedger(HandleRegistry(store.inputs[token], store.artifacts[token]), store.contracts.tools,
                           evidence.scope_of(session))
     checked = check_answer(answer, refs, task.answer_fields, ledger, store.calls[token]) if mode != "off" else AnswerCheck()

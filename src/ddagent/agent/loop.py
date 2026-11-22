@@ -99,6 +99,17 @@ async def run_one(task_id: str, group: str, run_id: str, split: str, llm, gw, ad
     validate_config(cfg.llm)
     if group not in {"G1", "G2", "G3"} or split not in {"dev", "test"}:
         raise ValueError("unsupported runner group or split")
+    return await run_managed(task_id, group, run_id, split, llm, gw, admin, cfg)
+
+
+async def run_managed(task_id: str, group: str, run_id: str, split: str, llm, gw, admin,
+                      cfg: RunnerConfig, *, workflow=None) -> RunOutcome:
+    """Shared scope, redaction, accounting and close for local G0–G3 runners."""
+    validate_config(cfg.llm)
+    if split not in {"dev", "test"} or group not in {"G0", "G1", "G2", "G3"}:
+        raise ValueError("unsupported runner group or split")
+    if (group == "G0") != (workflow is not None):
+        raise ValueError("G0 requires its fixed workflow")
     info = await admin.new_session(run_id=run_id, task_id=task_id, group=group, split=split)
     token = info["session"]
     directory = None
@@ -136,93 +147,102 @@ async def run_one(task_id: str, group: str, run_id: str, split: str, llm, gw, ad
             raise ValueError("admin session scope mismatch")
         directory = await anyio.to_thread.run_sync(runner_directory, cfg, state)
         await anyio.to_thread.run_sync(disk.write_bytes, disk.child(directory, "transcript.jsonl"), b"")
-        prompt = render_user_message(info["context"], token, template_dir=cfg.template_dir)
+        prompt = (workflow.prompt(info["context"], cfg.template_dir) if workflow else
+                  render_user_message(info["context"], token, template_dir=cfg.template_dir))
+        prompt = redact(prompt)
         prompt_hash = rendered_sha256(prompt)
         messages.append({"role": "user", "content": prompt})
         await write("messages.json", messages)
         # Translate the absolute UTC deadline once to a monotonic deadline.
         deadline = time.monotonic() + (parse_iso(state.deadline_at) - datetime.now(UTC)).total_seconds()
-        tools = await gw.list_tools()
-        for _ in range(cfg.llm.max_llm_turns):
-            if accepted:
-                break
-            remaining = deadline - time.monotonic()
-            if remaining < cfg.llm.request_timeout_s:
-                reason = "deadline"
-                break
-            turns += 1
-            row = {"at": utc_now_iso(), "turn": turns, "latency_s": 0., "usage": None,
-                   "tool_calls": [], "errors": []}
-            try:
-                with anyio.fail_after(remaining):
-                    response = await llm.complete(messages, tools, deadline=deadline)
-                row.update(latency_s=response.latency_s, usage=response.usage,
-                           raw_finish_reason=response.raw_finish_reason, attempts=response.attempts)
-                row["errors"] = list(response.errors)
-                usage.add(response)
-                assistant = {"role": "assistant", "content": response.content}
-                if response.tool_calls:
-                    assistant["tool_calls"] = [{"id": call.id, "type": "function", "function": {
-                        "name": call.name, "arguments": call.arguments_json}} for call in response.tool_calls]
-                messages.append(assistant)
-                for call in response.tool_calls:
-                    item = {"id": call.id, "name": call.name, "error": None}
-                    row["tool_calls"].append(item)
-                    try:
-                        args = json.loads(call.arguments_json)
-                    except (ValueError, TypeError):
-                        args = None
-                    # Invalid JSON cannot be passed through MCP's object-only
-                    # arguments field. Record a content error with its call id.
-                    if not isinstance(args, dict):
-                        observation, text = {}, canonical_json({"runner_error": "tool arguments must be a JSON object"})
-                        item["error"] = "invalid_arguments"
-                    elif args.get("session") != token:
-                        observation, text = {}, canonical_json({"runner_error": "tool session must match this task"})
-                        item["error"] = "session_mismatch"
-                    else:
-                        public_args = redact(args)
-                        public_name = redact(call.name)
-                        if public_args != args:
-                            item["credentials_redacted"] = True
-                            redactions.append({"channel": "tool_arguments", "tool_call_id": call.id})
-                        if public_name != call.name:
-                            redactions.append({"channel": "tool_name", "tool_call_id": call.id})
-                        observation, text = await gw.call(public_name, public_args)
-                        item["error"] = (observation.get("error") or {}).get("code")
-                        if (call.name == "task_submit_answer" and observation.get("status") == "ok"
-                                and observation.get("result", {}).get("verdict") in {"accepted", "accepted_unverified"}):
-                            accepted = True
-                    # Complete the whole assistant batch, including E-11 after
-                    # submission. The next iteration exits before another LLM.
-                    messages.append({"role": "tool", "tool_call_id": call.id, "content": text})
-            except LLMDeadline as exc:
-                row.update(latency_s=exc.latency_s, attempts=exc.attempts, errors=exc.errors + ["deadline"])
-                usage.attempts += exc.attempts
-                usage.failed_turns += 1
-                reason = "deadline"
-            except LLMError as exc:
-                row.update(latency_s=exc.latency_s, attempts=exc.attempts, errors=exc.errors or [exc.code])
-                usage.attempts += exc.attempts
-                usage.failed_turns += 1
-                reason = "infra_aborted" if isinstance(exc, LLMRetryExhausted) else "aborted"
-            except TimeoutError:
-                row["errors"].append("deadline")
-                usage.failed_turns += 1
-                reason = "deadline"
-            except Exception:
-                row["errors"].append("runner_infrastructure")
-                reason = "infra_aborted"
-            finally:
-                await write("transcript.jsonl", row, append=True)
-                await write("messages.json", messages)
-            if reason != "done" or not response.tool_calls:
-                break
+        if workflow is not None:
+            reason = await workflow.drive(info["context"], token, llm, gw, cfg, deadline,
+                                          messages, usage, write, redact)
+            turns = workflow.turns
+        else:
+            tools = await gw.list_tools()
+            for _ in range(cfg.llm.max_llm_turns):
+                if accepted:
+                    break
+                remaining = deadline - time.monotonic()
+                if remaining < cfg.llm.request_timeout_s:
+                    reason = "deadline"
+                    break
+                turns += 1
+                row = {"at": utc_now_iso(), "turn": turns, "latency_s": 0., "usage": None,
+                       "tool_calls": [], "errors": []}
+                try:
+                    with anyio.fail_after(remaining):
+                        response = await llm.complete(messages, tools, deadline=deadline)
+                    row.update(latency_s=response.latency_s, usage=response.usage,
+                               raw_finish_reason=response.raw_finish_reason, attempts=response.attempts)
+                    row["errors"] = list(response.errors)
+                    usage.add(response)
+                    assistant = {"role": "assistant", "content": response.content}
+                    if response.tool_calls:
+                        assistant["tool_calls"] = [{"id": call.id, "type": "function", "function": {
+                            "name": call.name, "arguments": call.arguments_json}} for call in response.tool_calls]
+                    messages.append(assistant)
+                    for call in response.tool_calls:
+                        item = {"id": call.id, "name": call.name, "error": None}
+                        row["tool_calls"].append(item)
+                        try:
+                            args = json.loads(call.arguments_json)
+                        except (ValueError, TypeError):
+                            args = None
+                        # Invalid JSON cannot be passed through MCP's object-only
+                        # arguments field. Record a content error with its call id.
+                        if not isinstance(args, dict):
+                            observation, text = {}, canonical_json({"runner_error": "tool arguments must be a JSON object"})
+                            item["error"] = "invalid_arguments"
+                        elif args.get("session") != token:
+                            observation, text = {}, canonical_json({"runner_error": "tool session must match this task"})
+                            item["error"] = "session_mismatch"
+                        else:
+                            public_args = redact(args)
+                            public_name = redact(call.name)
+                            if public_args != args:
+                                item["credentials_redacted"] = True
+                                redactions.append({"channel": "tool_arguments", "tool_call_id": call.id})
+                            if public_name != call.name:
+                                redactions.append({"channel": "tool_name", "tool_call_id": call.id})
+                            observation, text = await gw.call(public_name, public_args)
+                            item["error"] = (observation.get("error") or {}).get("code")
+                            if (call.name == "task_submit_answer" and observation.get("status") == "ok"
+                                    and observation.get("result", {}).get("verdict") in {"accepted", "accepted_unverified"}):
+                                accepted = True
+                        # Complete the whole assistant batch, including E-11 after
+                        # submission. The next iteration exits before another LLM.
+                        messages.append({"role": "tool", "tool_call_id": call.id, "content": text})
+                except LLMDeadline as exc:
+                    row.update(latency_s=exc.latency_s, attempts=exc.attempts, errors=exc.errors + ["deadline"])
+                    usage.attempts += exc.attempts
+                    usage.failed_turns += 1
+                    reason = "deadline"
+                except LLMError as exc:
+                    row.update(latency_s=exc.latency_s, attempts=exc.attempts, errors=exc.errors or [exc.code])
+                    usage.attempts += exc.attempts
+                    usage.failed_turns += 1
+                    reason = "infra_aborted" if isinstance(exc, LLMRetryExhausted) else "aborted"
+                except TimeoutError:
+                    row["errors"].append("deadline")
+                    usage.failed_turns += 1
+                    reason = "deadline"
+                except Exception:
+                    row["errors"].append("runner_infrastructure")
+                    reason = "infra_aborted"
+                finally:
+                    await write("transcript.jsonl", row, append=True)
+                    await write("messages.json", messages)
+                if reason != "done" or not response.tool_calls:
+                    break
         state = await admin.confirmed_session(token)
         accepted = state.submitted_by == "agent" and state.state in {"submitted", "closed"}
+        if state.state == "infra_aborted":
+            reason = "infra_aborted"
         if state.state == "expired" and reason != "infra_aborted":
             reason = "deadline"
-        if not accepted and state.state == "open" and reason != "infra_aborted":
+        if not accepted and state.state == "open" and reason != "infra_aborted" and workflow is None:
             ai = [SimpleNamespace(type="ai", content=m["content"]) for m in messages if m["role"] == "assistant"]
             answer = extract_answer(ai)
             raw = next((m["content"] or "" for m in reversed(messages)
@@ -246,6 +266,10 @@ async def run_one(task_id: str, group: str, run_id: str, split: str, llm, gw, ad
                     reason = "deadline"
                 elif latest.submitted_by != "agent":
                     raise
+    except LLMDeadline:
+        # A fixed workflow can exhaust the same absolute session budget while
+        # waiting for MCP, before/after its slot call. It is not an infra retry.
+        reason = "deadline"
     except Exception:
         # Errors from SDK/HTTP/files may embed credentials. Type/body/headers
         # never enter persisted diagnostics; close still runs in the finally.
@@ -257,6 +281,8 @@ async def run_one(task_id: str, group: str, run_id: str, split: str, llm, gw, ad
             # Final usage delivery and close must still be attempted.
             pass
     finally:
+        if workflow is not None:
+            turns = workflow.turns
         summary = usage.summary(cfg.llm, prompt_hash, turns)
         finalization_failed = False
         try:

@@ -1,0 +1,103 @@
+{
+  "synthetic": true,
+  "traces": [
+    {
+      "modality": "optical",
+      "calls": [
+        {
+          "tool": "seg_building_damage",
+          "args": {
+            "pre_image_path": "pre_opt.tif",
+            "post_image_path": "post_opt.tif"
+          }
+        },
+        {
+          "tool": "ras_area",
+          "args": {
+            "mask_path": "@s0.mask_path",
+            "classes": [
+              3
+            ],
+            "pixel_size_m": 0.3
+          }
+        },
+        {
+          "tool": "ras_vectorize",
+          "args": {
+            "mask_path": "@s0.mask_path",
+            "classes": [
+              3
+            ],
+            "pixel_size_m": 0.3
+          }
+        },
+        {
+          "tool": "vec_connected_components",
+          "args": {
+            "vector_path": "@s2.vector_path"
+          }
+        },
+        {
+          "tool": "vec_buffer",
+          "args": {
+            "vector_path": "@s2.vector_path",
+            "meter": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "modality": "sar",
+      "calls": [
+        {
+          "tool": "seg_building_damage_opt_sar",
+          "args": {
+            "pre_image_path": "pre_opt.tif",
+            "post_image_path": "post_sar.tif"
+          }
+        },
+        {
+          "tool": "ras_area",
+          "args": {
+            "mask_path": "@s0.mask_path",
+            "classes": [
+              3
+            ],
+            "pixel_size_m": 0.3
+          }
+        },
+        {
+          "tool": "ras_vectorize",
+          "args": {
+            "mask_path": "@s0.mask_path",
+            "classes": [
+              3
+            ],
+            "pixel_size_m": 0.3
+          }
+        },
+        {
+          "tool": "vec_connected_components",
+          "args": {
+            "vector_path": "@s2.vector_path"
+          }
+        },
+        {
+          "tool": "vec_buffer",
+          "args": {
+            "vector_path": "@s2.vector_path",
+            "meter": 1.0
+          }
+        },
+        {
+          "tool": "vec_intersect",
+          "args": {
+            "vector_a_path": "@s2.vector_path",
+            "vector_b_path": "@s2.vector_path",
+            "pixel_size_m": 0.3
+          }
+        }
+      ]
+    }
+  ]
+}

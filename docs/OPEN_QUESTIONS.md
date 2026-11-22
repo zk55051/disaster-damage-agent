@@ -79,3 +79,14 @@ T02 已暂停对此处的语义修订：未新增 nullable 字段、未删 value
 - Q-001–Q-004 不阻塞本轮离线功能；Q-006 按用户决定留至 T15，Q-007 精确解包继续有效。
   T08 不实现 T09 P2–P8/T10 A1–A3，不修改核心 Schema/Observation、错误码、runtime prompts、
   profiles/group_profiles/budgets 或旧预登记，不执行 GPU/Linux/AgentArts 或真实实验。
+
+## T09 实现解释与边界（2026-11-22）
+
+- 没有新增需人决定的协议冲突。P1 的必填性先于 P6：必填 GSD 缺失仍为 E-01；可选
+  GSD 缺失才由 P6 补齐。Observation.notes 保持冻结 GuardEvent 列表，英文说明写 message。
+- replay.allow_raw_paths 还需要内部 Executor 的显式构造能力；公开 HTTP/admin 通过
+  RGOLD/replay profile 或配置映射不能启用任意路径访问。真实 MCP 回环已覆盖拒绝。
+- T08 栅格回退 Q4 与缺 GSD 的 Q-005 场景在明确 base/shadow 路径保持原检查；bind/full
+  不放宽 P4/P6。当前输入的 frame/GSD 会在缓存命中后重新推导，shadow 不作参数改写。
+- 合成正确回放链 zero-shadow 已覆盖；真实开发集门槛仍留 T13，未运行真实任务/GPU/
+  Linux/AgentArts。Q-001–Q-004、T15 前置 Q-006 与 Q-005/Q-007 已定授权均保持原安排。

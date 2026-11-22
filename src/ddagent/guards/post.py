@@ -1,6 +1,5 @@
 """Q1–Q4 authenticate result semantics before the Q5 publication boundary."""
 
-import math
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -9,6 +8,7 @@ import rasterio
 
 from ddagent.contracts.loader import Contracts
 from ddagent.data.io import read_json
+from ddagent.guards.frames import bound_gsd, mask_frame, source_image
 from ddagent.hashing import sha256_file, sha256_file_uncached
 from ddagent.ids import call_id, format_output_handle
 from ddagent.ledger import store as disk
@@ -49,24 +49,6 @@ def _features(path: str | Path) -> list[dict]:
     if any(not isinstance(f, dict) or f.get("type") != "Feature" or "geometry" not in f for f in features):
         raise ValueError("invalid vector features")
     return features
-
-
-def _positive(value) -> bool:
-    return type(value) in (int, float) and math.isfinite(value) and value > 0
-
-
-def _gsd(record) -> tuple[float | None, str | None]:
-    if isinstance(record, Artifact):
-        return record.gsd_m, record.gsd_source
-    if isinstance(record, InputRecord):
-        if _positive(record.declared.pixel_size_m):
-            return record.declared.pixel_size_m, "input_data." + record.handle[4:].rsplit(".", 1)[0] + ".pixel_size_m"
-        header = record.file
-        if header.is_projected and header.linear_unit == "metre" and header.transform:
-            x, y = abs(header.transform[0]), abs(header.transform[4])
-            if x > 0 and abs(x - y) <= .01 * x:
-                return x, record.handle + ".file.transform"
-    return None, None
 
 
 def _empty(record, registry: HandleRegistry) -> bool:
@@ -200,7 +182,7 @@ def check_outputs(contracts: Contracts, name: str, raw: dict, *, session, step: 
             source = registry.get(args[spec.frame_from or spec.grid_from]) if spec.frame_from or spec.grid_from else None
             grid = (source.grid_source if isinstance(source, Artifact) else
                     source.handle if source and source.file.width is not None else None)
-            gsd, gsd_source = _gsd(registry.get(grid) if grid else source)
+            gsd, gsd_source = bound_gsd(source_image(source, registry, contracts))
             values, schema = None, None
             if spec.kind == "raster_mask":
                 header = inspect_raster(path)
@@ -216,7 +198,7 @@ def check_outputs(contracts: Contracts, name: str, raw: dict, *, session, step: 
                 if not set(values) <= {0, *map(int, schema)}:
                     raise ValueError("mask class value out of range")
                 valid_empty = values == [0]
-                frame = f"world:{header.crs}" if header.crs else f"pixel:{grid}"
+                frame = mask_frame(header, grid)
             elif spec.kind == "vector":
                 features = _features(path)
                 header = inspect_vector(path)

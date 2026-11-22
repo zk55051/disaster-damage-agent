@@ -24,7 +24,7 @@ def setup(root: Path, port: int, *, checkpoint: bool = False) -> Path:
     (source / "checkpoints").mkdir()
     if checkpoint:
         (source / "checkpoints/seg_building_damage.safetensors").write_bytes(b"fabricated test checkpoint")
-    for name in ("pre_opt.tif", "post_opt.tif", "post_opt.png"):
+    for name in ("pre_opt.tif", "post_opt.tif", "post_opt.png", "post_sar.tif", "post_opt_48.tif"):
         shutil.copyfile(REPO / "tests/fixtures/rasters" / name, source / "images" / name)
     shutil.copyfile(REPO / "tests/fixtures/osm_hospitals.geojson", source / "images/osm.geojson")
     build_public_root(source, root / "public")
@@ -53,7 +53,9 @@ def setup(root: Path, port: int, *, checkpoint: bool = False) -> Path:
         for role, name in (("pre_image", "pre_opt.tif"), ("post_image", "post_opt.tif"), ("osm", "osm.geojson")):
             handle = f"@in.{role}.image_path"
             task["metadata"]["input_data"][role] = {"image_path": handle, "modality": "optical",
-                                                     "pixel_size_m": .3}
+                                                     "pixel_size_m": .3,
+                                                     "timestamp": "2026-01-01T00:00:00Z" if role == "pre_image"
+                                                     else "2026-02-01T00:00:00Z"}
             task["input_handles"][handle] = {"keypath": [role, "image_path"], "rel_path": name,
                                               "role": "vector_layer" if role == "osm" else role}
         (directory / f"synthetic_{index}_task0.json").write_bytes(json_bytes(task))

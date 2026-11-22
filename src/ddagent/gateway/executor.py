@@ -20,11 +20,12 @@ from ddagent.dora_bridge.paths import session_directory
 from ddagent.gateway.cache import PerceptionCache, metadata
 from ddagent.gateway.idempotency import idempotency_key, lookup
 from ddagent.gateway.monitor import ResourceSampler
-from ddagent.gateway.parameters import parameter_schema, validate_args
 from ddagent.gateway.sessions import SessionStore
 from ddagent.gateway.transactions import begin as begin_transaction
 from ddagent.gateway.transactions import failed_record
 from ddagent.guards.post import check_outputs, event
+from ddagent.guards.pre import PreContext, resolve_records, run_pre_guard, schema_for
+from ddagent.guards.profiles import load_profile
 from ddagent.hashing import canonical_json, sha256_file_uncached, sha256_text
 from ddagent.ids import call_id, looks_like_raw_path, session_dir_id
 from ddagent.ledger import store as disk
@@ -39,9 +40,11 @@ from ddagent.timeutil import parse_iso, utc_now_iso
 
 class CallFailure(Exception):
     def __init__(self, code: str, message: str, *, check: str | None = None,
-                 failed: bool = False, subcode: str | None = None):
-        self.error = make_error(code, message, **({"subcode": subcode} if subcode else {}))
+                 failed: bool = False, subcode: str | None = None,
+                 error: ErrorObject | None = None, hint: dict | None = None):
+        self.error = error or make_error(code, message, **({"subcode": subcode} if subcode else {}))
         self.check, self.failed = check, failed
+        self.hint = hint
 
 
 @asynccontextmanager
@@ -57,11 +60,6 @@ async def service_for_call(bridge: Bridge, tool: str) -> AsyncIterator[int | Non
         yield pid
 
 
-async def pre_guard(session: Session, tool: str, args: dict) -> tuple[dict, list, list]:
-    """T09 hook: P2–P8 will use the same function for shadow and enforce."""
-    return args, [], []
-
-
 def observation_error(alias: str, step: int, error: ErrorObject, *, failed: bool = False) -> dict:
     value = {"schema_version": "1.0", "status": "failed" if failed else "rejected", "tool": alias, "step": step,
              "error": error.model_dump(mode="json", exclude_none=True)}
@@ -71,25 +69,15 @@ def observation_error(alias: str, step: int, error: ErrorObject, *, failed: bool
     return value
 
 
-def _strings(value):
-    if isinstance(value, str):
-        yield value
-    elif isinstance(value, dict):
-        for item in value.values():
-            yield from _strings(item)
-    elif isinstance(value, list):
-        for item in value:
-            yield from _strings(item)
-
-
 class Executor:
-    def __init__(self, config: GatewayConfig, contracts: Contracts, sessions: SessionStore, bridge: Bridge) -> None:
+    def __init__(self, config: GatewayConfig, contracts: Contracts, sessions: SessionStore, bridge: Bridge, *,
+                 internal_replay: bool = False) -> None:
         self.config, self.contracts, self.sessions, self.bridge = config, contracts, sessions, bridge
+        # Only an in-process evaluator can opt in. The HTTP app never sets it.
+        self.profiles = {name: load_profile(config, name, internal_replay=internal_replay)
+                         for name in ("base", "bind", "full", "replay")}
         self.cache = PerceptionCache(sessions.paths, contracts, dora_root=sessions.project_root / "third_party/DORA")
-        self.schemas = {tool.alias: {"type": "object", "properties": {
-            name: parameter_schema(param) for name, param in tool.params.items()},
-            "required": [name for name in tool.param_order if tool.params[name].required],
-            "additionalProperties": False} for tool in contracts.tools.values()}
+        self.schemas = {tool.alias: schema_for(tool) for tool in contracts.tools.values()}
         self.gateway_schemas = {
             "meta_inspect_scene": {"type": "object", "properties": {}, "required": []},
             "ledger_list_artifacts": {"type": "object", "properties": {}, "required": []},
@@ -152,6 +140,7 @@ class Executor:
         session.next_step += 1
         tool_name = self.contracts.alias_to_dotted.get(alias, "gateway." + public_alias)
         raw_args, resolved, raw, records, events, shadow = {}, None, None, [], [], []
+        bindings = []
         executed, cold, lock_wait = False, False, 0.
         sampling = {}
         idem_key, replay_of, cache_key, cache_payload, hit = None, None, None, None, None
@@ -168,37 +157,39 @@ class Executor:
             except (ValueError, TypeError, RecursionError, OverflowError):
                 raise CallFailure("E-01", "invalid or oversized arguments", check="P1") from None
             schema = self.schemas.get(alias) or self.gateway_schemas.get(alias)
-            if schema is None or not validate_args(raw_args, schema):
-                raise CallFailure("E-01", "tool is not allowed or arguments do not match schema", check="P1")
             tool = self.contracts.tools.get(tool_name)
             sources = {r.handle: r.abs_path for r in self.sessions.inputs[session.session]}
             sources.update({handle: a.path for handle, a in self.sessions.artifacts[session.session].items()})
             path_params = self.contracts.path_params(tool_name) if tool else []
-            if any(not isinstance(raw_args[name], str) or raw_args[name] not in sources for name in path_params):
-                raise CallFailure("E-05", "file arguments require a handle from this session; available: "
-                                  + ", ".join(sorted(sources)), check="S0")
-            if any(looks_like_raw_path(value) for value in _strings(raw_args)):
-                raise CallFailure("E-05", "raw paths and URLs are not allowed; use session handles", check="S0")
-            resolved = copy.deepcopy(raw_args)
-            for name in path_params:
-                # Revalidate path identity on every call, after resolving the handle.
-                path = sources[raw_args[name]]
-                root = self.sessions.paths.data_public if raw_args[name].startswith("@in.") else self.sessions.directory(session)
-                relative = Path(path).relative_to(root)
-                checked = disk.child(root, *relative.parts)
-                if not checked.is_file():
-                    raise CallFailure("E-05", "handle file is unavailable", check="S0")
-                receipt = HandleRegistry(self.sessions.inputs[session.session],
-                                         self.sessions.artifacts[session.session]).get(raw_args[name])
-                if await anyio.to_thread.run_sync(sha256_file_uncached, checked) != receipt.sha256:
-                    raise CallFailure("E-05", "handle file no longer matches its receipt", check="S0")
-                resolved[name] = str(checked)
+            registry = HandleRegistry(self.sessions.inputs[session.session], self.sessions.artifacts[session.session])
+            profile = self.profiles[session.profile]
+            ctx = PreContext(tool, raw_args, resolve_records(raw_args, tool, registry,
+                allow_raw_paths=profile.allow_raw_paths), registry, self.contracts, session,
+                frozenset(c.call_id for c in self.sessions.calls[session.session] if c.status == "SUCCEEDED"),
+                schema=schema, allow_raw_paths=profile.allow_raw_paths)
+            # Sample receipt identity without interpreting any rule. Pure S0
+            # consumes these errors at its fixed position after P1.
+            for name, receipt in ctx.records.items():
+                try:
+                    path = receipt.abs_path if receipt.handle.startswith("@in.") else receipt.path
+                    root = (self.sessions.paths.data_public if receipt.handle.startswith("@in.")
+                            else self.sessions.directory(session))
+                    checked = disk.child(root, *Path(path).relative_to(root).parts)
+                    if not checked.is_file():
+                        ctx.scope_errors[name] = "handle file is unavailable"
+                    elif await anyio.to_thread.run_sync(sha256_file_uncached, checked) != receipt.sha256:
+                        ctx.scope_errors[name] = "handle file no longer matches its receipt"
+                except (OSError, ValueError):
+                    ctx.scope_errors[name] = "handle path identity is invalid"
+            pre = run_pre_guard(ctx, profile)
+            resolved, events, shadow, bindings = pre.resolved_args, pre.guard_events, pre.shadow_events, pre.bindings
+            if pre.error:
+                raise CallFailure(pre.error.code, pre.error.message, error=pre.error, hint=pre.hint)
             if tool is None:
                 raw = self._gateway(alias, session)
                 observation = self._success(public_alias, step,
                     self.public_result(raw, {path: handle for handle, path in sources.items()}), [])
             else:
-                resolved, events, shadow = await pre_guard(session, tool_name, resolved)
                 idem_key = idempotency_key(session.session, tool_name, resolved)
                 replay = lookup(self.sessions.calls[session.session], idem_key)
                 if replay is not None:
@@ -246,7 +237,8 @@ class Executor:
                     registry = HandleRegistry(self.sessions.inputs[session.session], self.sessions.artifacts[session.session])
                     source_root = hit.directory if hit else session_directory(self.bridge.temp_root,
                         session_dir_id(session.run_id, session.task_id, session.attempt_id))
-                    post_args = {**resolved, **{p: raw_args[p] for p in path_params}}
+                    post_args = {**resolved, **{p: ctx.records[p].handle if p in ctx.records else raw_args[p]
+                                               for p in path_params}}
                     post = await anyio.to_thread.run_sync(partial(check_outputs, self.contracts, tool_name, raw,
                         session=session, step=step, args=post_args, registry=registry, source_root=source_root,
                         started_at=parse_iso(result.started_at if executed else started).timestamp(),
@@ -261,12 +253,17 @@ class Executor:
                         commit_outputs, self.sessions.directory(session), step, post)
                     mapping.update({path: handle for handle, path in sources.items()})
                     observation = self._success(public_alias, step, self.public_result(raw, mapping), records)
-                    if session.profile in {"bind", "full"}:
+                    if profile.pre_enforce & {f"P{i}" for i in range(2, 9)}:
+                        # Rule messages/details contain handles and numbers,
+                        # never filesystem paths. Preserve typed event fields.
                         observation["notes"] = [e.model_dump(mode="json") for e in events if e.action != "reject"]
+                    Observation.model_validate(observation)
             status, error = "REPLAYED" if replay_of else "SUCCEEDED", None
         except CallFailure as exc:
             error, status = exc.error, "FAILED" if exc.failed else "REJECTED"
             observation = observation_error(public_alias, step, error, failed=exc.failed)
+            if exc.hint is not None:
+                observation["hint"] = exc.hint
             if exc.check:
                 events.append(GuardEvent(guard="scope" if exc.check == "S0" else
                                          "pre" if exc.check == "P1" else "post", check=exc.check,
@@ -293,8 +290,12 @@ class Executor:
             except (OSError, ValueError):
                 pass
             records = []
+        if status in {"FAILED", "REJECTED"} and self.profiles[session.profile].pre_enforce & {f"P{i}" for i in range(2, 9)}:
+            notes = [e.model_dump(mode="json") for e in events if e.action in {"rewrite", "warn"}]
+            if notes:
+                observation["notes"] = notes
         return await self._record(session, public_alias, tool_name, step, raw_args, resolved, raw,
-                                  records, events, shadow, status, error, observation, started,
+                                  records, bindings, events, shadow, status, error, observation, started,
                                   time.monotonic() - tick, lock_wait, cold, sampling, executed,
                                   idem_key, replay_of, cache_key, cache_payload, cache_hit)
 
@@ -320,7 +321,7 @@ class Executor:
         Observation.model_validate(value)
         return value
 
-    async def _record(self, session, alias, tool, step, args, resolved, raw, records, events, shadow,
+    async def _record(self, session, alias, tool, step, args, resolved, raw, records, bindings, events, shadow,
                       status, error, observation, started, runtime, lock_wait, cold, sampling, executed,
                       idem_key, replay_of, cache_key, cache_payload, cache_hit):
         registered = self.sessions.artifacts[session.session]
@@ -338,7 +339,8 @@ class Executor:
                 scope=Scope(run_id=session.run_id, task_id=session.task_id,
                             attempt_id=session.attempt_id, session=session.session),
                 group=session.group, profile=session.profile, tool_alias=alias, tool=tool,
-                llm_raw_args=args, resolved_args=resolved if executed else None, bindings=[], status=status,
+                llm_raw_args=args, resolved_args=resolved if executed else None,
+                bindings=bindings, status=status,
                 executed=executed, idempotent_of=replay_of, error=error, guard_events=events,
                 shadow_events=shadow, raw_output=raw, outputs=[r.handle for r in records],
                 observation=observation, metrics=CallMetrics(

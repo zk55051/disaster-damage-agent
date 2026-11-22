@@ -58,6 +58,49 @@ def gateway_case(tmp_path):
 
 
 @pytest.fixture
+def pre_case():
+    """In-memory synthetic receipts for pure rule tests; no disk or tool side effects."""
+    from types import SimpleNamespace
+
+    from ddagent.contracts.loader import load_contracts
+    from ddagent.guards.pre import PreContext, resolve_records
+    from ddagent.ledger.handles import HandleRegistry
+    from ddagent.raster.inspect import inspect_raster, inspect_vector
+    from ddagent.schemas.ledger import Artifact, ArtifactInput, Producer
+    from ddagent.schemas.session import InputRecord, Session
+
+    repo = Path(__file__).resolve().parents[1]
+    examples = json.loads((repo / "tests/fixtures/contracts.json").read_text(encoding="utf-8"))
+    contracts = load_contracts(repo / "configs/tool_contracts.json")
+    state = Session.model_validate(examples["Session"])
+    pre = InputRecord.model_validate(examples["InputRecord"])
+    pre.declared.timestamp = "2026-01-01T00:00:00Z"
+    post = pre.model_copy(deep=True, update={"handle": "@in.post_image.image_path", "role": "post_image",
+                                          "abs_path": "/synthetic/post.tif"})
+    post.declared.timestamp = "2026-02-01T00:00:00Z"
+    osm = pre.model_copy(deep=True, update={"handle": "@in.osm.path", "role": "vector_layer",
+                                         "abs_path": "/synthetic/osm.geojson", "frame": "world:EPSG:4326"})
+    osm.file = inspect_vector(repo / "tests/fixtures/osm_hospitals.geojson")
+    mask = Artifact.model_validate(examples["Artifact"])
+    mask.key = f"{state.run_id}/{state.task_id}/a1/{mask.handle}"
+    vector = mask.model_copy(deep=True, update={"handle": "@s1.vector_path", "call_id": "c-0001",
+        "output_key": "vector_path", "kind": "vector", "path": "/synthetic/vector.geojson",
+        "producer": Producer(tool="ras.vectorize", step_idx=1, category="stat"),
+        "inputs": [ArtifactInput(param="mask_path", handle=mask.handle, sha256=mask.sha256)]})
+    vector.key = f"{state.run_id}/{state.task_id}/a1/{vector.handle}"
+    registry = HandleRegistry([pre, post, osm], {mask.handle: mask, vector.handle: vector})
+
+    def context(name, args):
+        tool = contracts.tools.get(name)
+        return PreContext(tool, args, resolve_records(args, tool, registry), registry, contracts, state,
+                          frozenset({"c-0000", "c-0001"}))
+
+    return SimpleNamespace(context=context, pre=pre, post=post, osm=osm, mask=mask, vector=vector,
+        registry=registry, contracts=contracts, state=state,
+        small_header=inspect_raster(repo / "tests/fixtures/rasters/post_opt_48.tif"))
+
+
+@pytest.fixture
 def mini_data(tmp_path):
     target = tmp_path / "data_full"
     shutil.copytree(Path(__file__).parent / "fixtures/mini_dora", target)

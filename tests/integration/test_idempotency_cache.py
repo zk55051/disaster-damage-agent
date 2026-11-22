@@ -243,20 +243,21 @@ async def test_rejected_and_failed_calls_do_not_replay(gateway_case):
 
 
 @pytest.mark.anyio
-async def test_pre_hook_resolved_parameters_determine_idempotency(gateway_case, monkeypatch):
-    from ddagent.gateway import executor as module
-
+async def test_bound_resolved_parameters_determine_idempotency(gateway_case):
     c = gateway_case
     state = await create(c, 0)
-    async def bind(session, tool, args):
-        return {**args, "a": 2}, [], []
-    monkeypatch.setattr(module, "pre_guard", bind)
     await c.bridge.start()
     try:
-        first = await c.executor.handle_call("calc_div", {"session": state.session, "a": 1, "b": 2})
-        second = await c.executor.handle_call("calc_div", {"session": state.session, "a": 4, "b": 2})
-        assert first == second and first["result"]["ratio"] == 1
+        await call(c, state)
+        args = {"session": state.session, "mask_path": "@s0.mask_path", "classes": [3]}
+        first = await c.executor.handle_call("ras_area", {**args, "pixel_size_m": .8})
+        second = await c.executor.handle_call("ras_area", {**args, "pixel_size_m": -1})
+        assert first == second and first["status"] == "ok"
         assert c.store.calls[state.session][-1].status == "REPLAYED"
+        record = c.store.calls[state.session][1]
+        assert record.resolved_args["pixel_size_m"] == .3
+        assert record.bindings[0].llm_value == .8 and record.bindings[0].bound_value == .3
+        assert c.store.calls[state.session][-1].bindings[0].llm_value == -1
     finally:
         await c.bridge.stop()
 
@@ -418,8 +419,12 @@ async def test_persistent_rollback_failures_recover_preserving_prior_success(gat
     state = await create(c, 0)
     await c.bridge.start()
     try:
+        # Prior valid SAR call, then optical call with independent cache key.
+        post = next(r for r in c.store.inputs[state.session] if r.role == "post_image")
+        post.declared.modality = "sar"
         prior = await c.executor.handle_call("seg_building_damage_opt_sar", {"session": state.session, **SEG})
         assert prior["status"] == "ok"
+        post.declared.modality = "optical"
         stable = c.store.artifacts[state.session]["@s0.mask_path"]
         before = Path(stable.path).read_bytes()
         publish, write, persist = c.executor.cache.publish, disk.write_json, c.store.persist

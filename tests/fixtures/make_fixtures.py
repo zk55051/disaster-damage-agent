@@ -218,6 +218,26 @@ def make_osm(path: Path) -> None:
     path.write_text(json.dumps(data, sort_keys=True, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
+def make_pre_guard_replay(path: Path) -> None:
+    """Explicitly fabricated correct chains; never sourced from real trajectories."""
+    traces = []
+    for sar in (False, True):
+        calls = [
+            {"tool": "seg_building_damage_opt_sar" if sar else "seg_building_damage",
+             "args": {"pre_image_path": "pre_opt.tif", "post_image_path": "post_sar.tif" if sar else "post_opt.tif"}},
+            {"tool": "ras_area", "args": {"mask_path": "@s0.mask_path", "classes": [3], "pixel_size_m": .3}},
+            {"tool": "ras_vectorize", "args": {"mask_path": "@s0.mask_path", "classes": [3], "pixel_size_m": .3}},
+            {"tool": "vec_connected_components", "args": {"vector_path": "@s2.vector_path"}},
+            {"tool": "vec_buffer", "args": {"vector_path": "@s2.vector_path", "meter": 1.}},
+        ]
+        if sar:
+            calls.append({"tool": "vec_intersect", "args": {"vector_a_path": "@s2.vector_path",
+                          "vector_b_path": "@s2.vector_path", "pixel_size_m": .3}})
+        traces.append({"modality": "sar" if sar else "optical", "calls": calls})
+    path.write_text(json.dumps({"synthetic": True, "traces": traces}, indent=2) + "\n",
+                    encoding="utf-8", newline="\n")
+
+
 if __name__ == "__main__":
     Path(__file__).with_name("contracts.json").write_text(
         json.dumps(contract_examples(), ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False) + "\n",
@@ -227,3 +247,4 @@ if __name__ == "__main__":
     make_data_root(Path(__file__).with_name("mini_dora"))
     make_rasters(Path(__file__).with_name("rasters"))
     make_osm(Path(__file__).with_name("osm_hospitals.geojson"))
+    make_pre_guard_replay(Path(__file__).with_name("mini_dora") / "preguard_replay.json")

@@ -92,6 +92,7 @@ async def test_zero_mask_and_filtered_empty_vector_have_provenance(post_case):
     assert artifact.valid_empty and artifact.feature_count == 0 and artifact.warnings
     assert json.loads(Path(artifact.path).read_text())["features"] == []
     # Every relevant input must carry emptiness: one empty and one nonempty is insufficient.
+    # Different world CRS only warn at P7, so Q1 still checks the empty note.
     invalid = await invoke(c, "vec_intersect", vector_a_path="@s1.vector_path", vector_b_path="@in.osm.image_path")
     assert invalid["error"]["code"] == "E-14"
     valid = await invoke(c, "vec_intersect", vector_a_path="@s1.vector_path", vector_b_path="@s2.buffer_path")
@@ -136,10 +137,13 @@ async def test_warn_key_keeps_result_and_base_notes_empty(post_case):
     c = post_case
     await invoke(c)
     result = await invoke(c, "vec_connected_components", vector_path="@s0.mask_path")
-    assert result["status"] == "ok" and result["result"]["count"] > 0
-    assert any(e["code"] == "E-08" for e in result["notes"])
+    assert result["status"] == "rejected" and result["error"]["code"] == "E-05"
+    assert c.store.calls[c.state.session][-1].guard_events[-1].check == "P4"
     c.state.profile = "base"
-    # Different arguments execute rather than replaying the previous observation.
+    result = await invoke(c, "vec_connected_components", vector_path="@s0.mask_path")
+    assert result["status"] == "ok" and result["result"]["count"] > 0 and result["notes"] == []
+    assert any(e.code == "E-08" for e in c.store.calls[c.state.session][-1].guard_events)
+    assert any(e.check == "P4" for e in c.store.calls[c.state.session][-1].shadow_events)
     result = await invoke(c, "vec_connected_components", vector_path="@in.pre_image.image_path")
     assert result["status"] == "ok" and result["notes"] == []
     assert any(e.code == "E-08" for e in c.store.calls[c.state.session][-1].guard_events)
@@ -148,6 +152,7 @@ async def test_warn_key_keeps_result_and_base_notes_empty(post_case):
 @pytest.mark.anyio
 async def test_q005_nonempty_pixel_intersection_and_calculable_negative(post_case):
     c = post_case
+    c.state.profile = "base"  # Direct Q-005 semantics without P6 injecting a known GSD.
     seg = await invoke(c, "seg_building_damage_opt_sar", **SEG)
     assert seg["status"] == "ok"
     vector = await invoke(c, "ras_vectorize", mask_path="@s0.mask_path", classes=[3])
@@ -175,6 +180,7 @@ async def test_q005_nonempty_pixel_intersection_and_calculable_negative(post_cas
 @pytest.mark.anyio
 async def test_q005_inferred_pixel_gsd_disallows_null_and_malformed_vector(post_case):
     c = post_case
+    c.state.profile = "base"  # Exercise fixed DORA output validation independently of P2/P6.
     await invoke(c, "seg_building_damage_opt_sar", **SEG)
     vector = await invoke(c, "ras_vectorize", mask_path="@s0.mask_path", classes=[3], pixel_size_m=.3)
     assert vector["status"] == "ok"

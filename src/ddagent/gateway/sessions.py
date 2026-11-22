@@ -12,6 +12,7 @@ from ddagent.config import GatewayConfig, PathsConfig
 from ddagent.data.io import contained_path, image_relative, read_json
 from ddagent.dora_bridge.paths import unaliased_child
 from ddagent.gateway.transactions import recover as recover_output_transaction
+from ddagent.guards.frames import input_frame
 from ddagent.hashing import sha256_file, sha256_text
 from ddagent.ids import new_session_token, next_attempt_id, session_dir_id
 from ddagent.ledger import store as disk
@@ -69,7 +70,7 @@ def input_records(task: PublicTask, root: Path) -> list[InputRecord]:
         declared = DeclaredInput(**{key: node.get(key) for key in DeclaredInput.model_fields})
         vector = path.suffix.lower() in {".json", ".geojson", ".shp", ".gpkg"}
         header = inspect_vector(path) if vector else inspect_raster(path)
-        frame = f"world:{header.crs}" if header.crs else ("unknown" if vector else f"pixel:{handle}")
+        frame = input_frame(handle, header, vector=vector)
         records.append(InputRecord(handle=handle, role=ref.role, rel_path=ref.rel_path,
                                    abs_path=str(path), sha256=sha256_file(path),
                                    declared=declared, file=header, frame=frame))

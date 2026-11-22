@@ -334,6 +334,7 @@ def strict_run(project_root: str | Path, run_id: str, *, paths_config="configs/p
         shadow.update(e.check for s in (run.submits if run else []) for e in s.shadow_events)
         state = run.session.state if run else "rref" if reference else "missing_run"
         rows.append({"task_id": qid, "group": run.session.group if run else "R-ref" if context.source == "rref" else "unknown", "state": state,
+            "client": run.session.client if run else None,
             "attempt_id": run.session.attempt_id if run else None,
             "has_submission": selected is not None or (isinstance(answer, dict) and reference is not None),
             "error": reference.get("error") if reference else None,

@@ -14,6 +14,7 @@ from ddagent.hashing import sha256_file_uncached
 from ddagent.ids import validate_run_id
 from ddagent.ledger import store as disk
 from ddagent.prereg.snapshot import project_paths
+from ddagent.schemas.session import Session
 from ddagent.timeutil import utc_now_iso
 
 TITLES = (
@@ -23,6 +24,8 @@ TITLES = (
 )
 PARAMETERS = ("strict_par_acc", "exact_class_acc", "strict_gsd_acc", "upstream_wiring_acc")
 EVIDENCE = ("evidence_validity", "evidence_completion", "unsupported_assertion_rate", "answerable_refusal_rate")
+RUN_IDENTITIES = {**{g: (g, "local_runner") for g in ("G0", "G1", "G2", "G3")},
+                  "AA-G3": ("G3", "agentarts_batch"), "RGOLD": ("RGOLD", "rgold"), "RREF": ("R-ref", None)}
 
 
 def _number(value):
@@ -101,6 +104,9 @@ def _sources(path: Path, sources: list) -> dict | None:
 
 
 def collect_run(paths, manifest, run_id, group, sources) -> dict:
+    if group not in RUN_IDENTITIES:
+        raise ValueError("unknown planned report group")
+    expected_group, expected_client = RUN_IDENTITIES[group]
     ids = manifest["task_ids"]
     directory = disk.child(paths.eval_root, run_id)
     conversion = _sources(directory / "conversion.json", sources)
@@ -154,6 +160,11 @@ def collect_run(paths, manifest, run_id, group, sources) -> dict:
             for attempt in sorted(task_dir.iterdir(), key=lambda p: int(p.name[1:]) if p.name[1:].isdigit() else -1):
                 if not attempt.is_dir() or attempt.name not in {"a1", "a2"}:
                     raise ValueError("unexpected report attempt")
+                session = Session.model_validate(_sources(attempt / "session.json", sources))
+                if (session.run_id, session.task_id, session.attempt_id) != (run_id, qid, attempt.name):
+                    raise ValueError("session scope differs from report")
+                if (session.group, session.client) != (expected_group, expected_client):
+                    raise ValueError("session group/client differs from planned report group")
                 replay = _sources(attempt / "replay_record.json", sources)
                 selected = _sources(attempt / "preregistration_binding.json", sources) if binding else None
                 if binding and selected != binding:
@@ -162,6 +173,8 @@ def collect_run(paths, manifest, run_id, group, sources) -> dict:
                     scope = replay["scope"]
                     if (scope["run_id"], scope["task_id"], scope["attempt_id"]) != (run_id, qid, attempt.name):
                         raise ValueError("replay scope differs")
+                    if scope["session"] != session.session or (replay.get("group"), replay.get("client")) != (expected_group, expected_client):
+                        raise ValueError("replay group/client differs from planned report group or session")
                     if binding and replay["env"]["preregistration_sha256"] != binding["sha256"]:
                         raise ValueError("replay environment registration differs")
                     records.append({"attempt_id": attempt.name, "replay": replay, "path": str(attempt)})
@@ -176,6 +189,20 @@ def collect_run(paths, manifest, run_id, group, sources) -> dict:
             if records and conversion and conversion["attempts"].get(qid) != records[-1]["attempt_id"]:
                 raise ValueError("evaluation uses stale final attempt")
         attempts[qid] = records
+        if qid in rows:
+            row = rows[qid]
+            missing = row["state"] == "missing_run" and not records
+            if missing:
+                # T14 may infer the run's group from other observed questions;
+                # an entirely missing run has no such evidence. Bind only the
+                # collected copy to the plan, leaving persisted strict bytes alone.
+                if row.get("group") not in {"unknown", expected_group} or row.get("client") is not None:
+                    raise ValueError("missing strict question group/client differs from plan")
+                rows[qid] = {**row, "group": expected_group, "client": expected_client,
+                             "identity_source": "plan_missing_run"}
+            elif ((row.get("group"), row.get("client")) != (expected_group, expected_client) or
+                  (group != "RREF" and (not records or row.get("attempt_id") != records[-1]["attempt_id"]))):
+                raise ValueError("strict question group/client or attempt differs from planned report group")
         if records:
             latest = records[-1]
             calls_file = Path(latest["path"]) / "calls.jsonl"

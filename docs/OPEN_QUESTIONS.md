@@ -145,3 +145,4 @@ T02 已暂停对此处的语义修订：未新增 nullable 字段、未删 value
 - 正式 test 固定三次重复；dev 可取一次（T18 两题演练）或三次，一次不生成 stable/pass³/F。统计按题和事件聚类，缺失计零且保留来源，不把重复当独立样本。空严格分母保持 null，未确认的零价格不用于宣称成本更低。
 - §9.6 只对有完备证据的量化条件自动判定；每道净增题保留对应成功 G2 的 guard 记录。定性收益来源、“几乎全部感知”“频繁 OOM”与缺数据条件显示 PENDING_MANUAL，并留签字，不自造阈值。
 - Q008 是固定 runner 的实质公平性缺口，仅暂停正式真实 R-ref；Q001–Q004 保持未决，不阻塞离线机制。Rgold 仍 replay.answer=off，离线指标不等于运行过 A 检查。没有执行真实数据、LLM/API、GPU、Linux、AgentArts、公网、正式实验或真实冻结。
+- T15 父验收 P2 修复：报表逐 attempt 核实际 Session/replay/strict 的 group/client 与计划一致。本地 G0–G3 实际均 local_runner，AA-G3 使用冻结枚举 agentarts_batch，RGOLD 为 rgold；不新增枚举。缺题 unknown 仅在报告副本按计划归组并保留分母。无新增规格冲突，原提交保留，另交修复提交；详见 T15 报告。

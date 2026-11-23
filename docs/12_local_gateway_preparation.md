@@ -2,6 +2,8 @@
 
 更新：2026-11-23。实际结果见 [N02 报告](codex_reports/N02.md)。当前可先在本机继续；不以购买服务器或报名为前置。
 
+**最新状态**：用户随后明确授权 Codex 读取并代执行本节核验。现已执行：801 个所选文件中 7 个通过校验；五份任务 JSON 齐全（515 题），缺 772 个影像和 22 个评分多边形。第 2–3 节保留为可复现步骤，不再要求用户代跑已经完成的核验。真实盘点还发现跨维度题号冲突与事件解析缺显式映射；具体实测及尚未实施的修复方案见 [N02 §7](codex_reports/N02.md#7-用户授权读取后的实际核验2026-11-23)。没有生成 dev/test 切分或冻结。
+
 ## 1. 已经能做什么
 
 正式 `ddagent gateway serve` 已在 W 启动，使用原生 persistent Bridge：perception、analysis、calculate 均存活；`/healthz.ok=true`；MCP initialize/list_tools 的 11 个工具与当前配置一致。探测已结束，所有本次子进程均退出。本次没有建立任务会话、运行分割或调用 LLM/AgentArts。

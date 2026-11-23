@@ -5,7 +5,7 @@ import re
 from typing import Any
 
 from ddagent.guards.fields import FIELD
-from ddagent.schemas.tool_contracts import ContractParam
+from ddagent.schemas.tool_contracts import INPUT_KINDS, ContractParam
 
 
 def parameter_schema(param: ContractParam) -> dict:
@@ -29,7 +29,7 @@ def parameter_schema(param: ContractParam) -> dict:
         schema["default"] = param.default
         if param.default is None:
             schema = {"anyOf": [schema, {"type": "null"}], "default": None}
-    if param.kind in {"image_in", "raster_in", "vector_in"}:
+    if param.kind in INPUT_KINDS:
         schema["description"] = "handle such as @in.pre_image.image_path or @s0.mask_path"
     return schema
 

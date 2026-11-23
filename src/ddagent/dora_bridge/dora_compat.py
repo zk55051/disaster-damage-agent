@@ -1064,3 +1064,79 @@ def vec_max_polygon(vector_path: str, pixel_size_m: float = None, topk: int = 1)
         "vector_path": vector_path
     }
     return result
+
+
+# Source: dora/tools/analysis.py L1146–L1171; Apache-2.0.
+def ras_sample_point(image_path: str, row: int, col: int) -> str:
+    """
+    Sample pixel value at a specific location.
+    """
+    _require_geo_deps("ras.sample_point")
+    import rasterio
+
+    with rasterio.open(image_path) as src:
+        if row < 0 or row >= src.height or col < 0 or col >= src.width:
+            return _stub_result("ras.sample_point",
+                                note="Coordinates out of bounds",
+                                row=row, col=col,
+                                image_bounds=f"0-{src.height}, 0-{src.width}")
+
+        values = src.read()
+        pixel_values = {}
+        for band_idx in range(src.count):
+            pixel_values[band_idx + 1] = int(values[band_idx, row, col])
+
+    return {
+        "tool": "ras.sample_point",
+        "row": row,
+        "col": col,
+        "pixel_values": pixel_values,
+        "is_inside": True
+    }
+
+
+# Source: dora/tools/analysis.py L1238–L1242; Apache-2.0.
+@_tool_guard("ras.sample_point")
+def ras_sample_point_tool(image_path: str, row: int, col: int) -> str:
+    result = ras_sample_point(image_path, row, col)
+    if isinstance(result, str):
+        return result
+    return json.dumps(result, ensure_ascii=False)
+
+
+# Source: dora/tools/analysis.py L2326–L2359; Apache-2.0.
+@_tool_guard("vec.pixel_to_world")
+def vec_pixel_to_world(raster_path: str, pixel_row: int, pixel_col: int) -> str:
+    _require_geo_deps("vec.pixel_to_world")
+    import rasterio
+    if not RASTERIO_OK:
+        return _stub_result("vec.pixel_to_world", note="rasterio not available")
+
+    try:
+        with rasterio.open(raster_path) as src:
+            # Get the affine transform
+            transform = src.transform
+
+            # Convert pixel to world coordinates
+            # rasterio uses (col, row) order for pixel_inverse
+            world_x = transform[2] + transform[0] * pixel_col + transform[1] * pixel_row
+            world_y = transform[5] + transform[3] * pixel_col + transform[4] * pixel_row
+
+            # If CRS is not WGS84, convert
+            if src.crs is not None and src.crs.to_epsg() != 4326:
+                from pyproj import Transformer
+                transformer = Transformer.from_crs(src.crs, "EPSG:4326", always_xy=True)
+                lon, lat = transformer.transform(world_x, world_y)
+            else:
+                lon, lat = world_x, world_y
+
+            return {
+                "tool": "vec.pixel_to_world",
+                "pixel_row": pixel_row,
+                "pixel_col": pixel_col,
+                "latitude": float(lat),
+                "longitude": float(lon),
+                "crs": str(src.crs) if src.crs else "unknown"
+            }
+    except Exception as e:
+        return _stub_result("vec.pixel_to_world", error=str(e))

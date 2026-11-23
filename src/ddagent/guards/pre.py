@@ -6,6 +6,7 @@ from typing import Any
 
 from ddagent.contracts.loader import Contracts
 from ddagent.gateway.parameters import parameter_schema, validate_args
+from ddagent.guards.coordinates import georeferenced, raster_shape
 from ddagent.guards.events import guard_event, rejection_error
 from ddagent.guards.fields import valid_field, valid_template
 from ddagent.guards.frames import bound_gsd, gsd_candidates, source_image, within_one_percent
@@ -151,6 +152,10 @@ def check_P4(ctx: PreContext) -> list[GuardEvent]:
             valid = isinstance(record, InputRecord) and record.file.width is not None
         elif param.kind == "raster_in":
             valid = isinstance(record, Artifact) and record.kind in param.accepts
+        elif param.kind == "raster_source":
+            valid = ((isinstance(record, InputRecord) and record.file.width is not None
+                      and record.file.height is not None) or
+                     (isinstance(record, Artifact) and record.kind == "raster_mask"))
         elif param.kind == "vector_in":
             valid = ((isinstance(record, Artifact) and record.kind == "vector") or
                      (isinstance(record, InputRecord) and record.role == "vector_layer"))
@@ -226,6 +231,16 @@ def check_P6(ctx: PreContext) -> list[GuardEvent | Rewrite]:
 
 def check_P7(ctx: PreContext) -> list[GuardEvent]:
     result = []
+    for name, param in ctx.tool.params.items():
+        if param.require_georeferenced:
+            record = ctx.records.get(name)
+            source = source_image(record, ctx.registry, ctx.contracts)
+            valid = source is not None and georeferenced(source.file.crs, source.file.transform)
+            if isinstance(record, Artifact):
+                valid = valid and record.file_georeferenced and record.frame.startswith("world:")
+            if not valid:
+                result.append(guard_event("P7", "E-04", "reject", "world coordinates require a georeferenced raster receipt",
+                                          source="data", detail={"arg": name}))
     for a, b in ctx.tool.frame_check:
         left, right = ctx.records.get(a), ctx.records.get(b)
         frames = [r.frame if r else "unknown" for r in (left, right)]
@@ -246,7 +261,14 @@ def check_P7(ctx: PreContext) -> list[GuardEvent]:
 def check_P8(ctx: PreContext) -> list[GuardEvent]:
     result = []
     for name in ctx.tool.param_order:
-        kind, value = ctx.tool.params[name].kind, ctx.args.get(name)
+        param, value = ctx.tool.params[name], ctx.args.get(name)
+        kind = param.kind
+        if kind == "pixel_index":
+            shape = raster_shape(ctx.records.get(param.bind_from))
+            limit = shape[0 if param.pixel_axis == "row" else 1] if shape else None
+            if type(value) is not int or limit is None or not 0 <= value < limit:
+                result.append(guard_event("P8", "E-15", "reject", f"{name} is outside the raster grid",
+                                         detail={"arg": name, "axis": param.pixel_axis, "limit": limit}))
         if ((kind == "denominator" and value == 0)
                 or (kind in {"distance_m", "positive_number"} and value is not None and value <= 0)):
             result.append(guard_event("P8", "E-15", "reject", f"{name} violates the numeric precondition",

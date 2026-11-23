@@ -108,6 +108,8 @@ PyPI 下载慢时可配置国内镜像；torch 的 cu128 轮子只从 PyTorch �
 5. 日志与每日流程见 [08 运行手册](08_runbook.md)。Caddy 模板的 `format filter` 只移除日志中的 URI/头（含 Referer 签名链接），不改写真实签名请求。过滤及 UTC 零点轮转/14 份、336h 保留语法来自 [Caddy 官方 log 文档](https://caddyserver.com/docs/caddyfile/directives/log)（2026-11-22 核对）；部署人须对已安装版本运行 `caddy validate`，本机未执行该校验。
 
 ## 5. 本地联调（W 或 L）
+
+2026-11-23 用户后续已授权 Windows 本机单服务公网映射；实际回环/临时HTTPS合成验证和关停见 [22](22_windows_public_entry.md)。这是对本页早期“真实公网由人执行”范围的明确接续，不改变正式Linux/真实影像/实验门槛；继续搭建不重复询问是否开始。
 ```text
 python -m ddagent gateway serve --config configs/gateway.yaml
 python -m ddagent run local --group G2 --split dev --limit 2 --run-id dev-G2-try1

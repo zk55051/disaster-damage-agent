@@ -19,6 +19,8 @@ chart_v2 的参数 kind=field_path/label_template 也仅允许 v2，必须绑定
 
 spatial_stats_v2 增加可选 require_bound_gsd：仅 v2 可启用，要求 kind=gsd 且 only_if_frame=pixel；默认 false 省略序列化，true 参与哈希。它要求像素 frame 的可选 GSD 也必须有明确来源，不改变静态签名或世界 frame 的量测。vector_in 明确 accepts=[vector] 时仅接受派生 Artifact，留空沿用原规则。详见 [19](19_spatial_statistics.md)；13 个运行时模型仍为 1.0。
 
+coordinate_v2 增加 raster_source、pixel_index/pixel_axis 和 require_georeferenced，以及固定工具的 coordinate_result。仅允许 v2；未启用字段省略，启用值参与新契约哈希。原始栅格与派生掩膜仍受句柄/SHA/成功回执约束；坐标不是损毁统计答案来源。精确字段与条件见 [21](21_coordinate_tools.md)，13 个运行时模型不变。
+
 ## 2. 标识符（`ids.py`）
 
 | 名称 | 规则 | 示例 |

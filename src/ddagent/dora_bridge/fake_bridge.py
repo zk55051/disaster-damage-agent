@@ -54,6 +54,10 @@ def _count_pixels(mask_path: str, classes: list[int]) -> str:
 SPATIAL_STATS = {"ras.count_pixels": _count_pixels, "vec.max_polygon": cpu.vec_max_polygon}
 SERVERS.update(dict.fromkeys(SPATIAL_STATS, "analysis"))
 FUNCTIONS.update(SPATIAL_STATS)
+COORDINATE_FUNCTIONS = {"ras.sample_point": cpu.ras_sample_point_tool,
+                        "vec.pixel_to_world": cpu.vec_pixel_to_world}
+SERVERS.update(dict.fromkeys(COORDINATE_FUNCTIONS, "analysis"))
+FUNCTIONS.update(COORDINATE_FUNCTIONS)
 
 
 class FakeBridge(TaskLock):

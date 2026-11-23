@@ -291,3 +291,4 @@ runner/               transcript.jsonl、messages.json、usage.json（Runner 写
 | 19 | N02 E1b：独立 scalar_v2 启用显式参数来源、公开常量角色和递归 A2；派生字段、面积/体积声明、幂等来源与离线指标一致 | 默认 v1 和原 cpu_v2 字节保留，详见 [17](17_scalar_provenance.md)；真实公开常量和 dev、余下工具及平台链继续按依赖推进 |
 | 20 | N02 E1c：独立 chart_v2 为 16 工具，增加有界字典字段/模板、精确回显和原版 chart_data 调用；图表数字不能单独满足 A2 | 旧契约、13 个 Schema 与 DORA 保持；详见 [18](18_chart_and_public_preparation.md)。本机公网仅完成方案准备，平台草稿只读核对，安全审计未通过，不将其标成上线 |
 | 21 | N02 E1d：独立 spatial_stats_v2 为 18 工具，加入像元计数和派生矢量最大面积；显式绑定像素 GSD、派生回执类型，保持 G3 损毁来源检查 | 旧契约/Schema 保持，详见 [19](19_spatial_statistics.md)；名称齐备覆盖 57/239，原始矢量直连及其余九个 analysis 工具待继续；邮箱 DNS 和公网入口未变更 |
+| 22 | N02 接续：独立 coordinate_v2 为 20 工具，加入栅格点采样和像素转世界坐标；绑定真实栅格索引与 CRS，Q1 复核实际文件及值，坐标辅助值不作为损毁统计终端证据 | 五份旧契约和 13 Schema 保持；名称齐备覆盖仍为 57/239，余七个 analysis 工具待续，见 [21](21_coordinate_tools.md)。Windows 回环及有限临时 HTTPS 合成链已实测并关闭，见 [22](22_windows_public_entry.md)；AgentArts 登录过期，真实平台/影像链未验收 |

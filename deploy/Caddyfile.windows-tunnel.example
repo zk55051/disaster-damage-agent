@@ -1,5 +1,7 @@
-# Preparation only: validate with an installed current Caddy before use.
+# Validated on W with portable Caddy 2.11.9; revalidate the installed version before use.
 # Tunnel target: http://127.0.0.1:56678, never the raw gateway or a LAN subnet.
+# The site matches Host 127.0.0.1. For cloudflared --url, also use
+# --http-host-header 127.0.0.1:56678. See docs/22_windows_public_entry.md.
 # Source: https://caddyserver.com/docs/caddyfile/options
 # Source: https://caddyserver.com/docs/caddyfile/directives/request_body
 {

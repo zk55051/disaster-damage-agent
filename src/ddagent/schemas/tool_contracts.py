@@ -73,8 +73,9 @@ class DoraToolsSchema(ContractModel):
 ParamKind = Literal[
     "image_in", "raster_in", "vector_in", "classes", "gsd", "distance_m", "number",
     "denominator", "positive_number", "json_data", "string", "bool", "field_path", "label_template",
+    "raster_source", "pixel_index",
 ]
-INPUT_KINDS = {"image_in", "raster_in", "vector_in"}
+INPUT_KINDS = {"image_in", "raster_in", "vector_in", "raster_source"}
 GATEWAY_TOOLS = {"meta_inspect_scene", "ledger_list_artifacts", "task_submit_answer", "task_open"}
 MAX_DORA_TOOLS = 62
 
@@ -103,6 +104,8 @@ class ParamSemantics(ContractModel):
     schema_from: str | None = None
     only_if_frame: Literal["pixel"] | None = None
     require_bound_gsd: bool = Field(default=False, exclude_if=lambda value: not value)
+    pixel_axis: Literal["row", "col"] | None = Field(default=None, exclude_if=lambda value: value is None)
+    require_georeferenced: bool = Field(default=False, exclude_if=lambda value: not value)
 
 
 class ContractParam(StaticParam, ParamSemantics):
@@ -144,6 +147,8 @@ class ToolSemantics(ContractModel):
     scalar_flow: ScalarFlow | None = Field(default=None, exclude_if=lambda value: value is None)
     scalar_quantities: dict[str, Literal["area_m2", "volume_m3"]] = Field(default_factory=dict,
                                                                        exclude_if=lambda value: not value)
+    coordinate_result: Literal["sample_point", "pixel_to_world"] | None = Field(
+        default=None, exclude_if=lambda value: value is None)
 
 
 class ToolOverride(ToolSemantics):
@@ -152,6 +157,12 @@ class ToolOverride(ToolSemantics):
 
 class ToolContract(StaticTool, ToolSemantics):
     params: dict[str, ContractParam]
+
+
+def _extended(tool: ToolOverride | ToolContract) -> bool:
+    return bool(tool.scalar_flow is not None or tool.scalar_quantities or tool.coordinate_result or any(
+        p.kind in {"field_path", "label_template", "raster_source", "pixel_index"} or p.require_bound_gsd
+        or p.pixel_axis or p.require_georeferenced for p in tool.params.values()))
 
 
 def _unique(names: list[str], context: str) -> None:
@@ -180,8 +191,7 @@ class Overrides(ContractModel):
         if self.version == 1 and "dora_tool_limit" in self.model_fields_set:
             raise ValueError("v1 does not accept dora_tool_limit")
         validate_tool_capacity(self.version, self.dora_tool_limit, len(self.initial_whitelist))
-        if self.version == 1 and any(tool.scalar_flow is not None or tool.scalar_quantities or
-                any(p.kind in {"field_path", "label_template"} or p.require_bound_gsd for p in tool.params.values()) for tool in self.tools.values()):
+        if self.version == 1 and any(_extended(tool) for tool in self.tools.values()):
             raise ValueError("extended semantics requires v2")
         _unique(self.initial_whitelist, "initial_whitelist")
         validate_gateway_tools(self.gateway_tools)
@@ -236,19 +246,43 @@ def validate_semantics(name: str, signature: StaticTool, semantics: ToolOverride
         if is_path_param(param, static) and (semantic is None or semantic.kind not in INPUT_KINDS):
             raise ValueError(f"{name}.{param}: path parameter must declare an input kind")
     for param, semantic in semantics.params.items():
+        if semantic.kind == "raster_source" and semantic.accepts:
+            raise ValueError(f"{name}.{param}: raster_source has fixed compatible raster types")
+        if semantic.require_georeferenced and semantic.kind != "raster_source":
+            raise ValueError(f"{name}.{param}: require_georeferenced requires raster_source")
+        if semantic.kind == "pixel_index" or semantic.pixel_axis is not None:
+            target = semantics.params.get(semantic.bind_from)
+            if (semantic.kind != "pixel_index" or semantic.pixel_axis is None
+                    or signature.params[param].annotation != "int" or target is None
+                    or target.kind != "raster_source"):
+                raise ValueError(f"{name}.{param}: pixel_index requires int, axis and raster_source binding")
         if semantic.require_bound_gsd and (semantic.kind != "gsd" or semantic.only_if_frame != "pixel"):
             raise ValueError(f"{name}.{param}: require_bound_gsd requires pixel-conditional gsd semantics")
         if semantic.kind == "vector_in" and semantic.accepts and semantic.accepts != ["vector"]:
             raise ValueError(f"{name}.{param}: vector_in accepts must be empty or [vector]")
         if semantic.kind in {"field_path", "label_template"} and signature.params[param].annotation not in {"str", "Optional[str]"}:
             raise ValueError(f"{name}.{param}: field syntax requires a string parameter")
-        for field, needed in (("bind_from", "gsd"), ("schema_from", "classes")):
+        for field, needed in (("bind_from", {"gsd", "pixel_index"}), ("schema_from", {"classes"})):
             ref = getattr(semantic, field)
-            if semantic.kind == needed or ref is not None:
+            if semantic.kind in needed or ref is not None:
                 target = semantics.params.get(ref) if ref else None
-                if (semantic.kind != needed or ref not in signature.params or target is None
+                if (semantic.kind not in needed or ref not in signature.params or target is None
                         or target.kind not in INPUT_KINDS):
                     raise ValueError(f"{name}.{param}: {field} must reference an input path parameter")
+    if semantics.coordinate_result is not None:
+        sample = semantics.coordinate_result == "sample_point"
+        expected_name = "ras.sample_point" if sample else "vec.pixel_to_world"
+        path = "image_path" if sample else "raster_path"
+        row, col = ("row", "col") if sample else ("pixel_row", "pixel_col")
+        fields = {row, col, "pixel_values", "is_inside"} if sample else {row, col, "latitude", "longitude", "crs"}
+        if (name != expected_name or semantics.category != "calc" or semantics.scalar_flow is not None
+                or semantics.scalar_quantities or semantics.outputs or set(semantics.value_outputs) != fields
+                or semantics.params.get(path) is None or semantics.params[path].kind != "raster_source"
+                or semantics.params[path].require_georeferenced != (not sample)
+                or any(semantics.params.get(p) is None or semantics.params[p].kind != "pixel_index"
+                       or semantics.params[p].pixel_axis != axis or semantics.params[p].bind_from != path
+                       for p, axis in ((row, "row"), (col, "col")))):
+            raise ValueError(f"{name}: incomplete coordinate result semantics")
     for param in semantics.modality:
         existing(param)
     for field in ("same_shape", "frame_check"):
@@ -283,8 +317,7 @@ class ContractsContent(ContractModel):
         if self.version == 1 and "dora_tool_limit" in self.model_fields_set:
             raise ValueError("v1 does not accept dora_tool_limit")
         validate_tool_capacity(self.version, self.dora_tool_limit, len(self.tools))
-        if self.version == 1 and any(tool.scalar_flow is not None or tool.scalar_quantities or
-                any(p.kind in {"field_path", "label_template"} or p.require_bound_gsd for p in tool.params.values()) for tool in self.tools.values()):
+        if self.version == 1 and any(_extended(tool) for tool in self.tools.values()):
             raise ValueError("extended semantics requires v2")
         if (self.whitelist_source == "formal") != (self.whitelist is not None):
             raise ValueError("whitelist provenance is inconsistent")

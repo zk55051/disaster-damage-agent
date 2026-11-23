@@ -65,14 +65,14 @@
 
 v2 显式使用 `--overrides <v2 YAML> --out-dir <独立目录>`：Overrides 与 Contracts 的 version=2，必须有 dora_tool_limit（严格整数 1–62，参与契约哈希），实际工具数不得超过它。拒绝覆盖默认 configs 目录。v1 禁止带该字段（含 null），序列化也不新增该键，从而保留旧字节/哈希。62 是本地规划上限，不代表平台已批准配额。无语义 overrides、无效参数引用或签名/内容哈希不符仍拒绝。
 
-参数 kind：`image_in`（原始输入影像，只能是 `@in.*`）、`raster_in`（栅格产物，`accepts` 列出允许的 kind）、`vector_in`（矢量产物或 `@in.*` 矢量）、`classes`、`gsd`、`distance_m`、`number`、`denominator`、`positive_number`（本轮用于运输容量）、`json_data`、`string`、`bool`。
+参数 kind：`image_in`（原始输入影像，只能是 `@in.*`）、`raster_in`（栅格产物，`accepts` 列出允许的 kind）、`vector_in`（矢量产物或 `@in.*` 矢量）、`classes`、`gsd`、`distance_m`、`number`、`denominator`、`positive_number`、`json_data`、`string`、`bool`；v2另有 `field_path`/`label_template`（18）及 `raster_source`/`pixel_index`（21）。pixel_axis、require_georeferenced、coordinate_result 的精确限制见21，启用值参与契约哈希。
 
 工具级字段：`server`、`gpu`、`cacheable`、`checkpoint`（固定 MODEL_ZOO 文件名）、`category`（`perception`/`stat`/`vector_op`/`calc`/`poi`）、`modality`、`same_shape`、`frame_check`、`outputs`（键 → {kind, class_schema_key, grid_from, frame_from, georef}）、`value_outputs`、`output_exceptions`（§5.10.1 的固定条件名）、`warn_keys`、`empty_notes`（{pattern, semantics: `missing_input`|`empty_input`}）。另有全局 `global_empty_notes`。
 
 ## 5. 检查规则（精确判定）
 
 ### 5.1 S0 句柄与作用域（所有 profile 都 enforce）
-- kind 为 `image_in`/`raster_in`/`vector_in` 的参数，值必须是本会话存在的句柄；否则 E-05（message 列出本会话可用句柄）。
+- kind 为 `image_in`/`raster_in`/`vector_in`/`raster_source` 的参数，值必须是本会话存在的句柄；否则 E-05（message 列出本会话可用句柄）。
 - 任何 string 参数若"像原始路径"（02 §2.1），都返回 E-05。replay profile 例外（评测端内部调用）。
 - v2 明确声明为 field_path/label_template 且已通过 P1 的参数，按 [18](18_chart_and_public_preparation.md) 的字典字段语义处理；只豁免该参数位置的通用路径启发式。其他字符串及 JSON 数据内所有嵌套键/值仍执行 S0，不以工具名或整个对象豁免。
 - 句柄解析为内部绝对路径，写入 resolved_args。
@@ -94,6 +94,7 @@ chart_v2 增加 ListOrDictStrAny 的对象/对象列表、Optional[str]/Optional
 - `raster_in`：句柄必须是 `@s*`，且该产物 kind ∈ `accepts`（如 `ras.area.mask_path` 只接受 `raster_mask`）；传 `@in.*` 原始影像 → E-05。
 - `vector_in`：允许 `vector` 产物或 role = `vector_layer` 的 `@in.*`。
 - 独立 spatial_stats_v2 明确 accepts=[vector] 时，只允许已入账的派生 vector；留空保持上一行规则，其他 accepts 内容在契约合并时拒绝。vec.max_polygon 本批使用这个限制，原始矢量直连待后续验证，详见 [19](19_spatial_statistics.md)。
+- 独立 coordinate_v2 的 raster_source 允许有实际栅格头的原始输入和已成功入账的 raster_mask；不放宽原 image_in/raster_in，不接受 vector/table。详见 [21](21_coordinate_tools.md)。
 - 产物所属调用必须为 SUCCEEDED（失败调用不会生成句柄，所以这一条自然成立；仍需检查）。
 
 ### 5.6 P5 类别
@@ -130,6 +131,8 @@ v2 显式 require_bound_gsd=true（仅允许 kind=gsd 且 only_if_frame=pixel）
 
 ### 5.9 P8 数值前提
 kind=`denominator` 的参数等于 0 → E-15；kind=`distance_m` 或 `positive_number` 的参数 ≤0 → E-15。positive_number 的类型和有限性由 P1 先验证。本轮 logi.truck_trips.capacity_m3 标记该 kind：原版非正容量会返回 0，不能直接作为 enforce 组的合法运输容量；shadow 仍执行原工具并只记录事件。profiles 和预算不变。
+
+coordinate_v2 的 pixel_index 通过 bind_from/pixel_axis 绑定实际栅格行列数，要求严格 int 且在 [0,height|width) 内，否则 E-15。require_georeferenced 在 P7 检查 CRS/affine 来源，缺失为 E-04；shadow 保留相同事件和原调用。Q1 对两个固定坐标工具复核实际源文件 SHA、像元值/坐标回显、真实 CRS 转换及有限经纬度；无地理参考的 unknown 世界坐标即使来自正常原版返回也为 E-16。详见 [21](21_coordinate_tools.md)。
 
 ### 5.10 Q1 结果信封（所有 profile 都 enforce）
 解析 DORA 返回：MCP 结果优先取 structured content，否则取第一个 text 块做 `json.loads`。依次判断：

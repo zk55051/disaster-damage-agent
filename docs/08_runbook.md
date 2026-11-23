@@ -6,6 +6,8 @@
 
 ## 1. 执行边界与共同准备
 
+2026-11-23 接续：用户已明确授权Windows单服务公网映射，Codex已按[20](20_n02_status_and_continuation.md)/[22](22_windows_public_entry.md)实测临时HTTPS合成入口并关闭。下段为T18当时的执行范围，不覆盖用户后续授权；正式真实数据/GPU/Linux/冻结/实验仍按各自门槛安排。
+
 本手册的真实数据、GPU、LLM、HTTPS、Linux/systemd/Caddy、AgentArts、冻结和正式实验命令全部由人执行。本轮 Codex 仅在 W 使用已提交合成 fixtures、FakeBridge、ScriptedLLM 和回环服务；没有读真实 `data_full/tasks`、`gold_root`、`public_tasks/test` 或真实历史结果，没有安装依赖/改环境/建 venv/应用 DORA 补丁。不要将下面的人工命令交给自动任务直接批跑。
 
 W 在仓库 `D:/OneDrive/桌面/比赛/ict/disaster-damage-agent` 执行；L 使用已由管理员按 06 §4 配好的 `/opt/dda/repo` 与 `/opt/dda/repo/.venv/bin/python`（Python 3.11）。若该路径不同，由部署人替换为已存在的绝对解释器路径，不临时用 PATH Python。两个环境依赖应一致，DORA HEAD 固定 `0463254facde24302fa4fef360975f6d1f195eee` 且 clean。

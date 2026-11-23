@@ -4,6 +4,8 @@
 
 先读 AGENTS、docs/00/01 和 docs/20_n02_status_and_continuation.md，再读相关 02/03/06/08、19、OPEN_QUESTIONS、T16 报告。20 是最新状态入口，11 与旧 N02 提示词保留为历史；用户后续授权优先。核当前提交/改动，保留其他人的新增，不 reset、不创建 worktree、不 merge/push；原意停用，不再创建对话或子代理。
 
+2026-11-23 接续更新：20 §3 的回环和临时 HTTPS 合成入口已实际验证、全部关闭，详见 docs/22_windows_public_entry.md。首组 ras.sample_point/vec.pixel_to_world 已实现为独立 coordinate_v2=20 工具，名称齐备覆盖仍57/239，见21；旧五份契约和13 Schema保持。最新测试/提交身份见 docs/codex_reports/N02_public_entry_and_coordinates.md，勿把下段18工具/1856项交接快照当当前实现验收。先处理平台重新登录后的接入，账号等待时继续余七个analysis工具；不要反复重做相同便携下载和已通过的入口探测。
+
 结论：N02 尚未全部完成。现有离线工具/身份修复已验收；默认 8，独立 spatial_stats_v2 18 工具，名称齐备覆盖 57/239，目标保留全部 239 与95%，至少49工具，全部需求62。E1剩九个analysis工具。最新 W 完整离线/DORA CPU 回归1856 passed、2 deselected、103 warnings；12参测文件哈希、五份契约导出与13 Schema已复核。没有实现变化时不重复整套回归或GPU预览。
 
 立即按20 §3先推进回环代理的实际验证，再在条件具备时做可撤销的单服务HTTPS接入测试和原AgentArts草稿配置。用户已授权本机公网映射/搭建，无需重问是否开始，也不要把95%工具目标当成合成入口测试的必需条件。保持原鉴权、admin外侧403、未知路由404、回源仅回环、限制请求资源并有明确关停；不转发数据库、共享、RDP或网段。官方便携程序如有必要，只存私有prep并核来源，不动conda环境/系统服务/全局PATH。缺账号/真实条件时只停相关步骤，同时继续19所列分析工具，不能停在计划。

@@ -8,6 +8,7 @@ import rasterio
 
 from ddagent.contracts.loader import Contracts
 from ddagent.data.io import read_json
+from ddagent.guards.coordinates import validate_coordinate_result
 from ddagent.guards.frames import bound_gsd, mask_frame, source_image
 from ddagent.hashing import sha256_file, sha256_file_uncached
 from ddagent.ids import call_id, format_output_handle
@@ -152,6 +153,8 @@ def check_outputs(contracts: Contracts, name: str, raw: dict, *, session, step: 
                 raise ValueError("missing value output")
             if raw[key] is None and key != nullable:
                 raise ValueError("null value output")
+        if tool.coordinate_result:
+            validate_coordinate_result(tool.coordinate_result, raw, args, registry)
         warnings = [key for key in tool.warn_keys if key in raw]
         used = [ArtifactInput(param=p, handle=args[p], sha256=registry.get(args[p]).sha256)
                 for p in contracts.path_params(name)]

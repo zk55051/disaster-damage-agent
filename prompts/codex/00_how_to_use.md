@@ -1,5 +1,7 @@
 # 如何把这些提示词交给 Codex
 
+> 当前接续（2026-11-22）：T00–T18授权离线流程已验收收尾，下一对话使用 [N01_real_environment_readiness.md](N01_real_environment_readiness.md) 和 [09计划](../../docs/09_next_steps.md)。用户要求固定6.1-sol/xhigh；从最新已验收提交及文档交接提交新建本地任务分支，保留旧分支，不merge/push。以下为原始从零执行说明；其中“主分支/合并/真实代执行”不覆盖本次会话约定，真实操作先采用对话内人工指导。
+
 ## 准备（一次）
 1. 新建 git 仓库（如 `disaster-damage-agent`），把本工作包的全部内容放到仓库根目录并提交：`AGENTS.md`、`docs/`、`prompts/`、`configs/`、`deploy/`、`tests/AGENTS.md`、`src/ddagent/gateway/AGENTS.md`、`pyproject.toml`、`.gitignore`、`.gitattributes`、`README.md`。
 2. 在 W（本地 Windows）与 L（华为云 Linux）上都克隆这个仓库。W 上不建 `.venv`：项目依赖装进已有的 `D:\anaconda3\envs\ict`（`D:\anaconda3\envs\ict\python.exe -m pip install -e ".[dev]"`），ruff 装进 `D:\anaconda3\envs\codex`；全量安装（torch、DORA）可在 T00 之后进行。L 上按 06 §4。

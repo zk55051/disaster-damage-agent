@@ -2,6 +2,8 @@
 
 版本：T18 / 2026-11-22。定位为历史灾害影像建筑损毁核查辅助系统，结论须人工复核。日期沿用 00 的 D2=11/22、D7=11/27；这是计划顺序，不表示真实里程碑已经完成。T00–T18 的离线交付/外部待验收分列见 T18 报告。
 
+最终离线验收已完成，见 [验收汇总](codex_reports/T00_T18_acceptance.md)。从当前状态继续时先按 [09 后续计划](09_next_steps.md) 做N01盘点；本手册保留准确操作命令，不要求从D2重新执行已完成工作。
+
 ## 1. 执行边界与共同准备
 
 本手册的真实数据、GPU、LLM、HTTPS、Linux/systemd/Caddy、AgentArts、冻结和正式实验命令全部由人执行。本轮 Codex 仅在 W 使用已提交合成 fixtures、FakeBridge、ScriptedLLM 和回环服务；没有读真实 `data_full/tasks`、`gold_root`、`public_tasks/test` 或真实历史结果，没有安装依赖/改环境/建 venv/应用 DORA 补丁。不要将下面的人工命令交给自动任务直接批跑。

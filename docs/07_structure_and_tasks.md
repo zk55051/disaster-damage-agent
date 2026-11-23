@@ -1,5 +1,7 @@
 # 07 项目结构、命令清单与 Codex 任务计划
 
+> 当前状态（2026-11-22）：下表保留原任务与排期，不代表真实里程碑已完成。T00–T18授权离线范围已独立验收，见 [验收汇总](codex_reports/T00_T18_acceptance.md)；后续依赖与N01执行计划见 [09](09_next_steps.md)。T16平台剩余实现和T18真实L演练仍待完成。
+
 ---
 
 ## 1. 项目结构（权威版本）
@@ -82,9 +84,9 @@ disaster-damage-agent/
 | `run g0 …` | G0 固定工作流 | T13 |
 | `run rgold --split … [--warm-cache] [--diagnose-placeholders]` | 金标准回放、缓存预热、占位符计数诊断 | T13 |
 | `eval convert\|official\|strict --run-id …` | 转换与评测 | T14 |
-| `run rref --split test` | 官方 runner 参考组 | T15 |
+| `run rref --split test` | 官方 runner 参考组；当前正式test受Q008 gate限制 | T15 |
 | `exp run --plan <yaml> [--dry-run] [--resume]` / `exp report --exp exp1126` | 实验编排与报表 | T15 |
-| `agentarts probe-message --task-id …` / `run agentarts --plan …` | AgentArts 样例采集与批量运行 | T16 |
+| `agentarts probe-message --task-id …` / `run agentarts --plan …` | 已注册占位入口；缺真实API样例，当前未实现，不用于采样 | T16 |
 | `faults run --scenario F04 --groups G1,G2,G3 --mode scripted\|prefilled` | 故障注入 | T17 |
 | `runs pack --run-id <id> --out <tar.gz>` | 打包会话记录与证据，用于留档 | T18 |
 

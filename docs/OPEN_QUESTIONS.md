@@ -8,6 +8,13 @@ Codex 遇到规格歧义、规格错误或缺少外部信息时，在这里追�
 - 待外部输入：Q001–Q004；待具体规则裁定：Q008。已决定并实现：Q005/Q006/Q007。
 - 缺信息只暂停依赖它的步骤；环境盘点、文档、合成验证继续。下一步执行 [09计划](09_next_steps.md)，真实接入和实验不得依据“离线通过”标记完成。
 
+## N01 首轮状态（2026-11-22 用户本地日期）
+
+- W 已用 ict Python 3.11.18 重新盘点：项目直接依赖 21/21 匹配、pip check 通过；全量 DORA lock 仍有缺失/版本差异，torch 等未安装。T00 的旧 seaborn/matplotlib 缺口不作为现状。GPU 只有静态设备/驱动证据；完整 doctor/推理未执行。
+- Q001：用户确认已有 DeepSeek 开放平台 API。建议候选 `deepseek-flash` 非思考模式，尚未替用户选定/冻结；同模型版本、两端工具调用与关闭思考能力需实测。当前 Runner 未传递 DeepSeek 思考模式要求的 reasoning_content，不能以 API 兼容为由声称思考多轮已支持。依据与具体动作见 [N01](codex_reports/N01.md)。
+- Q002：样例目录仍只有 README，平台应用/API 当前进度用户记不清；先查 AgentArts 控制台，现有真实脱敏样例到齐后才补 T16 剩余部分。Q003：云账号注册有用户说明，GPU 实例/区域/SSH/环境仍未知；先查已有资源。Q004 仍待真实 dev 诊断。
+- 没有新增协议歧义；Q005/Q006/Q007 保持，Q008 仍未裁定，正式 test R-ref gate 维持。缺外部输入不暂停其他独立准备。证据 `../prep/N01_20261123T025800Z/readiness.json`，本轮未改环境/协议、未冻结或运行正式实验。
+
 ## T18 部署诊断与人工边界（2026-11-22）
 
 - 完成 W 离线 check-public（系统 CA、origin/token、MCP 精确白名单与无凭据 admin403）、UTC 日志/14 份轮转、真实状态 health、合成可选预热及 .session 恢复、受限 runpack 与 D2–D7 手册。两题 × G0–G3 × 一次仅为 FakeBridge/ScriptedLLM 机制演练；不替代原 T18 第 7 项 L 人在旁确认。

@@ -332,6 +332,17 @@ def make_cpu_scalar_cases(path: Path) -> None:
                               sort_keys=True, indent=2, allow_nan=False) + "\n", encoding="utf-8", newline="\n")
 
 
+def make_scalar_provenance_cases(path: Path) -> None:
+    """Public role declarations and invalid expressions, entirely fabricated."""
+    payload = {"synthetic": True, "scalar_constants": {
+        "depth": {"role": "depth_m", "value": 1.25},
+        "capacity": {"role": "capacity_m3", "value": 4.0},
+        "limit": {"role": "threshold", "value": 1000.0}},
+        "invalid_sources": ["@s99.area_m2", "@s1.missing", "@s0.mask_path", "@s1.classes",
+                            "@s1.area_m2.extra", "@public.depth", "@public.missing", "@s-1.area_m2"]}
+    path.write_text(json.dumps(payload, sort_keys=True, indent=2) + "\n", encoding="utf-8", newline="\n")
+
+
 if __name__ == "__main__":
     import sys
 
@@ -351,3 +362,4 @@ if __name__ == "__main__":
     make_fault_tasks(Path(__file__).with_name("fault_tasks.json"))
     make_inventory_shapes(Path(__file__).with_name("inventory_shapes.json"))
     make_cpu_scalar_cases(Path(__file__).with_name("cpu_scalar_cases.json"))
+    make_scalar_provenance_cases(Path(__file__).with_name("scalar_provenance_cases.json"))

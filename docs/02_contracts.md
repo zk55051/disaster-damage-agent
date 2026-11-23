@@ -13,6 +13,8 @@
 
 独立工具契约（03 §4）新增显式 version=2/dora_tool_limit：它是工具面配置版本，不改变本文件的 13 个运行时 Record/Observation Schema。旧 version=1 的字段与序列化字节保留；新容量字段参与新契约哈希。详见 [16](16_cpu_v2_contracts.md)。
 
+v2 可选 scalar_flow（完整参数来源角色映射和派生结果字段）与 scalar_quantities（声明结果的面积/体积角色）也参与该哈希，未启用时省略；v1 禁用。公开常量存于 PublicTask.metadata.scalar_constants，每项恰含 role/value，来源绑定复用原 Binding 的 source 字符串。详细字段、角色和检查边界以 [17](17_scalar_provenance.md) 为准；13 个运行时模型仍为 1.0。
+
 ## 2. 标识符（`ids.py`）
 
 | 名称 | 规则 | 示例 |

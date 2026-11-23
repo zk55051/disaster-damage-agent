@@ -156,6 +156,7 @@ def _register_arguments(parser: argparse.ArgumentParser, command: str) -> None:
         options["--variant"] = {"choices": ("raw", "resolved"), "default": "resolved"}
     if command == "eval strict":
         options["--rgold-run-id"] = {"help": "Attach ordered taxonomy using already evaluated R-gold reference"}
+        options["--contracts"] = {"help": "Explicit versioned contracts; must match closed-run environment receipts"}
     if command in ("exp run", "run agentarts"):
         options["--plan"] = {}
     if command == "exp run":
@@ -604,7 +605,8 @@ def _t14(args: argparse.Namespace) -> int:
         else:
             from ddagent.eval.strict import strict_run
 
-            strict_run(Path.cwd(), args.run_id, paths_config=args.paths_config, preregistration=args.preregistration)
+            strict_run(Path.cwd(), args.run_id, paths_config=args.paths_config, preregistration=args.preregistration,
+                       contracts_path=args.contracts)
             if args.rgold_run_id:
                 from ddagent.eval.taxonomy import add_taxonomy
 

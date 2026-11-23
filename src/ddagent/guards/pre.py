@@ -9,9 +9,11 @@ from ddagent.gateway.parameters import parameter_schema, validate_args
 from ddagent.guards.events import guard_event, rejection_error
 from ddagent.guards.frames import bound_gsd, gsd_candidates, source_image, within_one_percent
 from ddagent.guards.profiles import Profile
+from ddagent.guards.scalars import EVIDENCE_ROLES, SOURCE_PATTERN, resolve_scalars
 from ddagent.guards.scope import check_S0
 from ddagent.ledger.handles import HandleRegistry
-from ddagent.schemas.calls import Binding
+from ddagent.schemas.calls import Binding, ToolCallRecord
+from ddagent.schemas.common import Scope
 from ddagent.schemas.errors import ErrorObject, GuardEvent
 from ddagent.schemas.ledger import Artifact
 from ddagent.schemas.session import InputRecord, Session
@@ -31,6 +33,8 @@ class PreContext:
     schema: dict | None = None
     scope_errors: dict[str, str] = field(default_factory=dict)
     allow_raw_paths: bool = False
+    calls: list[ToolCallRecord] = field(default_factory=list)
+    public_metadata: dict = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -52,7 +56,13 @@ class PreResult:
 
 
 def schema_for(tool: ToolContract) -> dict:
-    return {"type": "object", "properties": {name: parameter_schema(param) for name, param in tool.params.items()},
+    properties = {name: parameter_schema(param) for name, param in tool.params.items()}
+    if tool.scalar_flow:
+        for name, role in tool.scalar_flow.inputs.items():
+            properties[name] = {"anyOf": [properties[name], {"type": "string", "pattern": SOURCE_PATTERN}],
+                "description": (f"Explicit source: @sN.field from an earlier successful declared output; role={role}" if role in EVIDENCE_ROLES
+                                else f"Explicit source: @public.name from metadata.scalar_constants with role={role}")}
+    return {"type": "object", "properties": properties,
             "required": [name for name in tool.param_order if tool.params[name].required],
             "additionalProperties": False}
 
@@ -268,6 +278,27 @@ def run_pre_guard(ctx: PreContext, profile: Profile) -> PreResult:
                 if event.action == "rewrite":
                     result.bindings.append(Binding.model_validate(event.detail))
         if check == "S0":
+            if ctx.tool and ctx.tool.scalar_flow:
+                try:
+                    values, bindings = resolve_scalars(ctx.tool, working, ctx.contracts.tools, ctx.calls,
+                        Scope(run_id=ctx.session.run_id, task_id=ctx.session.task_id,
+                              attempt_id=ctx.session.attempt_id, session=ctx.session.session),
+                        ctx.session.next_step - 1, ctx.public_metadata)
+                except ValueError as exc:
+                    event = guard_event("S0", "E-05", "reject", str(exc))
+                    result.guard_events.append(event)
+                    result.error = rejection_error(event)
+                    return result
+                working.update(values)
+                result.resolved_args.update(values)
+                result.bindings.extend(bindings)
+                # References are numeric before downstream rules and execution.
+                if not validate_args(working, {**schema_for(ctx.tool), "properties": {
+                        name: parameter_schema(param) for name, param in ctx.tool.params.items()}}):
+                    event = guard_event("P1", "E-01", "reject", "resolved scalar does not match native numeric type")
+                    result.guard_events.append(event)
+                    result.error = rejection_error(event)
+                    return result
             for name, record in ctx.records.items():
                 result.resolved_args[name] = record.abs_path if isinstance(record, InputRecord) else record.path
     return result

@@ -90,7 +90,8 @@ def build(store: "SessionStore", session: Session, task: PublicTask, submission:
     directory = disk.child(store.directory(session), "evidence")
     directory.mkdir(exist_ok=False)
     registry, calls = store.artifacts[session.session], store.calls[session.session]
-    ledger = AnswerLedger(HandleRegistry(store.inputs[session.session], registry), store.contracts.tools, scope_of(session))
+    ledger = AnswerLedger(HandleRegistry(store.inputs[session.session], registry), store.contracts.tools,
+                          scope_of(session), task.metadata)
     by_id = {c.call_id: c for c in calls if c.status == "SUCCEEDED" and c.scope == scope_of(session)}
     masks, visited = set(), set()
 
@@ -113,7 +114,7 @@ def build(store: "SessionStore", session: Session, task: PublicTask, submission:
         visited.add(call.call_id)
         for handle in call.outputs:
             visit_handle(handle)
-        if call.tool == "calc.div":
+        if call.tool == "calc.div" and not ledger.tools[call.tool].scalar_flow:
             args = effective_args(call)
             for name in ("a", "b"):
                 for origin in stat_sources(args.get(name), call.step_idx, ledger, calls):
@@ -166,6 +167,8 @@ def build(store: "SessionStore", session: Session, task: PublicTask, submission:
                    for r in store.inputs[session.session]],
         "calls": [{"step": c.step_idx, "tool": c.tool, "status": c.status,
                    "args": {**(c.resolved_args or c.llm_raw_args)},
+                   **({"scalar_bindings": [b.model_dump(mode="json") for b in c.bindings]}
+                      if store.contracts.tools.get(c.tool) and store.contracts.tools[c.tool].scalar_flow else {}),
                    "events": [e.model_dump(mode="json") for e in c.guard_events],
                    "shadow_events": [e.model_dump(mode="json") for e in c.shadow_events],
                    "result": c.observation.get("result")} for c in calls],
@@ -173,6 +176,8 @@ def build(store: "SessionStore", session: Session, task: PublicTask, submission:
                        "class_schema": a.class_schema,
                        "url": signed_url(store.gateway, f"/artifacts/{session.session}/{quote(a.handle, safe='@.')}", exp)}
                       for a in registry.values()],
+        **({"scalar_constants": task.metadata.get("scalar_constants", {})}
+           if any(t.scalar_flow for t in store.contracts.tools.values()) else {}),
         "answer": submission.answer, "evidence": submission.evidence, "verdict": submission.verdict,
         "events": [e.model_dump(mode="json") for e in submission.events],
         "shadow_events": [e.model_dump(mode="json") for e in submission.shadow_events],

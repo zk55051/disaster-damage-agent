@@ -12,7 +12,7 @@ from ddagent.guards.answer import (
     REF,
     AnswerLedger,
     check_answer,
-    has_required_chain,
+    has_answer_chain,
     is_number,
     resolve_value,
 )
@@ -222,7 +222,7 @@ def evidence_metrics(answer: dict | None, evidence: dict | None, fields: dict, l
         try:
             truth, origin = resolve_value(ref, calls, ledger.scope)
             valid = valid_type and close(value, truth, .001) and (kind != "scalar_count" or truth >= 0 and int(truth) == truth)
-            complete = valid and has_required_chain(origin, ledger, calls)
+            complete = valid and has_answer_chain(ref, origin, ledger, calls)
         except ValueError:
             pass
         # No-evidence assertion is supported by an equal successful stat value
@@ -272,8 +272,23 @@ def aggregate(rows: list[dict]) -> dict:
     return result
 
 
-def strict_run(project_root: str | Path, run_id: str, *, paths_config="configs/paths.yaml", preregistration=None) -> Path:
+def metric_contracts(root: Path, context, contracts_path: str | Path | None = None):
+    """Select an explicit expanded bundle and bind it to closed-run environment receipts."""
     from ddagent.contracts.loader import load_contracts
+
+    path = Path(contracts_path) if contracts_path is not None else Path("configs/tool_contracts.json")
+    bundle = load_contracts(path if path.is_absolute() else root / path)
+    for run in context.sessions.values():
+        if run is None:
+            continue
+        expected = run.replay.get("env", {}).get("contracts_sha256")
+        if (expected is not None and expected != bundle.contracts_sha256) or (bundle.version == 2 and expected is None):
+            raise ValueError("strict evaluation contracts differ from the closed run environment receipt")
+    return bundle
+
+
+def strict_run(project_root: str | Path, run_id: str, *, paths_config="configs/paths.yaml", preregistration=None,
+               contracts_path: str | Path | None = None) -> Path:
     from ddagent.data.io import json_bytes, publish_files, read_json
     from ddagent.eval.steps import dora_records, dora_steps
     from ddagent.eval.to_dora import chosen_submit, load_run
@@ -311,7 +326,8 @@ def strict_run(project_root: str | Path, run_id: str, *, paths_config="configs/p
     cases, _ = load_cases(root, loading, context.split)
     # Gold input metadata stays on this evaluation side; public refs already
     # carry the original rel_path and keypath for structural matching.
-    tools = load_contracts(root / "configs/tool_contracts.json").tools
+    bundle = metric_contracts(root, context, contracts_path)
+    tools = bundle.tools
     rows = []
     for qid, public in context.public.items():
         run = context.sessions[qid]
@@ -326,7 +342,7 @@ def strict_run(project_root: str | Path, run_id: str, *, paths_config="configs/p
         gold = steps_of(cases[qid]["trajectory"])
         answer = selected.answer if selected else reference.get("predicted_answer") if reference else None
         evidence = evidence_metrics(answer if isinstance(answer, dict) else None, selected.evidence if selected else None,
-            public.answer_fields, AnswerLedger(registry, tools, scope), run.calls if run else [], steps,
+            public.answer_fields, AnswerLedger(registry, tools, scope, public.metadata), run.calls if run else [], steps,
             expected_answer=cases[qid].get("final_answer"))
         # Submission events have a canonical copy in submits.jsonl. Agent
         # submission calls duplicate that copy; fallback has only SubmitRecord.
@@ -350,6 +366,7 @@ def strict_run(project_root: str | Path, run_id: str, *, paths_config="configs/p
             if row["group"] == "unknown":
                 row["group"] = next(iter(known_groups))
     report = {"run_id": run_id, "split": context.split, "source": context.source, "preregistration": context.preregistration,
+        **({"contracts_sha256": bundle.contracts_sha256} if bundle.version == 2 else {}),
         "placeholder_diagnosis": diagnosis, "conversion_sha256": conversion_sha,
         "input_fingerprint": conversion["input_fingerprint"],
         "evidence_evaluation": "offline pure AnswerGuard; runtime answer=off remains disabled",

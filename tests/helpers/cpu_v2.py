@@ -15,16 +15,16 @@ SCALAR_TOOLS = {"calc.add", "calc.mul", "calc.sub", "calc.diff", "calc.greater_t
                 "calc.volume", "logi.truck_trips"}
 
 
-def contracts():
-    return merge_contracts(extract_dora(ROOT / "third_party/DORA"), load_overrides(OVERRIDES))
+def contracts(overrides_path=OVERRIDES):
+    return merge_contracts(extract_dora(ROOT / "third_party/DORA"), load_overrides(overrides_path))
 
 
 def cases():
     return json.loads((ROOT / "tests/fixtures/cpu_scalar_cases.json").read_text(encoding="utf-8"))
 
 
-def configure(case):
-    case.contracts = contracts()
+def configure(case, overrides_path=OVERRIDES):
+    case.contracts = contracts(overrides_path)
     path = case.config.paths_config.parent / "cpu_v2_contracts.json"
     path.write_bytes(json_bytes(case.contracts.model_dump(mode="json")))
     case.config.contracts = path

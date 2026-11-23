@@ -1,0 +1,27 @@
+{
+  "invalid_sources": [
+    "@s99.area_m2",
+    "@s1.missing",
+    "@s0.mask_path",
+    "@s1.classes",
+    "@s1.area_m2.extra",
+    "@public.depth",
+    "@public.missing",
+    "@s-1.area_m2"
+  ],
+  "scalar_constants": {
+    "capacity": {
+      "role": "capacity_m3",
+      "value": 4.0
+    },
+    "depth": {
+      "role": "depth_m",
+      "value": 1.25
+    },
+    "limit": {
+      "role": "threshold",
+      "value": 1000.0
+    }
+  },
+  "synthetic": true
+}

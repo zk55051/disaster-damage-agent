@@ -185,7 +185,8 @@ class Executor:
             ctx = PreContext(tool, raw_args, resolve_records(raw_args, tool, registry,
                 allow_raw_paths=profile.allow_raw_paths), registry, self.contracts, session,
                 frozenset(c.call_id for c in self.sessions.calls[session.session] if c.status == "SUCCEEDED"),
-                schema=schema, allow_raw_paths=profile.allow_raw_paths)
+                schema=schema, allow_raw_paths=profile.allow_raw_paths,
+                calls=self.sessions.calls[session.session], public_metadata=self.sessions.task(session).metadata)
             # Sample receipt identity without interpreting any rule. Pure S0
             # consumes these errors at its fixed position after P1.
             for name, receipt in ctx.records.items():
@@ -215,7 +216,8 @@ class Executor:
                 observation = self._success(public_alias, step,
                     self.public_result(raw, {path: handle for handle, path in sources.items()}), [])
             else:
-                idem_key = idempotency_key(session.session, tool_name, resolved)
+                identity_args = ({"values": resolved, "scalar_sources": raw_args} if tool.scalar_flow else resolved)
+                idem_key = idempotency_key(session.session, tool_name, identity_args)
                 replay = lookup(self.sessions.calls[session.session], idem_key)
                 if replay is not None:
                     replay_of, raw = replay.call_id, copy.deepcopy(replay.raw_output)

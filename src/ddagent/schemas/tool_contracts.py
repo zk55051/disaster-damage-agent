@@ -121,6 +121,11 @@ class EmptyNote(ContractModel):
     semantics: Literal["missing_input", "empty_input"]
 
 
+class ScalarFlow(ContractModel):
+    inputs: dict[str, Literal["evidence", "area_m2", "volume_m3", "depth_m", "capacity_m3", "threshold"]]
+    outputs: list[str] = Field(min_length=1)
+
+
 class ToolSemantics(ContractModel):
     category: Category
     gpu: bool = False
@@ -135,6 +140,9 @@ class ToolSemantics(ContractModel):
                                           "buffer_empty_distance"]] = Field(default_factory=dict)
     warn_keys: list[str] = Field(default_factory=list)
     empty_notes: list[EmptyNote] = Field(default_factory=list)
+    scalar_flow: ScalarFlow | None = Field(default=None, exclude_if=lambda value: value is None)
+    scalar_quantities: dict[str, Literal["area_m2", "volume_m3"]] = Field(default_factory=dict,
+                                                                       exclude_if=lambda value: not value)
 
 
 class ToolOverride(ToolSemantics):
@@ -171,6 +179,8 @@ class Overrides(ContractModel):
         if self.version == 1 and "dora_tool_limit" in self.model_fields_set:
             raise ValueError("v1 does not accept dora_tool_limit")
         validate_tool_capacity(self.version, self.dora_tool_limit, len(self.initial_whitelist))
+        if self.version == 1 and any(tool.scalar_flow is not None or tool.scalar_quantities for tool in self.tools.values()):
+            raise ValueError("scalar_flow requires v2")
         _unique(self.initial_whitelist, "initial_whitelist")
         validate_gateway_tools(self.gateway_tools)
         return self
@@ -200,6 +210,16 @@ def validate_semantics(name: str, signature: StaticTool, semantics: ToolOverride
     for key, rule in semantics.output_exceptions.items():
         if key not in semantics.value_outputs or allowed_exceptions.get(name, {}).get(key) != rule:
             raise ValueError(f"{name}: invalid conditional output exception {key}")
+    flow = semantics.scalar_flow
+    if not set(semantics.scalar_quantities) <= set(semantics.value_outputs):
+        raise ValueError(f"{name}: scalar quantities must name declared value outputs")
+    if flow is not None:
+        if (semantics.category != "calc" or set(flow.inputs) != set(signature.params)
+                or not set(flow.inputs.values()) & {"evidence", "area_m2", "volume_m3"}
+                or any(p.annotation not in {"int", "float"} or not p.required for p in signature.params.values())
+                or len(set(flow.outputs)) != len(flow.outputs)
+                or not set(flow.outputs) <= set(semantics.value_outputs)):
+            raise ValueError(f"{name}: invalid scalar_flow inputs or derived outputs")
     if semantics.checkpoint is not None:
         from ddagent.dora_bridge.paths import safe_leaf
         safe_leaf(semantics.checkpoint)
@@ -255,6 +275,8 @@ class ContractsContent(ContractModel):
         if self.version == 1 and "dora_tool_limit" in self.model_fields_set:
             raise ValueError("v1 does not accept dora_tool_limit")
         validate_tool_capacity(self.version, self.dora_tool_limit, len(self.tools))
+        if self.version == 1 and any(tool.scalar_flow is not None or tool.scalar_quantities for tool in self.tools.values()):
+            raise ValueError("scalar_flow requires v2")
         if (self.whitelist_source == "formal") != (self.whitelist is not None):
             raise ValueError("whitelist provenance is inconsistent")
         if self.whitelist is not None and set(self.whitelist.tools) != set(self.tools):

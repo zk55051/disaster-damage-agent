@@ -177,6 +177,9 @@ SHA 与 warning，不把它冒充 DORA 写出的文件，不修改原信封、�
 - `scalar_dict`：逐键执行以上规则。
 
 **A2 必要步骤链**：从 value_ref 指向的调用沿输入句柄回溯：
+
+独立 scalar_v2 契约启用 scalar_flow 时，按 [17](17_scalar_provenance.md) 的显式参数来源、公开常量角色、派生终端字段与面积/体积声明检查；不进入下文 calc.div 的旧数值反查兼容分支。引用寻址在 S0 后解析并记录 Binding，业务链仍在 A2 按原 profile 处置；默认 v1 和未启用 scalar_flow 的契约保留下述行为。
+
 - 其 category 为 `stat`：上游必须有一个 SUCCEEDED 的 `perception` 调用产出的 `raster_mask`，且这条链上每个带 `classes` 参数的调用都显式传了非空 classes；
 - 其 category 为 `vector_op` 或 `poi`：上游同时包含损毁派生产物，以及 role=`vector_layer` 的原始输入；
 - `calc.div`：分子、分母必须各自来自满足上面规则的 value_ref（Agent 需在 evidence 中给出 `{"field": "@s5.ratio"}`，网关回溯 calc 调用的参数来源。若参数是字面数字，则按其值反查本会话中是否存在相等的 stat 输出，找不到即违规）。

@@ -3,9 +3,11 @@
 import copy
 import math
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from ddagent.guards.scalars import VALUE_REF, scalar_source
 from ddagent.ledger.handles import HandleRegistry
 from ddagent.schemas.calls import ToolCallRecord
 from ddagent.schemas.common import Scope
@@ -28,6 +30,7 @@ class AnswerLedger:
     registry: HandleRegistry
     tools: dict[str, ToolContract]
     scope: Scope
+    public_metadata: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -75,6 +78,21 @@ def stat_sources(value: Any, before_step: int, ledger: AnswerLedger,
 
 
 def has_required_chain(call: ToolCallRecord, ledger: AnswerLedger, calls: list[ToolCallRecord]) -> bool:
+    # A scalar DAG may reference one predecessor from both operands repeatedly.
+    # Cache only within this check, never across submissions or sessions.
+    memo: dict[str, bool] = {}
+
+    def visit(current: ToolCallRecord) -> bool:
+        if current.call_id not in memo:
+            memo[current.call_id] = False
+            memo[current.call_id] = _required_chain(current, ledger, calls, visit)
+        return memo[current.call_id]
+
+    return visit(call)
+
+
+def _required_chain(call: ToolCallRecord, ledger: AnswerLedger, calls: list[ToolCallRecord],
+                    visit: Callable[[ToolCallRecord], bool]) -> bool:
     scoped = {c.call_id: c for c in calls if c.status == "SUCCEEDED" and c.scope == ledger.scope}
 
     def trace(current: ToolCallRecord, active: frozenset[str]) -> tuple[bool, bool, bool]:
@@ -121,6 +139,30 @@ def has_required_chain(call: ToolCallRecord, ledger: AnswerLedger, calls: list[T
     tool = ledger.tools.get(call.tool)
     if tool is None:
         return False
+    if tool.scalar_flow is not None:
+        if call.call_id not in scoped:
+            return False
+        for name, role in tool.scalar_flow.inputs.items():
+            expression = call.llm_raw_args.get(name)
+            if not isinstance(expression, str):
+                return False
+            try:
+                value, origin = scalar_source(expression, role, ledger.tools, calls, ledger.scope,
+                                              call.step_idx, ledger.public_metadata)
+            except ValueError:
+                return False
+            bindings = [b for b in call.bindings if b.arg == name]
+            if (len(bindings) != 1 or bindings[0].source != expression or bindings[0].llm_value != expression
+                    or not is_number(bindings[0].bound_value) or bindings[0].bound_value != value
+                    or call.resolved_args is None or not is_number(call.resolved_args.get(name))
+                    or call.resolved_args[name] != value):
+                return False
+            if origin is not None:
+                if not visit(origin):
+                    return False
+            elif role in {"depth_m", "capacity_m3"} and value <= 0:
+                return False
+        return True
     if call.tool == "calc.div":
         args = effective_args(call)
         for name in ("a", "b"):
@@ -130,7 +172,7 @@ def has_required_chain(call: ToolCallRecord, ledger: AnswerLedger, calls: list[T
                     value, origin = resolve_value(value, calls, ledger.scope)
                 except ValueError:
                     return False
-                if origin.step_idx >= call.step_idx or not is_number(value) or not has_required_chain(origin, ledger, calls):
+                if origin.step_idx >= call.step_idx or not is_number(value) or not visit(origin):
                     return False
             elif is_number(value):
                 if not stat_sources(value, call.step_idx, ledger, calls):
@@ -144,6 +186,15 @@ def has_required_chain(call: ToolCallRecord, ledger: AnswerLedger, calls: list[T
     if tool.category in {"vector_op", "poi"}:
         return ok and damage and vector
     return False
+
+
+def has_answer_chain(ref: str, origin: ToolCallRecord, ledger: AnswerLedger, calls: list[ToolCallRecord]) -> bool:
+    tool = ledger.tools.get(origin.tool)
+    if tool and tool.scalar_flow:
+        match = VALUE_REF.fullmatch(ref)
+        if match is None or match[2] not in tool.scalar_flow.outputs:
+            return False
+    return has_required_chain(origin, ledger, calls)
 
 
 def check_answer(answer: dict, evidence: dict | None, answer_fields: dict[str, str],
@@ -181,7 +232,7 @@ def check_answer(answer: dict, evidence: dict | None, answer_fields: dict[str, s
             change = {"from": copy.deepcopy(value), "to": truth, "ref": ref}
             result.rewrites[name] = change
             issue("A1", name, "value rewritten to the supporting receipt", rewrite=True, detail=change)
-        if not has_required_chain(origin, ledger, calls):
+        if not has_answer_chain(ref, origin, ledger, calls):
             issue("A2", name, "required perception/classes or damage/facility chain is missing; compute it first")
 
     for name, kind in answer_fields.items():

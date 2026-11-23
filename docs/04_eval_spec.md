@@ -89,6 +89,8 @@ class Step:
 | 可回答题误拒率 | DORA 原题中，以 null + reason 提交的答案字段数 / 答案字段总数 | 微平均 |
 | 完成率 | 有被接受或 fallback 提交、且会话未 expired/infra_aborted 的题 / 全部清单题 | 每组 |
 
+v2 scalar_flow 的来源和终端字段检查与在线共用 has_answer_chain；eval strict 使用 --contracts 指定实际契约并匹配关闭会话的环境回执，不能用默认 8 工具表解释扩展调用。详见 [17](17_scalar_provenance.md)。
+
 另报 shadow 违规统计：按组、按检查编号统计 `shadow_events` 数量（例如 "G1 中 P6 违规 37 次"）。这是 G2 收益的机制证据。
 
 ## 6. R-gold 答案的值溯源映射（`pipelines/rgold.py`）

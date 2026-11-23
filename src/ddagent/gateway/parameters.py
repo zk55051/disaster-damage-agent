@@ -1,6 +1,7 @@
 """Static-signature JSON Schema and strict P1 validation for the T07 surface."""
 
 import math
+import re
 from typing import Any
 
 from ddagent.schemas.tool_contracts import ContractParam
@@ -35,7 +36,7 @@ def valid_type(value: Any, schema: dict) -> bool:
     if kind == "boolean":
         return type(value) is bool
     if kind == "string":
-        return isinstance(value, str)
+        return isinstance(value, str) and ("pattern" not in schema or re.fullmatch(schema["pattern"], value) is not None)
     if kind == "null":
         return value is None
     if kind == "object":

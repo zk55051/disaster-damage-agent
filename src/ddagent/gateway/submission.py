@@ -29,7 +29,7 @@ def submit(store: "SessionStore", session: Session, answer: dict, refs: dict | N
     if submitted_by == "fallback" and mode != "off":
         mode = "shadow"
     ledger = AnswerLedger(HandleRegistry(store.inputs[token], store.artifacts[token]), store.contracts.tools,
-                          evidence.scope_of(session))
+                          evidence.scope_of(session), task.metadata)
     checked = check_answer(answer, refs, task.answer_fields, ledger, store.calls[token]) if mode != "off" else AnswerCheck()
     verdict, retries = decide_answer(checked, session.answer_retries_left, mode)
     if submitted_by == "fallback" and checked.violations:

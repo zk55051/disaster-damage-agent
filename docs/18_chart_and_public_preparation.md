@@ -2,6 +2,8 @@
 
 2026-11-23，W。用户要求继续实现，项目完整后由本机提供公网服务，再接入比赛平台，并另开 GPT-6 Astra/xhigh 做防御检查。本批完成 tool.chart_data 的独立开发契约和合成验证，同时核对平台、域名候选和主机前置；未将本机映射到公网，未修改 DNS、系统防火墙或平台正式版本。执行记录见 [报告](codex_reports/N02_chart_v2.md)。
 
+后续已推进至 18 工具的空间统计开发契约，最新见 [19](19_spatial_statistics.md)。用户确认可登录现有域名控制台且已有邮箱转发；只读 MX/TXT 快照已保存，后续仅准备独立项目子域并保留邮件与现有 NS 配置。腾讯云账号暂无法登录，尚未核实可用服务器。以下仍保留 E1c 当时的检查与未验证边界。
+
 ## 1. 图表调用实现
 
 新增 configs/tool_contracts.chart_v2.overrides.example.yaml：version=2，显式 limit=16，保留 scalar_v2 的 15 个工具及来源语义，增加 tool.chart_data。默认 v1 和之前两个 v2 样例均不覆盖。签名来自固定 calculate.py，FakeBridge 复用原函数和 _nested_get/_normalize_label/_render_label_template 三个 helper，去装饰器后完整 AST 一致。为保留原版类型注解，仅在复制行保留明确的 Ruff 类型现代化例外；原有 30 个兼容函数 AST 不变。

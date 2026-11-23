@@ -999,3 +999,68 @@ def tool_chart_data(
             top_k=top_k,
             round_digits=round_digits,
         ))
+
+
+# Source: dora/tools/analysis.py L1125–L1143; Apache-2.0.
+@_tool_guard("ras.count_pixels")
+def ras_count_pixels(mask_path: str, classes: ListInt) -> str:
+    """
+    Count pixels per class.
+    """
+    mask = imread(mask_path)
+
+    counts = {}
+    for cls in classes:
+        counts[cls] = int(np.sum(mask == cls))
+
+    total = sum(counts.values())
+
+    result = {
+        "tool": "ras.count_pixels",
+        "counts": counts,
+        "total": total,
+        "classes": classes
+    }
+    return result
+
+
+# Source: dora/tools/analysis.py L2179–L2216; Apache-2.0.
+@_tool_guard("vec.max_polygon")
+def vec_max_polygon(vector_path: str, pixel_size_m: float = None, topk: int = 1) -> str:
+    """
+    Largest / top-K polygons of an existing vector layer.
+    """
+    _require_geo_deps("vec.max_polygon")
+    gdf = _read_vector_no_default_crs(vector_path)
+
+    if len(gdf) == 0:
+        top_areas = []
+        max_area = 0.0
+        max_pixels = 0
+    else:
+        if "area_m2" not in gdf or gdf["area_m2"].isna().all():
+            metric, scale = _metric_frame(gdf, pixel_size_m)
+            gdf["area_m2"] = (metric.geometry.area * (scale ** 2 if scale else 1)).values
+
+        if "pixel_count" not in gdf:
+            gdf["pixel_count"] = None
+
+        sorted_gdf = gdf.sort_values(by="area_m2", ascending=False)
+        top_slice = sorted_gdf.head(topk)
+        # Only select columns that actually exist to avoid KeyError on non-standard inputs
+        wanted_cols = ["id", "class", "pixel_count", "area_m2"]
+        avail_cols = [c for c in wanted_cols if c in top_slice.columns]
+        top_areas = top_slice[avail_cols].to_dict(orient="records")
+        max_area = float(top_slice.iloc[0]["area_m2"])
+        pc = top_slice.iloc[0].get("pixel_count") if "pixel_count" in top_slice.columns else None
+        max_pixels = int(pc) if pc is not None and pc == pc else None  # pc==pc filters NaN
+
+    result = {
+        "tool": "vec.max_polygon",
+        "max_area_m2": float(max_area),
+        "max_pixel_count": max_pixels,
+        "topk_polygons": top_areas,
+        "total_polygons": int(len(gdf)),
+        "vector_path": vector_path
+    }
+    return result

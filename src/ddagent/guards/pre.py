@@ -154,6 +154,8 @@ def check_P4(ctx: PreContext) -> list[GuardEvent]:
         elif param.kind == "vector_in":
             valid = ((isinstance(record, Artifact) and record.kind == "vector") or
                      (isinstance(record, InputRecord) and record.role == "vector_layer"))
+            if param.accepts:
+                valid = valid and isinstance(record, Artifact) and record.kind in param.accepts
         if isinstance(record, Artifact):
             expected = f"{ctx.session.run_id}/{ctx.session.task_id}/{ctx.session.attempt_id}/{record.handle}"
             valid = valid and record.call_id in ctx.succeeded_calls and record.key == expected
@@ -204,7 +206,7 @@ def check_P6(ctx: PreContext) -> list[GuardEvent | Rewrite]:
         bound, source = bound_gsd(image)
         original = ctx.args.get(name)
         if bound is None:
-            if param.required:
+            if param.required or param.require_bound_gsd:
                 result.append(guard_event("P6", "E-04", "reject", f"{name} has no GSD source", source="data",
                                          detail={"arg": name}))
             else:

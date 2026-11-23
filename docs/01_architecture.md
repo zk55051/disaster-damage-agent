@@ -290,3 +290,4 @@ runner/               transcript.jsonl、messages.json、usage.json（Runner 写
 | 18 | N02 E0/E1a：opt-in v2 的数量必须显式且参与哈希，独立导出并绑定实际冻结文件；首批 7 个 CPU 标量工具通过同一调用/审计链。positive_number 用于容量 P8，非有限结果在 Q1 失败 | 默认 v1 字节和 8 工具面保留，详见 [16](16_cpu_v2_contracts.md)；新标量 A2 来源链、余下工具和平台配额仍待完成，不将调用层验收称为业务链完成 |
 | 19 | N02 E1b：独立 scalar_v2 启用显式参数来源、公开常量角色和递归 A2；派生字段、面积/体积声明、幂等来源与离线指标一致 | 默认 v1 和原 cpu_v2 字节保留，详见 [17](17_scalar_provenance.md)；真实公开常量和 dev、余下工具及平台链继续按依赖推进 |
 | 20 | N02 E1c：独立 chart_v2 为 16 工具，增加有界字典字段/模板、精确回显和原版 chart_data 调用；图表数字不能单独满足 A2 | 旧契约、13 个 Schema 与 DORA 保持；详见 [18](18_chart_and_public_preparation.md)。本机公网仅完成方案准备，平台草稿只读核对，安全审计未通过，不将其标成上线 |
+| 21 | N02 E1d：独立 spatial_stats_v2 为 18 工具，加入像元计数和派生矢量最大面积；显式绑定像素 GSD、派生回执类型，保持 G3 损毁来源检查 | 旧契约/Schema 保持，详见 [19](19_spatial_statistics.md)；名称齐备覆盖 57/239，原始矢量直连及其余九个 analysis 工具待继续；邮箱 DNS 和公网入口未变更 |

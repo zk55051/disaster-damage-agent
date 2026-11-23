@@ -93,6 +93,7 @@ chart_v2 增加 ListOrDictStrAny 的对象/对象列表、Optional[str]/Optional
 ### 5.5 P4 上游接线与产物类型
 - `raster_in`：句柄必须是 `@s*`，且该产物 kind ∈ `accepts`（如 `ras.area.mask_path` 只接受 `raster_mask`）；传 `@in.*` 原始影像 → E-05。
 - `vector_in`：允许 `vector` 产物或 role = `vector_layer` 的 `@in.*`。
+- 独立 spatial_stats_v2 明确 accepts=[vector] 时，只允许已入账的派生 vector；留空保持上一行规则，其他 accepts 内容在契约合并时拒绝。vec.max_polygon 本批使用这个限制，原始矢量直连待后续验证，详见 [19](19_spatial_statistics.md)。
 - 产物所属调用必须为 SUCCEEDED（失败调用不会生成句柄，所以这一条自然成立；仍需检查）。
 
 ### 5.6 P5 类别
@@ -111,6 +112,8 @@ chart_v2 增加 ListOrDictStrAny 的对象/对象列表、Optional[str]/Optional
 1. 来源影像 InputRecord 的 `declared.pixel_size_m`（>0）；
 2. 否则，若文件 `is_projected` 且 `linear_unit` 为 metre，并且 |transform.a| 与 |transform.e| 相差 ≤1%，取 |transform.a|；
 3. 否则无来源：参数必填 → 拒绝 E-04；参数可选 → 不传，并记 warn。
+
+v2 显式 require_bound_gsd=true（仅允许 kind=gsd 且 only_if_frame=pixel）时，像素 frame 的可选参数也按无来源 E-04 处理；shadow 记录同一事件而不改原调用。默认 false 不改变旧契约字节或行为。vec.max_polygon 本批启用该语义，避免原版将缺 GSD 的几何面积沿用 max_area_m2 名称。
 
 改写：LLM 值与绑定值不同（含缺失、≤0）→ 用绑定值，记 E-03 rewrite 事件，detail 写 llm_value、bound_value、source。
 一致性：1 与 2 都存在且相差 >1% → 记 warn（以 1 为准，不阻断）。

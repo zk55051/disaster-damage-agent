@@ -42,6 +42,18 @@ SERVERS.update(dict.fromkeys(SCALAR_FUNCTIONS, "calculate"))
 FUNCTIONS.update(SCALAR_FUNCTIONS)
 SERVERS["tool.chart_data"] = "calculate"
 FUNCTIONS["tool.chart_data"] = cpu.tool_chart_data
+@cpu._tool_guard("ras.count_pixels")
+def _count_pixels(mask_path: str, classes: list[int]) -> str:
+    # The local rasterio reader raises RasterioIOError for an absent file;
+    # native skimage.imread raises FileNotFoundError (analysis.py L152–198).
+    if not Path(mask_path).exists():
+        raise FileNotFoundError(mask_path)
+    return cpu.ras_count_pixels(mask_path, classes)
+
+
+SPATIAL_STATS = {"ras.count_pixels": _count_pixels, "vec.max_polygon": cpu.vec_max_polygon}
+SERVERS.update(dict.fromkeys(SPATIAL_STATS, "analysis"))
+FUNCTIONS.update(SPATIAL_STATS)
 
 
 class FakeBridge(TaskLock):

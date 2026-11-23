@@ -102,6 +102,7 @@ class ParamSemantics(ContractModel):
     bind_from: str | None = None
     schema_from: str | None = None
     only_if_frame: Literal["pixel"] | None = None
+    require_bound_gsd: bool = Field(default=False, exclude_if=lambda value: not value)
 
 
 class ContractParam(StaticParam, ParamSemantics):
@@ -180,7 +181,7 @@ class Overrides(ContractModel):
             raise ValueError("v1 does not accept dora_tool_limit")
         validate_tool_capacity(self.version, self.dora_tool_limit, len(self.initial_whitelist))
         if self.version == 1 and any(tool.scalar_flow is not None or tool.scalar_quantities or
-                any(p.kind in {"field_path", "label_template"} for p in tool.params.values()) for tool in self.tools.values()):
+                any(p.kind in {"field_path", "label_template"} or p.require_bound_gsd for p in tool.params.values()) for tool in self.tools.values()):
             raise ValueError("extended semantics requires v2")
         _unique(self.initial_whitelist, "initial_whitelist")
         validate_gateway_tools(self.gateway_tools)
@@ -235,6 +236,10 @@ def validate_semantics(name: str, signature: StaticTool, semantics: ToolOverride
         if is_path_param(param, static) and (semantic is None or semantic.kind not in INPUT_KINDS):
             raise ValueError(f"{name}.{param}: path parameter must declare an input kind")
     for param, semantic in semantics.params.items():
+        if semantic.require_bound_gsd and (semantic.kind != "gsd" or semantic.only_if_frame != "pixel"):
+            raise ValueError(f"{name}.{param}: require_bound_gsd requires pixel-conditional gsd semantics")
+        if semantic.kind == "vector_in" and semantic.accepts and semantic.accepts != ["vector"]:
+            raise ValueError(f"{name}.{param}: vector_in accepts must be empty or [vector]")
         if semantic.kind in {"field_path", "label_template"} and signature.params[param].annotation not in {"str", "Optional[str]"}:
             raise ValueError(f"{name}.{param}: field syntax requires a string parameter")
         for field, needed in (("bind_from", "gsd"), ("schema_from", "classes")):
@@ -279,7 +284,7 @@ class ContractsContent(ContractModel):
             raise ValueError("v1 does not accept dora_tool_limit")
         validate_tool_capacity(self.version, self.dora_tool_limit, len(self.tools))
         if self.version == 1 and any(tool.scalar_flow is not None or tool.scalar_quantities or
-                any(p.kind in {"field_path", "label_template"} for p in tool.params.values()) for tool in self.tools.values()):
+                any(p.kind in {"field_path", "label_template"} or p.require_bound_gsd for p in tool.params.values()) for tool in self.tools.values()):
             raise ValueError("extended semantics requires v2")
         if (self.whitelist_source == "formal") != (self.whitelist is not None):
             raise ValueError("whitelist provenance is inconsistent")

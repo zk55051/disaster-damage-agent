@@ -369,6 +369,32 @@ def make_chart_cases(path: Path) -> None:
                     encoding="utf-8", newline="\n")
 
 
+def make_spatial_stats_cases(path: Path) -> None:
+    """Two fabricated rectangles, empty input, CRS and nullable metadata."""
+    features = []
+    for index, (left, width, pixels) in enumerate(((0, 2, 4), (5, 1, 1)), start=1):
+        features.append({"type": "Feature", "properties": {"id": index, "class": 3, "pixel_count": pixels},
+            "geometry": {"type": "Polygon", "coordinates": [[[left, 0], [left+width, 0],
+                [left+width, width], [left, width], [left, 0]]]}})
+    base = {"type": "FeatureCollection", "features": features}
+    cases = [
+        {"name": "pixel", "vector": base, "args": {"pixel_size_m": .5, "topk": 2},
+         "max_area_m2": 1., "total_polygons": 2, "selected": 2, "max_pixel_count": 4},
+        {"name": "world", "vector": {**base, "crs": {"type": "name", "properties": {"name": "EPSG:32628"}}},
+         "args": {"topk": 1}, "max_area_m2": 4., "total_polygons": 2, "selected": 1, "max_pixel_count": 4},
+        {"name": "empty", "vector": {"type": "FeatureCollection", "features": []},
+         "args": {}, "max_area_m2": 0., "total_polygons": 0, "selected": 0, "max_pixel_count": 0},
+        {"name": "missing_pixel_metadata", "vector": {"type": "FeatureCollection", "features": [
+            {**features[0], "properties": {"id": 1, "class": 3}}]}, "args": {"pixel_size_m": .5},
+         "max_area_m2": 1., "total_polygons": 1, "selected": 1, "max_pixel_count": None},
+        {"name": "zero_topk", "vector": base, "args": {"pixel_size_m": .5, "topk": 0}, "stub": True},
+        {"name": "missing_file_native_empty", "vector": None, "args": {}, "max_area_m2": 0.,
+         "total_polygons": 0, "selected": 0, "max_pixel_count": 0},
+    ]
+    path.write_text(json.dumps({"synthetic": True, "cases": cases}, sort_keys=True, indent=2) + "\n",
+                    encoding="utf-8", newline="\n")
+
+
 if __name__ == "__main__":
     import sys
 
@@ -390,3 +416,4 @@ if __name__ == "__main__":
     make_cpu_scalar_cases(Path(__file__).with_name("cpu_scalar_cases.json"))
     make_scalar_provenance_cases(Path(__file__).with_name("scalar_provenance_cases.json"))
     make_chart_cases(Path(__file__).with_name("chart_cases.json"))
+    make_spatial_stats_cases(Path(__file__).with_name("spatial_stats_cases.json"))

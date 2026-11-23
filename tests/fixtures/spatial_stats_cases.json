@@ -1,0 +1,335 @@
+{
+  "cases": [
+    {
+      "args": {
+        "pixel_size_m": 0.5,
+        "topk": 2
+      },
+      "max_area_m2": 1.0,
+      "max_pixel_count": 4,
+      "name": "pixel",
+      "selected": 2,
+      "total_polygons": 2,
+      "vector": {
+        "features": [
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    2,
+                    0
+                  ],
+                  [
+                    2,
+                    2
+                  ],
+                  [
+                    0,
+                    2
+                  ],
+                  [
+                    0,
+                    0
+                  ]
+                ]
+              ],
+              "type": "Polygon"
+            },
+            "properties": {
+              "class": 3,
+              "id": 1,
+              "pixel_count": 4
+            },
+            "type": "Feature"
+          },
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  [
+                    5,
+                    0
+                  ],
+                  [
+                    6,
+                    0
+                  ],
+                  [
+                    6,
+                    1
+                  ],
+                  [
+                    5,
+                    1
+                  ],
+                  [
+                    5,
+                    0
+                  ]
+                ]
+              ],
+              "type": "Polygon"
+            },
+            "properties": {
+              "class": 3,
+              "id": 2,
+              "pixel_count": 1
+            },
+            "type": "Feature"
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    },
+    {
+      "args": {
+        "topk": 1
+      },
+      "max_area_m2": 4.0,
+      "max_pixel_count": 4,
+      "name": "world",
+      "selected": 1,
+      "total_polygons": 2,
+      "vector": {
+        "crs": {
+          "properties": {
+            "name": "EPSG:32628"
+          },
+          "type": "name"
+        },
+        "features": [
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    2,
+                    0
+                  ],
+                  [
+                    2,
+                    2
+                  ],
+                  [
+                    0,
+                    2
+                  ],
+                  [
+                    0,
+                    0
+                  ]
+                ]
+              ],
+              "type": "Polygon"
+            },
+            "properties": {
+              "class": 3,
+              "id": 1,
+              "pixel_count": 4
+            },
+            "type": "Feature"
+          },
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  [
+                    5,
+                    0
+                  ],
+                  [
+                    6,
+                    0
+                  ],
+                  [
+                    6,
+                    1
+                  ],
+                  [
+                    5,
+                    1
+                  ],
+                  [
+                    5,
+                    0
+                  ]
+                ]
+              ],
+              "type": "Polygon"
+            },
+            "properties": {
+              "class": 3,
+              "id": 2,
+              "pixel_count": 1
+            },
+            "type": "Feature"
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    },
+    {
+      "args": {},
+      "max_area_m2": 0.0,
+      "max_pixel_count": 0,
+      "name": "empty",
+      "selected": 0,
+      "total_polygons": 0,
+      "vector": {
+        "features": [],
+        "type": "FeatureCollection"
+      }
+    },
+    {
+      "args": {
+        "pixel_size_m": 0.5
+      },
+      "max_area_m2": 1.0,
+      "max_pixel_count": null,
+      "name": "missing_pixel_metadata",
+      "selected": 1,
+      "total_polygons": 1,
+      "vector": {
+        "features": [
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    2,
+                    0
+                  ],
+                  [
+                    2,
+                    2
+                  ],
+                  [
+                    0,
+                    2
+                  ],
+                  [
+                    0,
+                    0
+                  ]
+                ]
+              ],
+              "type": "Polygon"
+            },
+            "properties": {
+              "class": 3,
+              "id": 1
+            },
+            "type": "Feature"
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    },
+    {
+      "args": {
+        "pixel_size_m": 0.5,
+        "topk": 0
+      },
+      "name": "zero_topk",
+      "stub": true,
+      "vector": {
+        "features": [
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    2,
+                    0
+                  ],
+                  [
+                    2,
+                    2
+                  ],
+                  [
+                    0,
+                    2
+                  ],
+                  [
+                    0,
+                    0
+                  ]
+                ]
+              ],
+              "type": "Polygon"
+            },
+            "properties": {
+              "class": 3,
+              "id": 1,
+              "pixel_count": 4
+            },
+            "type": "Feature"
+          },
+          {
+            "geometry": {
+              "coordinates": [
+                [
+                  [
+                    5,
+                    0
+                  ],
+                  [
+                    6,
+                    0
+                  ],
+                  [
+                    6,
+                    1
+                  ],
+                  [
+                    5,
+                    1
+                  ],
+                  [
+                    5,
+                    0
+                  ]
+                ]
+              ],
+              "type": "Polygon"
+            },
+            "properties": {
+              "class": 3,
+              "id": 2,
+              "pixel_count": 1
+            },
+            "type": "Feature"
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    },
+    {
+      "args": {},
+      "max_area_m2": 0.0,
+      "max_pixel_count": 0,
+      "name": "missing_file_native_empty",
+      "selected": 0,
+      "total_polygons": 0,
+      "vector": null
+    }
+  ],
+  "synthetic": true
+}

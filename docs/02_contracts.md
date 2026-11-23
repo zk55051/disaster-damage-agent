@@ -17,6 +17,8 @@ v2 可选 scalar_flow（完整参数来源角色映射和派生结果字段）�
 
 chart_v2 的参数 kind=field_path/label_template 也仅允许 v2，必须绑定静态 str/Optional[str]，参与工具契约哈希。前者为有长度上限的点分字典字段；后者仅支持同一语法的 {field} 替换，不代表文件或表达式执行。精确语法、可空规则和结果回显见 [18](18_chart_and_public_preparation.md)；不改变运行时 Record Schema。
 
+spatial_stats_v2 增加可选 require_bound_gsd：仅 v2 可启用，要求 kind=gsd 且 only_if_frame=pixel；默认 false 省略序列化，true 参与哈希。它要求像素 frame 的可选 GSD 也必须有明确来源，不改变静态签名或世界 frame 的量测。vector_in 明确 accepts=[vector] 时仅接受派生 Artifact，留空沿用原规则。详见 [19](19_spatial_statistics.md)；13 个运行时模型仍为 1.0。
+
 ## 2. 标识符（`ids.py`）
 
 | 名称 | 规则 | 示例 |

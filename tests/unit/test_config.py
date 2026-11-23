@@ -26,6 +26,7 @@ EXAMPLES = [
     ("tool_contracts.cpu_v2.overrides.example.yaml", load_overrides),
     ("tool_contracts.scalar_v2.overrides.example.yaml", load_overrides),
     ("tool_contracts.chart_v2.overrides.example.yaml", load_overrides),
+    ("tool_contracts.spatial_stats_v2.overrides.example.yaml", load_overrides),
 ]
 
 

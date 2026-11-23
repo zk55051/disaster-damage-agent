@@ -24,6 +24,7 @@ from ddagent.gateway.parameters import validate_args
 from ddagent.gateway.sessions import NewSession, SessionConflict, SessionStore, public_context
 from ddagent.gateway.transactions import begin as begin_transaction
 from ddagent.gateway.transactions import failed_record
+from ddagent.guards.fields import valid_field
 from ddagent.guards.post import check_outputs, event
 from ddagent.guards.pre import PreContext, resolve_records, run_pre_guard, schema_for
 from ddagent.guards.profiles import load_profile
@@ -36,6 +37,7 @@ from ddagent.schemas.calls import CallMetrics, Observation, ToolCallRecord
 from ddagent.schemas.common import Scope
 from ddagent.schemas.errors import ErrorObject, GuardEvent, make_error
 from ddagent.schemas.session import Session, StateTransition
+from ddagent.schemas.tool_contracts import ToolContract
 from ddagent.timeutil import parse_iso, utc_now_iso
 
 
@@ -124,6 +126,17 @@ class Executor:
                 if secret:
                     value = value.replace(secret, "[redacted]")
         return value
+
+    def public_tool_result(self, tool: ToolContract, args: dict, raw: dict, mapping: dict[str, str]) -> dict:
+        result = self.public_result(raw, mapping)
+        for name, param in tool.params.items():
+            if (param.kind == "field_path" and name in raw
+                    and raw[name] == args.get(name, param.default)
+                    and valid_field(raw[name], optional=not param.required)):
+                # Restore only exact, validated echoed fields after ordinary
+                # redaction; arbitrary tool strings and paths remain hidden.
+                result[name] = self.redact_secrets(raw[name])
+        return result
 
     async def handle_call(self, alias: str, arguments: dict) -> dict:
         public_alias = self.redact_secrets(alias) if re.fullmatch(r"[A-Za-z0-9_]{1,128}", alias) else "unknown"
@@ -287,7 +300,7 @@ class Executor:
                     records, mapping = await anyio.to_thread.run_sync(
                         commit_outputs, self.sessions.directory(session), step, post)
                     mapping.update({path: handle for handle, path in sources.items()})
-                    observation = self._success(public_alias, step, self.public_result(raw, mapping), records)
+                    observation = self._success(public_alias, step, self.public_tool_result(tool, resolved, raw, mapping), records)
                     if profile.pre_enforce & {f"P{i}" for i in range(2, 9)}:
                         # Rule messages/details contain handles and numbers,
                         # never filesystem paths. Preserve typed event fields.

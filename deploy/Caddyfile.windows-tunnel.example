@@ -1,0 +1,55 @@
+# Preparation only: validate with an installed current Caddy before use.
+# Tunnel target: http://127.0.0.1:56678, never the raw gateway or a LAN subnet.
+# Source: https://caddyserver.com/docs/caddyfile/options
+# Source: https://caddyserver.com/docs/caddyfile/directives/request_body
+{
+	admin off
+	persist_config off
+	auto_https off
+	# Preserve the project's redacted audit logs; do not log signed URLs or headers here.
+	log default {
+		output discard
+	}
+	servers {
+		max_header_size 32KB
+		timeouts {
+			read_header 10s
+			read_body 30s
+			idle 30s
+		}
+	}
+}
+
+http://127.0.0.1:56678 {
+	bind 127.0.0.1
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+	}
+	route {
+		@admin path /admin /admin/*
+		respond @admin 403
+
+		@gateway path /mcp /healthz /evidence/* /artifacts/*
+		handle @gateway {
+			# Wire cap includes the JSON-RPC envelope; the gateway's 1 MB args cap remains.
+			request_body {
+				max_size 2MB
+			}
+			reverse_proxy 127.0.0.1:56677 {
+				flush_interval -1
+				header_up -Cookie
+				header_up -Proxy-Authorization
+				header_up -Forwarded
+				header_up -X-Real-IP
+				transport http {
+					read_timeout 300s
+					write_timeout 300s
+				}
+			}
+		}
+		handle {
+			respond 404
+		}
+	}
+}

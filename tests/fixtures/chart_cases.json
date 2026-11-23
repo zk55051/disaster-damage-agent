@@ -1,0 +1,173 @@
+{
+  "cases": [
+    {
+      "args": {
+        "label_field": "name",
+        "round_digits": 2,
+        "sort_by": "rank",
+        "top_k": 1,
+        "value_field": "metrics.score",
+        "values": [
+          {
+            "metrics": {
+              "score": 2.346
+            },
+            "name": "north",
+            "rank": 2
+          },
+          {
+            "metrics": {
+              "score": 1.234
+            },
+            "name": "south",
+            "rank": 1
+          }
+        ]
+      },
+      "data": {
+        "north": 2.35
+      },
+      "name": "nested"
+    },
+    {
+      "args": {
+        "value_field": "area",
+        "values": {
+          "north": {
+            "area": 5
+          },
+          "south": {
+            "area": 2
+          }
+        }
+      },
+      "data": {
+        "north": 5.0,
+        "south": 2.0
+      },
+      "name": "dict"
+    },
+    {
+      "args": {
+        "value_field": "value",
+        "values": {
+          "north": 5,
+          "south": 0
+        }
+      },
+      "data": {
+        "north": 5.0,
+        "south": 0.0
+      },
+      "name": "scalar_mapping"
+    },
+    {
+      "args": {
+        "label_field": "name",
+        "value_field": "v",
+        "values": [
+          {
+            "name": "x",
+            "v": 1
+          },
+          {
+            "name": "x",
+            "v": 2
+          }
+        ]
+      },
+      "data": {
+        "x": 1.0,
+        "x (2)": 2.0
+      },
+      "name": "duplicates"
+    },
+    {
+      "args": {
+        "label_template": "r{item.row}c{item.col}",
+        "value_field": "v",
+        "values": [
+          {
+            "item": {
+              "col": 3,
+              "row": 2
+            },
+            "v": 4
+          }
+        ]
+      },
+      "data": {
+        "r2c3": 4.0
+      },
+      "name": "template"
+    },
+    {
+      "args": {
+        "round_digits": null,
+        "sort_by": null,
+        "top_k": null,
+        "value_field": "v",
+        "values": []
+      },
+      "data": {},
+      "name": "empty"
+    },
+    {
+      "args": {
+        "value_field": "v",
+        "values": [
+          {
+            "label": "empty"
+          }
+        ]
+      },
+      "data": {},
+      "name": "missing"
+    },
+    {
+      "args": {
+        "top_k": -1,
+        "value_field": "v",
+        "values": [
+          {
+            "v": 1
+          }
+        ]
+      },
+      "data": {},
+      "name": "negative_top_k"
+    },
+    {
+      "args": {
+        "fallback_label_field": "item.index",
+        "fallback_label_prefix": "zone",
+        "value_field": "v",
+        "values": [
+          {
+            "item": {
+              "index": 2
+            },
+            "v": 3
+          }
+        ]
+      },
+      "data": {
+        "zone2": 3.0
+      },
+      "name": "fallback"
+    },
+    {
+      "args": {
+        "value_field": "v",
+        "values": [
+          {
+            "v": "bad"
+          }
+        ]
+      },
+      "name": "bad_numeric",
+      "stub": true
+    }
+  ],
+  "synthetic": true
+}

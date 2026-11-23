@@ -17,10 +17,11 @@ import logging
 import math
 import os
 import os.path
+import re
 import warnings
 from contextvars import ContextVar
 from pathlib import Path
-from typing import Any
+from typing import Any, Dict, List, Optional  # noqa: UP035
 
 import geopandas as gpd
 import numpy as np
@@ -841,3 +842,160 @@ def logi_truck_trips(volume_m3: float, capacity_m3: float) -> str:
     except Exception as e:
         return json.dumps(_stub_result("logi.truck_trips", error=str(e),
                                        volume_m3=volume_m3, capacity_m3=capacity_m3))
+
+
+ListOrDictStrAny = list[dict[str, Any]] | dict[str, Any]
+
+
+# Source: dora/tools/calculate.py L36–L46; Apache-2.0.
+def _nested_get(value: Any, field_path: Optional[str]) -> Any:  # noqa: UP006, UP045
+    if field_path in (None, ""):
+        return value
+
+    current = value
+    for part in str(field_path).split("."):
+        if isinstance(current, dict):
+            current = current.get(part)
+        else:
+            return None
+    return current
+
+
+# Source: dora/tools/calculate.py L49–L53; Apache-2.0.
+def _normalize_label(value: Any) -> Optional[str]:  # noqa: UP006, UP045
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text or None
+
+
+# Source: dora/tools/calculate.py L56–L66; Apache-2.0.
+def _render_label_template(template: str, item: Dict[str, Any]) -> str:  # noqa: UP006, UP045
+    def repl(match: re.Match[str]) -> str:
+        token = match.group(1)
+        value = _nested_get(item, token)
+        if value is None:
+            return ""
+        if isinstance(value, float) and value.is_integer():
+            value = int(value)
+        return str(value)
+
+    return re.sub(r"\{([\w.]+)\}", repl, template)
+
+
+# Source: dora/tools/calculate.py L432–L546; Apache-2.0.
+def tool_chart_data(
+    values: ListOrDictStrAny,
+    value_field: str,
+    label_field: Optional[str] = None,  # noqa: UP006, UP045
+    fallback_label_field: Optional[str] = None,  # noqa: UP006, UP045
+    fallback_label_prefix: str = "",
+    label_template: Optional[str] = None,  # noqa: UP006, UP045
+    sort_by: Optional[str] = None,  # noqa: UP006, UP045
+    descending: bool = True,
+    top_k: Optional[int] = None,  # noqa: UP006, UP045
+    round_digits: Optional[int] = None,  # noqa: UP006, UP045
+) -> str:
+    try:
+        if not value_field:
+            raise ValueError("tool.chart_data: value_field is required.")
+
+        source_records: List[Dict[str, Any]] = []  # noqa: UP006, UP045
+        if isinstance(values, dict):
+            for key, item in values.items():
+                if isinstance(item, dict):
+                    normalized = dict(item)
+                    normalized.setdefault("__key__", key)
+                    source_records.append(normalized)
+                else:
+                    source_records.append({"__key__": key, value_field: item})
+        elif isinstance(values, list):
+            source_records = [item for item in values if isinstance(item, dict)]
+        else:
+            raise ValueError("tool.chart_data: values must be a list of dict records or a dict mapping labels to records.")
+
+        extracted = []
+        for idx, item in enumerate(source_records):
+            raw_value = _nested_get(item, value_field)
+            if raw_value is None:
+                continue
+            numeric_value = float(raw_value)
+
+            label = None
+            if label_template:
+                label = _render_label_template(label_template, item).strip()
+            if not label and label_field:
+                label = _normalize_label(_nested_get(item, label_field))
+            if not label and fallback_label_field:
+                fallback = _normalize_label(_nested_get(item, fallback_label_field))
+                if fallback is not None:
+                    label = f"{fallback_label_prefix}{fallback}"
+            if not label and "__key__" in item:
+                label = _normalize_label(item.get("__key__"))
+            if not label:
+                label = f"item_{idx}"
+
+            sort_value = idx
+            if sort_by:
+                raw_sort = _nested_get(item, sort_by)
+                try:
+                    sort_value = float(raw_sort)
+                except Exception:
+                    sort_value = numeric_value
+
+            extracted.append({
+                "label": label,
+                "value": numeric_value,
+                "sort_value": sort_value,
+                "source_index": idx,
+            })
+
+        if sort_by:
+            extracted.sort(key=lambda rec: rec["sort_value"], reverse=bool(descending))
+        if top_k is not None:
+            extracted = extracted[: max(int(top_k), 0)]
+
+        data: Dict[str, float] = {}  # noqa: UP006, UP045
+        records: List[Dict[str, Any]] = []  # noqa: UP006, UP045
+        seen_labels: Dict[str, int] = {}  # noqa: UP006, UP045
+        for rank, rec in enumerate(extracted, start=1):
+            label = rec["label"]
+            if label in seen_labels:
+                seen_labels[label] += 1
+                label = f"{label} ({seen_labels[label]})"
+            else:
+                seen_labels[label] = 1
+
+            value = rec["value"]
+            if round_digits is not None:
+                value = round(value, int(round_digits))
+
+            data[label] = value
+            records.append({
+                "rank": rank,
+                "label": label,
+                "value": value,
+                "source_index": rec["source_index"],
+            })
+
+        return json.dumps({
+            "tool": "tool.chart_data",
+            "data": data,
+            "records": records,
+            "source_count": len(source_records),
+            "kept_count": len(records),
+            "value_field": value_field,
+            "sort_by": sort_by,
+            "descending": bool(descending),
+        }, ensure_ascii=False)
+    except Exception as e:
+        return json.dumps(_stub_result(
+            "tool.chart_data",
+            error=str(e),
+            value_field=value_field,
+            label_field=label_field,
+            fallback_label_field=fallback_label_field,
+            sort_by=sort_by,
+            top_k=top_k,
+            round_digits=round_digits,
+        ))

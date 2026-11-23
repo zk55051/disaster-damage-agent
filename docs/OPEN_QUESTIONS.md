@@ -4,6 +4,9 @@ Codex 遇到规格歧义、规格错误或缺少外部信息时，在这里追�
 
 ## 当前状态索引（2026-11-23，N02接手后）
 
+- 最新 E1c：独立 chart_v2 接入 tool.chart_data，16 工具的名称齐备覆盖为 47/239；默认 v1、既有 v2、13 个 Schema 和固定 DORA 保持。详见 [18](18_chart_and_public_preparation.md)与[报告](codex_reports/N02_chart_v2.md)。下一批是 11 个 analysis 工具；下方 E1a/E1b 的下一步描述为历史阶段状态。
+- 用户已授权项目完整后使用本机提供公网服务、提供域名候选，并允许保留原平台草稿标签。仅完成 NS 和平台表单只读核对，未改 DNS/安装 MCP/开放隧道。用户指定的独立安全对话被平台机制中止，部分主机证据存在待处理项，不能当作审计通过；代理模板未验证，主机更新/防护与实际入口限制仍是上线前置。缺外部信息仅暂停相关步骤，继续本地实现。Google AI Pro 的 Colab 200 CCU 只作离线 GPU 候选，账号资格未代核。
+
 - E1b 的独立 scalar_v2 已实现显式来源、公开常量角色与 A2；工具数量仍为 15，默认 v1 和原 cpu_v2 字节保持。设计和限制见 [17](17_scalar_provenance.md) 与 [报告](codex_reports/N02_scalar_provenance.md)。本批没有需用户重新批准的路线选择；真实公开常量未生成，正式 dev、事件/缺件和平台配额保持原门槛，下一批转入 chart_data。下方 E1a“未放行 A2”指原 cpu_v2 的历史/保留行为。
 
 - E0/E1a 已落实本地 v2 显式数量/独立导出/实际文件快照绑定，7 个新增 CPU 标量可经过相同 Guard/审计链调用；默认 v1 字节与 8 工具面保留，opt-in v2 为 15 工具。当前仍未给新标量终端答案放行 A2，下一小批先处理必要来源链，再做 chart_data/空间工具。详见 [16](16_cpu_v2_contracts.md)和 [E1a 报告](codex_reports/N02_cpu_v2.md)。未做真实切分、冻结、GPU/LLM 或平台部署。

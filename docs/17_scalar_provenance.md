@@ -2,6 +2,8 @@
 
 2026-11-23。接续 [16](16_cpu_v2_contracts.md)，本批实现带显式来源的标量计算与答案链；工具仍为 15 个，不增加名称覆盖。独立样例为 configs/tool_contracts.scalar_v2.overrides.example.yaml。原 v1、上一批 cpu_v2 样例及其导出字节保留。没有读取真实题目、提取真实常量或执行正式 dev/test，验收用合成数据，执行记录见 [报告](codex_reports/N02_scalar_provenance.md)。
 
+后续 chart_data 已在独立 chart_v2 中实现，当前开发契约为 16 工具；最新结果和接续顺序见 [18](18_chart_and_public_preparation.md)。本文件保留 E1b 的实现与当时下一批设计，scalar_v2 样例字节不覆盖。
+
 ## 1. 已确定并实施的设计
 
 独立工具契约 v2 增加两个可选语义字段，均参与 contracts_sha256：

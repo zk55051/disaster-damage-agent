@@ -4,18 +4,27 @@ import math
 import re
 from typing import Any
 
+from ddagent.guards.fields import FIELD
 from ddagent.schemas.tool_contracts import ContractParam
 
 
 def parameter_schema(param: ContractParam) -> dict:
     annotation = param.annotation
+    if annotation in {"Optional[str]", "Optional[int]"}:
+        annotation = annotation[len("Optional["):-1]
     schemas = {"str": {"type": "string"}, "float": {"type": "number"}, "int": {"type": "integer"},
                "bool": {"type": "boolean"}, "ListInt": {"type": "array", "items": {"type": "integer"}},
                "OptListInt": {"type": "array", "items": {"type": "integer"}},
-               "dict": {"type": "object"}, "Any": {}}
+               "dict": {"type": "object"}, "Any": {},
+               "ListOrDictStrAny": {"anyOf": [{"type": "array", "items": {"type": "object"}}, {"type": "object"}]}}
     if annotation not in schemas:
         raise ValueError("unsupported static annotation in gateway whitelist")
     schema = dict(schemas[annotation])
+    if param.kind == "field_path":
+        schema.update(pattern="^(?:" + FIELD + ("|" if not param.required else "") + ")$", maxLength=256,
+                      description="Dictionary field segments separated by dots; never a file path")
+    elif param.kind == "label_template":
+        schema.update(maxLength=2048, description="Literal label with dictionary tokens such as r{item.row}; no executable expressions")
     if not param.required:
         schema["default"] = param.default
         if param.default is None:

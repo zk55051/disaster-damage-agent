@@ -40,6 +40,8 @@ SCALAR_FUNCTIONS = {"calc.add": cpu.calc_add, "calc.mul": cpu.calc_mul, "calc.su
                     "calc.volume": cpu.calc_volume, "logi.truck_trips": cpu.logi_truck_trips}
 SERVERS.update(dict.fromkeys(SCALAR_FUNCTIONS, "calculate"))
 FUNCTIONS.update(SCALAR_FUNCTIONS)
+SERVERS["tool.chart_data"] = "calculate"
+FUNCTIONS["tool.chart_data"] = cpu.tool_chart_data
 
 
 class FakeBridge(TaskLock):

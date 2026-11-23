@@ -72,7 +72,7 @@ class DoraToolsSchema(ContractModel):
 
 ParamKind = Literal[
     "image_in", "raster_in", "vector_in", "classes", "gsd", "distance_m", "number",
-    "denominator", "positive_number", "json_data", "string", "bool",
+    "denominator", "positive_number", "json_data", "string", "bool", "field_path", "label_template",
 ]
 INPUT_KINDS = {"image_in", "raster_in", "vector_in"}
 GATEWAY_TOOLS = {"meta_inspect_scene", "ledger_list_artifacts", "task_submit_answer", "task_open"}
@@ -179,8 +179,9 @@ class Overrides(ContractModel):
         if self.version == 1 and "dora_tool_limit" in self.model_fields_set:
             raise ValueError("v1 does not accept dora_tool_limit")
         validate_tool_capacity(self.version, self.dora_tool_limit, len(self.initial_whitelist))
-        if self.version == 1 and any(tool.scalar_flow is not None or tool.scalar_quantities for tool in self.tools.values()):
-            raise ValueError("scalar_flow requires v2")
+        if self.version == 1 and any(tool.scalar_flow is not None or tool.scalar_quantities or
+                any(p.kind in {"field_path", "label_template"} for p in tool.params.values()) for tool in self.tools.values()):
+            raise ValueError("extended semantics requires v2")
         _unique(self.initial_whitelist, "initial_whitelist")
         validate_gateway_tools(self.gateway_tools)
         return self
@@ -234,6 +235,8 @@ def validate_semantics(name: str, signature: StaticTool, semantics: ToolOverride
         if is_path_param(param, static) and (semantic is None or semantic.kind not in INPUT_KINDS):
             raise ValueError(f"{name}.{param}: path parameter must declare an input kind")
     for param, semantic in semantics.params.items():
+        if semantic.kind in {"field_path", "label_template"} and signature.params[param].annotation not in {"str", "Optional[str]"}:
+            raise ValueError(f"{name}.{param}: field syntax requires a string parameter")
         for field, needed in (("bind_from", "gsd"), ("schema_from", "classes")):
             ref = getattr(semantic, field)
             if semantic.kind == needed or ref is not None:
@@ -275,8 +278,9 @@ class ContractsContent(ContractModel):
         if self.version == 1 and "dora_tool_limit" in self.model_fields_set:
             raise ValueError("v1 does not accept dora_tool_limit")
         validate_tool_capacity(self.version, self.dora_tool_limit, len(self.tools))
-        if self.version == 1 and any(tool.scalar_flow is not None or tool.scalar_quantities for tool in self.tools.values()):
-            raise ValueError("scalar_flow requires v2")
+        if self.version == 1 and any(tool.scalar_flow is not None or tool.scalar_quantities or
+                any(p.kind in {"field_path", "label_template"} for p in tool.params.values()) for tool in self.tools.values()):
+            raise ValueError("extended semantics requires v2")
         if (self.whitelist_source == "formal") != (self.whitelist is not None):
             raise ValueError("whitelist provenance is inconsistent")
         if self.whitelist is not None and set(self.whitelist.tools) != set(self.tools):

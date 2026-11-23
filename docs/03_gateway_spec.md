@@ -74,10 +74,13 @@ v2 显式使用 `--overrides <v2 YAML> --out-dir <独立目录>`：Overrides 与
 ### 5.1 S0 句柄与作用域（所有 profile 都 enforce）
 - kind 为 `image_in`/`raster_in`/`vector_in` 的参数，值必须是本会话存在的句柄；否则 E-05（message 列出本会话可用句柄）。
 - 任何 string 参数若"像原始路径"（02 §2.1），都返回 E-05。replay profile 例外（评测端内部调用）。
+- v2 明确声明为 field_path/label_template 且已通过 P1 的参数，按 [18](18_chart_and_public_preparation.md) 的字典字段语义处理；只豁免该参数位置的通用路径启发式。其他字符串及 JSON 数据内所有嵌套键/值仍执行 S0，不以工具名或整个对象豁免。
 - 句柄解析为内部绝对路径，写入 resolved_args。
 
 ### 5.2 P1 Schema（所有 profile 都 enforce）
 必填参数齐全；不认识的参数 → E-01；类型：`number` 接受 int/float（bool 除外），list 参数接受原生列表或 JSON 字符串（规范化已处理）。
+
+chart_v2 增加 ListOrDictStrAny 的对象/对象列表、Optional[str]/Optional[int]；bool 和 int 保持严格区分。声明字段为 `[A-Za-z0-9_-]+` 点分段且总长≤256；模板≤2048，只允许合法 {field} token，拒绝残留括号或原始路径。P1 校验在 S0 的字段豁免前执行，详见 [18](18_chart_and_public_preparation.md)。
 
 ### 5.3 P2 模态与尺寸
 - 工具 `modality` 中列出的参数：对应 InputRecord 的 `declared.modality` 必须在允许列表中，否则 E-13（hint 中给出按模态可用的工具，如 `{"optical+sar": "seg_building_damage_opt_sar"}`）。

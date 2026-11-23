@@ -36,7 +36,11 @@ def check_S0(ctx: "PreContext") -> list[GuardEvent]:
                 return [guard_event("S0", "E-05", "reject",
                     "file arguments require a handle from this session; available: " + ", ".join(available),
                     detail={"arg": name, "hint": hint})]
-    if not ctx.allow_raw_paths and any(looks_like_raw_path(value) for value in strings(ctx.args)):
+    # P1 has validated these exact scalar parameter positions. Nested records
+    # and every other string still pass through the original S0 path check.
+    scanned = {name: value for name, value in ctx.args.items() if not (
+        ctx.tool and name in ctx.tool.params and ctx.tool.params[name].kind in {"field_path", "label_template"})}
+    if not ctx.allow_raw_paths and any(looks_like_raw_path(value) for value in strings(scanned)):
         return [guard_event("S0", "E-05", "reject", "raw paths and URLs are not allowed; use session handles",
                             detail={"hint": hint})]
     if ctx.scope_errors:

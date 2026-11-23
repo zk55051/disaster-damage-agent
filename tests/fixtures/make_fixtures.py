@@ -343,6 +343,32 @@ def make_scalar_provenance_cases(path: Path) -> None:
     path.write_text(json.dumps(payload, sort_keys=True, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
+def make_chart_cases(path: Path) -> None:
+    """Fabricated chart records, including native empty and error behavior."""
+    cases = [
+        {"name": "nested", "args": {"values": [{"name": "north", "metrics": {"score": 2.346}, "rank": 2},
+            {"name": "south", "metrics": {"score": 1.234}, "rank": 1}], "value_field": "metrics.score",
+            "label_field": "name", "sort_by": "rank", "round_digits": 2, "top_k": 1}, "data": {"north": 2.35}},
+        {"name": "dict", "args": {"values": {"north": {"area": 5}, "south": {"area": 2}}, "value_field": "area"},
+         "data": {"north": 5., "south": 2.}},
+        {"name": "scalar_mapping", "args": {"values": {"north": 5, "south": 0}, "value_field": "value"},
+         "data": {"north": 5., "south": 0.}},
+        {"name": "duplicates", "args": {"values": [{"name": "x", "v": 1}, {"name": "x", "v": 2}],
+         "value_field": "v", "label_field": "name"}, "data": {"x": 1., "x (2)": 2.}},
+        {"name": "template", "args": {"values": [{"item": {"row": 2, "col": 3}, "v": 4}],
+         "value_field": "v", "label_template": "r{item.row}c{item.col}"}, "data": {"r2c3": 4.}},
+        {"name": "empty", "args": {"values": [], "value_field": "v", "sort_by": None, "top_k": None,
+         "round_digits": None}, "data": {}},
+        {"name": "missing", "args": {"values": [{"label": "empty"}], "value_field": "v"}, "data": {}},
+        {"name": "negative_top_k", "args": {"values": [{"v": 1}], "value_field": "v", "top_k": -1}, "data": {}},
+        {"name": "fallback", "args": {"values": [{"item": {"index": 2}, "v": 3}], "value_field": "v",
+         "fallback_label_field": "item.index", "fallback_label_prefix": "zone"}, "data": {"zone2": 3.}},
+        {"name": "bad_numeric", "args": {"values": [{"v": "bad"}], "value_field": "v"}, "stub": True},
+    ]
+    path.write_text(json.dumps({"synthetic": True, "cases": cases}, sort_keys=True, indent=2) + "\n",
+                    encoding="utf-8", newline="\n")
+
+
 if __name__ == "__main__":
     import sys
 
@@ -363,3 +389,4 @@ if __name__ == "__main__":
     make_inventory_shapes(Path(__file__).with_name("inventory_shapes.json"))
     make_cpu_scalar_cases(Path(__file__).with_name("cpu_scalar_cases.json"))
     make_scalar_provenance_cases(Path(__file__).with_name("scalar_provenance_cases.json"))
+    make_chart_cases(Path(__file__).with_name("chart_cases.json"))

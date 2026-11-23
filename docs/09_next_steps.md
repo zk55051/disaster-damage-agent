@@ -10,6 +10,8 @@
 
 后续 E1b 已实现独立 scalar_v2 的显式来源、公开常量角色与递归 A2，包含来源敏感幂等、感知缓存/恢复和离线指标一致性；详见 [17](17_scalar_provenance.md) 和 [E1b 报告](codex_reports/N02_scalar_provenance.md)。工具仍为 15 个，真实公开常量未生成，默认与原 cpu_v2 保留。下一批转入 chart_data 的专门结构/字段路径，再按 15 继续空间工具；既有真实数据/平台门槛保持。
 
+最新 E1c 已接入 tool.chart_data，独立 chart_v2 为 16 工具，名称齐备覆盖 47/239；详见 [18](18_chart_and_public_preparation.md) 和 [报告](codex_reports/N02_chart_v2.md)。下一批继续 11 个 analysis 工具的源码语义和合成端到端验证。用户已明确要求项目完整后由本机提供公网服务，已提供域名候选并允许保留平台草稿标签；本轮仅核对草稿/HTTP MCP 表单和 NS，准备回环代理模板。安全新对话被平台机制中止，主机/代理/隧道验收尚缺，不能提前开放公网。上方“下一批 chart_data”是此前阶段记录，以本段和 18 为当前状态。
+
 ## 1. 当前起点
 
 T00–T18 已授权的离线工程流程收尾，代码基线为 `c28f4f162e84620a6447276e4dc05b3ba167e810`。父侧最终独立验证：1587 项默认测试、94 项固定 DORA CPU 测试、Ruff/diff、七组专项和合成演练 27 项审计通过；检查前后 HEAD/工作区/DORA 均稳定且 clean。19 个阶段分支提交全部包含在该基线，旧分支保留，未 merge/push。证据见 [验收汇总](codex_reports/T00_T18_acceptance.md)。后续文档提交不代表重新执行了代码测试。

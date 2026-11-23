@@ -15,6 +15,8 @@
 
 v2 可选 scalar_flow（完整参数来源角色映射和派生结果字段）与 scalar_quantities（声明结果的面积/体积角色）也参与该哈希，未启用时省略；v1 禁用。公开常量存于 PublicTask.metadata.scalar_constants，每项恰含 role/value，来源绑定复用原 Binding 的 source 字符串。详细字段、角色和检查边界以 [17](17_scalar_provenance.md) 为准；13 个运行时模型仍为 1.0。
 
+chart_v2 的参数 kind=field_path/label_template 也仅允许 v2，必须绑定静态 str/Optional[str]，参与工具契约哈希。前者为有长度上限的点分字典字段；后者仅支持同一语法的 {field} 替换，不代表文件或表达式执行。精确语法、可空规则和结果回显见 [18](18_chart_and_public_preparation.md)；不改变运行时 Record Schema。
+
 ## 2. 标识符（`ids.py`）
 
 | 名称 | 规则 | 示例 |

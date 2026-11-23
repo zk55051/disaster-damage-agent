@@ -7,6 +7,7 @@ from typing import Any
 from ddagent.contracts.loader import Contracts
 from ddagent.gateway.parameters import parameter_schema, validate_args
 from ddagent.guards.events import guard_event, rejection_error
+from ddagent.guards.fields import valid_field, valid_template
 from ddagent.guards.frames import bound_gsd, gsd_candidates, source_image, within_one_percent
 from ddagent.guards.profiles import Profile
 from ddagent.guards.scalars import EVIDENCE_ROLES, SOURCE_PATTERN, resolve_scalars
@@ -88,7 +89,11 @@ def resolve_records(args: dict, tool: ToolContract | None, registry: HandleRegis
 
 def check_P1(ctx: PreContext) -> list[GuardEvent]:
     schema = ctx.schema or (schema_for(ctx.tool) if ctx.tool else None)
-    if schema is None or not validate_args(ctx.args, schema):
+    field_errors = ctx.tool and any(
+        (param.kind == "field_path" and not valid_field(ctx.args[name], optional=not param.required)) or
+        (param.kind == "label_template" and not valid_template(ctx.args[name]))
+        for name, param in ctx.tool.params.items() if name in ctx.args)
+    if schema is None or not validate_args(ctx.args, schema) or field_errors:
         return [guard_event("P1", "E-01", "reject", "tool is not allowed or arguments do not match schema",
                             detail={"hint": {"available_tools": sorted(ctx.contracts.alias_to_dotted)}})]
     return []

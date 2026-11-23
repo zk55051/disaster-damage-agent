@@ -295,7 +295,7 @@ def strict_run(project_root: str | Path, run_id: str, *, paths_config="configs/p
     conversion_sha = sha256_file_uncached(paths.eval_root / run_id / "conversion.json")
     if set(conversion["task_ids"]) != set(context.public):
         raise ValueError("run evaluation selection changed; convert a new run ID")
-    references = dora_records(conversion["rref_dir"]) if context.source == "rref" else {}
+    references = dora_records(conversion["rref_dir"], context.public) if context.source == "rref" else {}
     # Reuse T13's exact development provenance and ambiguity boundaries.
     from types import SimpleNamespace
 

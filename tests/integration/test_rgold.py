@@ -38,7 +38,8 @@ def setup(c, name="wrapped"):
     tasks = c.paths.data_full / "tasks"
     tasks.mkdir(parents=True)
     task = cases()[name]
-    (tasks / "fabricated.json").write_text(json.dumps([{"sample_id": "synthetic_0", "tasks": [task]}]), encoding="utf-8")
+    (tasks / "t1_perception_and_assessment.json").write_text(
+        json.dumps([{"sample_id": "synthetic_0", "tasks": [task]}]), encoding="utf-8")
     manifest = c.paths.public_tasks / "dev/synthetic_0_task0.json"
     public = json.loads(manifest.read_text(encoding="utf-8"))
     public["answer_fields"] = {"area": "scalar_continuous", "ratio": "scalar_continuous", "missing": "scalar_continuous"}
@@ -149,7 +150,7 @@ async def test_shadow_violations_fail_dev_gate_but_do_not_change_replay(gateway_
     monkeypatch.setenv("DDA_SIGNING_SECRET", "s" * 48)
     c = gateway_case
     root = setup(c)
-    source = c.paths.data_full / "tasks/fabricated.json"
+    source = c.paths.data_full / "tasks/t1_perception_and_assessment.json"
     data = json.loads(source.read_text(encoding="utf-8"))
     data[0]["tasks"][0]["trajectory"][1]["args"]["calls"][0]["args"]["pixel_size_m"] = .8
     source.write_text(json.dumps(data), encoding="utf-8")

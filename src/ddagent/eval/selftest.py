@@ -6,6 +6,7 @@ from uuid import uuid4
 
 from ddagent.data.dora_compat import TASKS
 from ddagent.data.io import json_bytes, publish_files, read_json
+from ddagent.data.task_identity import project_task_id
 from ddagent.eval.gold_filter import canonical_task_ids, filter_gold
 from ddagent.eval.official import (
     TRAJECTORY_METRICS,
@@ -61,7 +62,9 @@ def selftest(project_root: str | Path, task_ids: list[str], *, paths_config: str
         lines = []
         for sample in read_json(source):
             for index, task in enumerate(sample["tasks"]):
-                qid = f"{sample['sample_id']}_task{index}"
+                native = f"{sample['sample_id']}_task{index}"
+                scoped = project_task_id(stem, sample['sample_id'], index)
+                qid = scoped if scoped in public else native
                 if qid not in public:
                     continue
                 if public[qid].source_sha256 != manifest["source_tasks_sha256"][stem + ".json"]:

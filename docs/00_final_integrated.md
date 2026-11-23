@@ -89,7 +89,7 @@
 | F12 | `vec.intersect`：一侧有 CRS、一侧没有时只记告警；两侧 CRS 不同则重投影；代码注释承认像素坐标数据可能被误读为 EPSG:4326。 | 叠加前要检查坐标框架（P7） | 【源码】`analysis.py` L2017–2075 |
 | F13 | Runner 单题墙钟上限 900 s，`recursion_limit=50`；超时时已执行的轨迹不保存（`trajectory` 为空）。两项都可在模型配置的 `agent` 段覆盖。 | 网关要逐步记账；R-ref 可设为与本项目相同的截止时间 | 【源码】`runner.py` L32–34、L218–233；`run_benchmark.py` L75 |
 | F14 | `run_benchmark.py` 原生支持 `--question-ids`、`--limit`、`--tasks`。`--dry-run` 会按过滤后的题检查输入文件，但要求 13 个权重全部存在、且恰好加载 108 个工具，所以只下载建筑权重时必然失败。 | 单题运行不必另写运行器；dry-run 不能代替推理验收 | 【源码】`run_benchmark.py` L33–65 |
-| F15 | `question_id = <sample_id>_task<i>`。Agent 看到的上下文 = 样本元数据（不含 tasks，含 `input_data` 与 `classes`）+ 题目 + 答案字段说明；提示词要求无法计算的字段填 null。 | 契约直接复用 DORA 字段 | 【源码】`benchmark.py` L56–94；`prompts.py` L21–31、L81–103 |
+| F15 | 原生 `question_id = <sample_id>_task<i>` 仅在来源维度内唯一；原版还提供 `task_scoped_question_id`。Agent 看到的上下文 = 样本元数据（不含 tasks，含 `input_data` 与 `classes`）+ 题目 + 答案字段说明；提示词要求无法计算的字段填 null。 | N02 用户已批准内部 task_id 加稳定任务代码前缀；官方导出恢复原 ID，其他 DORA 字段保持 | 【源码】`benchmark.py` L56–94；`prompts.py` L21–31、L81–103 |
 | F16 | 金标准轨迹回放的 v1.1 平均分为 80.80（T1 76.35）。它是"规划与参数 oracle"，不是完美答案 oracle，也不是 Agent 不可超越的严格上限。v1.1 榜单目前只有 Claude-Opus-5.5（61.42）与 Claude-Sonnet-4.6（58.56）两个模型。 | R-gold 只作参考线 | 【官方页】README |
 | F17 | README 写感知工具需要 ≥12 GB 显存的 CUDA GPU（可退到 CPU，很慢）；Python 3.11，Linux、Windows、macOS 均支持；`torch==2.11.0` + cu128；GDAL/PROJ/GEOS 随 wheel 提供，Windows 原生环境可用。 | 本地 Windows 环境可保留 | 【官方页】README |
 | F18 | PyTorch 2.11 的 cu128 构建最低支持 Turing（sm_75），移除 Volta（V100，sm_70）；cu126 仍含 Volta。RTX 4060 Laptop（sm_89）与 T4（sm_75）都在支持范围内。 | 禁用 V100 | 【官方页】PyTorch #172351 |
@@ -170,7 +170,7 @@ DORA runner 自身的单题上限就是 900 s，引用的 MCP 节点上限也是
 所有结构用 pydantic v2 定义并导出 JSON Schema（Draft 2020-12），带 `schema_version`。下面是字段规范，不是 Schema 本身。
 
 ### 6.1 ID 与作用域
-- `run_id`：一次实验运行（如 `exp1126-G2-rep1`）。`task_id` = DORA `question_id`（`<sample_id>_task<i>`）。`attempt_id`：同一题的第几次尝试（a1、a2…）。`step_idx`：attempt 内的工具调用序号。`event_id`：由 `sample_id` 推导（规则待数据核实，§9.2）。
+- `run_id`：一次实验运行（如 `exp1126-G2-rep1`）。新 `task_id` = `tN__<DORA原生question_id>`，详见 02 §2 与 N02 用户批准的跨维度身份修复；原生 ID 仍为 `<sample_id>_task<i>`，官方导出恢复它并保留维度。`attempt_id`：同一题的第几次尝试（a1、a2…）。`step_idx`：attempt 内的工具调用序号。`event_id`：由 `sample_id` 推导（规则待数据核实，§9.2）。
 - 产物句柄写作 `@<name>`，只在 `(run_id, task_id, attempt_id)` 内有效，全局键为 `{run_id}/{task_id}/{attempt_id}/@<name>`；跨作用域引用一律拒绝。
 - **所有组（G0–G3）使用同一句柄接口**：输入与产物都以句柄出现在上下文里。G1 的网关只做句柄解析与作用域限制，不做类型、来源与数值校验。
 - 隔离测试（R-4 前置条件）：两题交替、同一题重复、调用中途取消，三种情况下都不得出现串题或旧文件被提交。

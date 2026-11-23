@@ -28,7 +28,7 @@ def test_data_cli_successes_and_45_event_gate(synthetic_project):
     for file in tasks.glob("*.json"):
         file.unlink()
     samples = [{**template, "sample_id": f"synthetic_event{i}_01"} for i in range(45)]
-    (tasks / "synthetic.json").write_text(json.dumps(samples), encoding="utf-8")
+    (tasks / "t1_perception_and_assessment.json").write_text(json.dumps(samples), encoding="utf-8")
     result = run(root, "data", "inventory")
     assert result.returncode == 0, result.stderr
     from ddagent.contracts.merge import load_whitelist

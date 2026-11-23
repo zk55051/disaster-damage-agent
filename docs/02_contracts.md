@@ -16,14 +16,17 @@
 | 名称 | 规则 | 示例 |
 | :--- | :--- | :--- |
 | `run_id` | `^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$` | `exp1126-G2-rep1`、`exp1126-AA-G3-rep1`、`exp1126-RREF`、`exp1126-RGOLD`、`demo-20261128`、`faults1126-F04-G2` |
-| `task_id` | 等于 DORA `question_id` = `<sample_id>_task<i>` | `la_palma_volcano_00000516_task0` |
+| `task_id` | 新记录为 `<任务代码>__<原生question_id>`；任务代码是固定 TASKS 的 t1–t5，原生 question_id 仍为 `<sample_id>_task<i>` | `t1__la_palma_volcano_00000516_task0` |
 | `attempt_id` | `^a[1-9][0-9]*$` | `a1` |
 | `session` | `s-` + 16 位小写十六进制（`secrets.token_hex(8)`） | `s-7f3a09c1d2e4b5a6` |
 | `call_id` | `c-` + 4 位补零的 step_idx | `c-0003` |
-| `session_dir_id` | `<run_id>__<task_id>__<attempt_id>`，只保留 `[A-Za-z0-9._-]`，其余替换为 `_` | `exp1126-G2-rep1__la_palma_volcano_00000516_task0__a1` |
+| `session_dir_id` | `<run_id>__<task_id>__<attempt_id>`，只保留 `[A-Za-z0-9._-]`，其余替换为 `_` | `exp1126-G2-rep1__t1__la_palma_volcano_00000516_task0__a1` |
 | `group` | `G0`、`G1`、`G2`、`G3`、`DEMO`、`RGOLD` | — |
 
+N02 用户已批准跨维度身份修复：原版 question_id 只在任务来源内唯一；项目使用以上内部 ID，官方导出恢复原 ID 并保留来源维度。`sample_id` 和原始数据不加前缀。新 ID 由来源任务代码构造，不由题意/模型猜测。历史无前缀 ID 只在可唯一定位时兼容读取；歧义或原生/内部 ID 重复选择必须拒绝，不能覆盖、去重或自动改写旧清单/登记/结果。既有阶段 1 若含歧义旧 ID，须建立新的实验身份与审计关系，不能借新阶段 2 改写它。字段、句柄、Scope 和 Observation 的结构未变。
+
 ### 2.1 句柄语法
+
 ```text
 handle        := input_handle | output_handle
 input_handle  := "@in." keypath          ; keypath = input_data 内指向某个路径字符串的键路径

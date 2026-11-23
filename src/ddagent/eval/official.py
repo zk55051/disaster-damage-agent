@@ -12,6 +12,7 @@ from typing import Any
 
 from ddagent.data.dora_compat import TASKS
 from ddagent.data.io import json_bytes, publish_files, read_json
+from ddagent.data.task_identity import native_task_id, project_task_id, select_task_records
 from ddagent.eval.gold_filter import canonical_task_ids
 from ddagent.eval.runtime import DORA_ROOT, child_environment, source_provenance
 from ddagent.hashing import canonical_json
@@ -48,7 +49,7 @@ def _parse_results(result: dict) -> dict[str, TaskScore]:
             if (not isinstance(row, dict) or not isinstance(row.get("sample_id"), str) or not row["sample_id"]
                     or type(row.get("task_idx")) is not int or row["task_idx"] < 0):
                 raise ValueError("invalid official question mapping")
-            qid = f"{row['sample_id']}_task{row['task_idx']}"
+            qid = project_task_id(dim, row['sample_id'], row['task_idx'])
             if qid in parsed:
                 raise ValueError("duplicate official question mapping")
             if not {"task_score", "field_scores", *TRAJECTORY_METRICS} <= row.keys():
@@ -66,9 +67,10 @@ def _parse_results(result: dict) -> dict[str, TaskScore]:
 def parse_official(out_json: str | Path, task_ids: Iterable[str]) -> dict[str, TaskScore]:
     ids = canonical_task_ids(task_ids)
     parsed = _parse_results(read_json(Path(out_json)))
-    if set(ids) - parsed.keys():
-        raise ValueError("official output is missing requested questions")
-    return {qid: parsed[qid] for qid in ids}
+    try:
+        return select_task_records(parsed, ids)
+    except ValueError as exc:
+        raise ValueError("official output is missing or has ambiguous requested questions") from exc
 
 
 def run_official(run_dir: str | Path | None, tasks_dir: str | Path, out_json: str | Path,
@@ -119,8 +121,10 @@ def make_record(question_meta: Mapping[str, Any], predicted_answer: dict | None,
     qid = question_meta.get("question_id", question_meta.get("task_id"))
     canonical_task_ids([qid])
     sid = question_meta.get("sample_id")
-    if sid != qid.rsplit("_task", 1)[0]:
-        raise ValueError("question/sample ID mismatch")
+    try:
+        qid = native_task_id(qid, sid, question_meta.get("task_category_code"))
+    except ValueError:
+        raise ValueError("question/sample ID mismatch") from None
     for name in ("task_category", "task_category_code", "question"):
         if not isinstance(question_meta.get(name), str) or not question_meta[name]:
             raise ValueError("question metadata is incomplete")

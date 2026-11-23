@@ -285,3 +285,4 @@ runner/               transcript.jsonl、messages.json、usage.json（Runner 写
 | 13 | 网关自有工具不进入 DORA 格式轨迹 | 不污染 T-Any/T-Ord/Eff |
 | 14 | AgentArts 拆成 batch 与 demo 两个应用；批量客户端由配置模板驱动 | API 细节未核实，必须以真实样例为准 |
 | 15 | 本地 Runner + AgentArts 两边都全量跑：本地为主数据（G0–G3 × 3），AgentArts 跑 G3 全量 1 遍 | 用户决定 |
+| 16 | N02 用户批准：新项目 task_id 为 `tN__<原DORA question_id>`；官方导出/评分使用来源作用域与原 ID，旧无前缀 ID 仅在唯一时兼容读取 | 真实固定 v1.1 跨维度有同名题，不能使用原 ID 作全局键；不改 DORA 原始数据、旧登记或结果 |

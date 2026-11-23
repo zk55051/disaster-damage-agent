@@ -5,6 +5,7 @@ from pathlib import Path
 
 from ddagent.data.dora_compat import TASKS, iter_steps
 from ddagent.data.io import contained_path, read_json, safe_relative
+from ddagent.data.task_identity import project_task_id, select_task_records
 from ddagent.hashing import sha256_file
 
 
@@ -42,13 +43,20 @@ def iter_gold_tasks(data_full: str | Path) -> Iterator[tuple[Path, dict, int, di
     seen = set()
     for source, sample in iter_gold_samples(data_full):
         for index, task in enumerate(sample["tasks"]):
-            task_id = f"{sample['sample_id']}_task{index}"
+            task_id = project_task_id(source.stem, sample['sample_id'], index)
             if task_id in seen:
-                raise ValueError("duplicate question_id across task files")
+                raise ValueError("duplicate question_id within a task source")
             seen.add(task_id)
             if not isinstance(task, dict):
                 raise ValueError("task must be a mapping")
             yield source, sample, index, task
+
+
+def select_gold_tasks(data_full: str | Path, task_ids: list[str]) -> dict[str, tuple[Path, dict, int, dict]]:
+    """Select by explicit source scope; legacy IDs require global uniqueness."""
+    records = {project_task_id(source.stem, sample["sample_id"], index): (source, sample, index, task)
+               for source, sample, index, task in iter_gold_tasks(data_full)}
+    return select_task_records(records, task_ids)
 
 
 def get_gold_task(task_id: str, data_full: str | Path | None = None) -> dict:
@@ -56,11 +64,7 @@ def get_gold_task(task_id: str, data_full: str | Path | None = None) -> dict:
         from ddagent.config import load_paths
 
         data_full = load_paths("configs/paths.yaml").data_full
-    matches = [task for _, sample, index, task in iter_gold_tasks(data_full)
-               if f"{sample['sample_id']}_task{index}" == task_id]
-    if len(matches) != 1:
-        raise ValueError("task_id not found uniquely")
-    return matches[0]
+    return select_gold_tasks(data_full, [task_id])[task_id][3]
 
 
 def iter_gold_steps(task: dict) -> Iterator[dict]:

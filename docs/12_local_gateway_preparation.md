@@ -2,7 +2,7 @@
 
 更新：2026-11-23。实际结果见 [N02 报告](codex_reports/N02.md)。当前可先在本机继续；不以购买服务器或报名为前置。
 
-**最新状态**：用户随后明确授权 Codex 读取并代执行本节核验。现已执行：801 个所选文件中 7 个通过校验；五份任务 JSON 齐全（515 题），缺 772 个影像和 22 个评分多边形。第 2–3 节保留为可复现步骤，不再要求用户代跑已经完成的核验。真实盘点还发现跨维度题号冲突与事件解析缺显式映射；具体实测及尚未实施的修复方案见 [N02 §7](codex_reports/N02.md#7-用户授权读取后的实际核验2026-11-23)。没有生成 dev/test 切分或冻结。
+**最新状态**：用户已授权 Codex 读取并代执行核验：801 个所选文件中 7 个通过校验；五份任务 JSON 齐全（515 题），缺 772 个影像和 22 个评分多边形。用户批准的题号修复已实施，515 个内部 ID 唯一，官方导出保留原 ID。未找到完整事件表，现有 309 条候选归属、27 条未定；另有 59 道轨迹形状待适配。详见 [身份修复报告](codex_reports/N02_identity_repair.md)与[事件复核](14_real_data_identity_and_events.md)。第 2–3 节保留为复现入口，不再要求用户代跑已完成的核验；没有生成 dev/test 切分或冻结。
 
 ## 1. 已经能做什么
 
@@ -32,9 +32,9 @@ $env:DDA_SIGNING_SECRET = & 'D:/anaconda3/envs/ict/python.exe' -B -c 'import sec
 
 用户先答“没有 dev 清单”，随后要求再次查找。已核项目与已知目录：真实 `configs/paths.yaml`、event_split、preregistration 和公开 dev 目录均未找到。历史测试报告中的 dev/stage1 是合成夹具，不能移用。
 
-另发现工作区 `DORA/data` 已有 tasks/images/checkpoints 目录及 manifest；只检查了目录存在性与 manifest，没有打开任何真实任务正文。该 manifest 的 SHA-256 为 `7294dc9a338d3ab6b7fa1e27ee33c7d585febba2ef423168685b63e51546d256`，与已核固定 v1.1 清单一致，列出 817 个文件。**这不证明实际文件齐全。**
+工作区 `DORA/data` 已有 tasks/images/checkpoints 目录及 manifest。该 manifest 的 SHA-256 为 `7294dc9a338d3ab6b7fa1e27ee33c7d585febba2ef423168685b63e51546d256`，与固定 v1.1 清单一致，列出 817 个文件。用户授权后已检查实际文件哈希及任务 metadata，缺件汇总见本节开头。
 
-下一步由用户或评测成员在 W 运行官方只核验命令，复用已有数据，跳过其他感知权重的校验需求：
+以下官方只核验命令已在 W 执行，退出 1；保留供实际文件变动后复查，不必现在重跑：
 
 ```powershell
 Set-Location 'D:/OneDrive/桌面/比赛/ict/disaster-damage-agent'
@@ -44,13 +44,13 @@ $env:PYTHONUTF8='1'
 $LASTEXITCODE
 ```
 
-`--verify-only` 不下载；按官方实现会读取所选 tasks/images 的字节哈希，因此 **Codex 不执行**，遵守 AGENTS 的金标准隔离。请只回传退出码、OK 文件数、缺失/不匹配数量和是否有 restricted 来源缺件，不回传任务正文、题号或答案。退出 0 仍须核 restricted 缺件说明；退出非零时保留日志，先定位缺件，不能直接启动整套下载。现有两张预览图与已核权重不需要再下载。
+`--verify-only` 不下载；会读取所选 tasks/images 的字节哈希。本轮已获用户明确读取授权并代执行，结果存于 `verify_existing_data_authorized.log/.json`，不是命令中的历史人工日志名。后续复查只回传汇总，不打印答案或轨迹。退出 0 仍须核 restricted 缺件说明；退出非零时保留日志，先定位缺件，不能直接启动整套下载。现有两张预览图与已核权重不需要再下载；运行时金标准隔离保持。
 
 ## 3. 公开清单的人工生成准备
 
-已准备独立工作目录 `prep/N02_20261123T094031Z/evaluator_preparation`，包含校验通过的 `configs/paths.candidate.yaml` 和固定静态工具 Schema。这里的配置指向现有 `DORA/data`，其余输出均指向新的私有目录；没有运行盘点、切分或冻结。
+已准备独立工作目录 `prep/N02_20261123T094031Z/evaluator_preparation`，包含校验通过的 `configs/paths.candidate.yaml` 和固定静态工具 Schema。这里的配置指向现有 `DORA/data`，其余输出均指向新的私有目录。授权后 inventory 曾因事件 override 缺失失败；尚未通过完整盘点，也未切分或冻结。
 
-**先核数据完整性，再由评测成员在该目录执行盘点**：
+**事件、轨迹形状与输入缺件解决后，在该目录重做盘点**：
 
 ```powershell
 Set-Location 'D:/OneDrive/桌面/比赛/ict/prep/N02_20261123T094031Z/evaluator_preparation'

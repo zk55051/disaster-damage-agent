@@ -66,6 +66,46 @@ def test_credentials_in_url_refused():
         model_config(llm, "synthetic-RREF")
 
 
+def test_rref_partitions_scoped_ids_before_native_filter(gateway_case, tmp_path, monkeypatch):
+    from ddagent.data.io import json_bytes
+    from ddagent.data.task_identity import project_task_id
+
+    c = gateway_case
+    original = read_json(c.paths.public_tasks / "dev/synthetic_0_task0.json")
+    sid = original["sample_id"]
+    ids = [project_task_id(code, sid, 0) for code in ("t1", "t2")]
+    for code, identifier in zip(("t1", "t2"), ids, strict=True):
+        row = {**original, "task_id": identifier, "task_category_code": code.upper(),
+               "task_category": "Synthetic " + code}
+        (c.paths.public_tasks / "dev" / (identifier + ".json")).write_bytes(json_bytes(row))
+    c.paths.event_split.write_bytes(json_bytes({"dev_task_ids": ids}))
+    llm = load_llm(ROOT / "configs/llm.example.yaml").model_copy(update={
+        "base_url": "http://127.0.0.1:9/v1", "model": "fabricated", "api_key_env": "SYNTHETIC_RREF_KEY"})
+    config = tmp_path / "llm.yaml"
+    config.write_text(yaml.safe_dump(llm.model_dump(mode="json")), encoding="utf-8")
+    monkeypatch.setenv("SYNTHETIC_RREF_KEY", "fabricated-key-not-written")
+    calls = []
+    output = c.paths.runs_root / "scoped-RREF"
+
+    def fake(command, **kwargs):
+        code = command[command.index("--tasks") + 1:command.index("--question-ids")]
+        native = command[command.index("--question-ids") + 1:command.index("--workers")]
+        assert code == [["t1"], ["t2"]][len(calls)]
+        assert native == [sid + "_task0"]
+        assert ("--resume" in command) is bool(calls)
+        if not calls:
+            assert not output.exists()
+            output.mkdir()
+        calls.append(command)
+        return SimpleNamespace(returncode=0)
+
+    result = run_rref(tmp_path, "dev", exp_id="scoped", paths_config=c.config.paths_config,
+                      llm_config=config, process=fake, evaluate=False)
+    assert len(calls) == 2 and result["status"] == "runner_completed"
+    assert result["task_ids"] == ids
+    assert result["source_question_ids"] == {"t1": [sid + "_task0"], "t2": [sid + "_task0"]}
+
+
 def test_formal_real_runner_paused_only_for_retry_parity(synthetic_project):
     from ddagent.prereg.freeze import freeze
     from tests.unit.test_prereg import commit

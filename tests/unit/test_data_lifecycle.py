@@ -17,7 +17,7 @@ def test_published_dev_blocks_incompatible_resplit(synthetic_project, mini_data)
     template = json.loads((tasks / "t1_perception_and_assessment.json").read_text(encoding="utf-8"))[0]
     for file in tasks.glob("*.json"):
         file.unlink()
-    (tasks / "synthetic.json").write_text(json.dumps([
+    (tasks / "t1_perception_and_assessment.json").write_text(json.dumps([
         {**template, "sample_id": f"synthetic_event{i}_01"} for i in range(45)
     ]), encoding="utf-8")
     for args in (("inventory",), ("split",), ("public", "--split", "dev"),

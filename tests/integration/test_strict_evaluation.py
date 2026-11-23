@@ -41,7 +41,7 @@ async def test_missing_and_zero_calls_retained_in_group_and_shadow_once(gateway_
     root = setup(c)
     # One fabricated gold case suffices for this adapter regression; clone it
     # as independent samples and publish their original public fixture records.
-    source = c.paths.data_full / "tasks/fabricated.json"
+    source = c.paths.data_full / "tasks/t1_perception_and_assessment.json"
     data = json.loads(source.read_text(encoding="utf-8"))
     source.write_text(json.dumps([{**data[0], "sample_id": f"synthetic_{i}"} for i in range(3)]), encoding="utf-8")
     split = json.loads(c.paths.event_split.read_text(encoding="utf-8"))
@@ -66,7 +66,8 @@ async def test_rref_full_strict_keeps_failure_and_missing(gateway_case):
     root = setup(c)
     directory = root / "ref"
     directory.mkdir()
-    record = {"question_id": "synthetic_0_task0", "sample_id": "synthetic_0", "predicted_answer": {"area": 10.},
+    record = {"question_id": "synthetic_0_task0", "sample_id": "synthetic_0", "task_category_code": "T1",
+              "predicted_answer": {"area": 10.},
               "error": "synthetic failure", "trajectory": []}
     (directory / "benchmark.jsonl").write_text(json.dumps(record) + "\n", encoding="utf-8")
     out = convert_run(ROOT, "ref", "dev", source="rref", rref_dir=directory, paths_config=root / "paths.yaml")

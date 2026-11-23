@@ -21,6 +21,7 @@
 
 ## 2. 事件推导与切分
 - `event_id` = `sample_id` 去掉末尾的 `_<数字>`（正则 `^(.*?)_\d+$`）。不符合该模式的样本，必须在 `configs/event_map.overrides.json` 中显式映射，否则报错。
+- N02 用户已批准内部题号按来源任务代码区分：新 inventory/split/public 清单使用 `tN__<原生question_id>`，不改变 source sample_id 或金标准数组位置。旧清单/登记不覆盖；存在歧义旧题号时拒绝自动迁移。真实事件映射候选尚须来源核对，不能通过改种子或分组凑足 45。
 - 盘点时输出全部样本的事件数，与 HF 卡的"45 个事件"核对；不一致时停下来，在 OPEN_QUESTIONS 中记录，不要自行猜测。
 - 合格题：金标准轨迹（含 `tool.loop` 内嵌 `args.calls`）中出现 `seg.building_damage` 或 `seg.building_damage_opt_sar` 的题。
 - 切分：只在**含合格题的事件**中按事件随机划分，种子 `split_seed` 写入登记；开发事件 = round(0.3 × 事件数)，至少 2 个；其余为留出事件。
@@ -60,6 +61,7 @@
 - 由 `configs/llm.yaml` 生成 `runs_root/exp1126-RREF/model.json`（DORA 格式：provider `openai`、`base_url`、`model`、`api_key_env`、`generate_args{temperature, max_tokens}`、`agent{recursion_limit: 50, request_timeout_s: 120, question_timeout_s: 720}`）。
 - 环境：`DORA_DATA=data_full`；`DORA_SUMMARIZE_MODEL`、`DORA_SUMMARIZE_BASE_URL`、`DORA_SUMMARIZE_API_KEY` 指向同一主 LLM。
 - 命令：`python third_party/DORA/scripts/run_benchmark.py --model <model.json> --mode ap --tasks <清单涉及的维度> --question-ids <清单> --workers 1 --output-dir <runs_root> --run-name exp1126-RREF`。
+- N02 适配按来源维度分别调用以上命令：每次只传该维度和恢复的原生 ID，后续维度用原版 `--resume` 追加到同一 run。不得把跨维度内部 ID 或所有维度的原生 ID 并集直接交给官方筛选，避免误跑同名题。Q008 正式 test 启动门槛保持。
 - 结果用 `eval/to_dora.py` 的 R-ref 适配器读入，走相同的官方评测与严格指标。耗时不与 G 组比较（官方 runner 每次调用都重启工具进程）。
 
 ### 5.3 AA-G3（`ddagent run agentarts --plan …`）

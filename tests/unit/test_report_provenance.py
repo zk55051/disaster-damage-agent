@@ -74,12 +74,17 @@ def test_stable_raw_resolved_strict_report_and_changed_source_refused(synthetic_
 
 
 def test_rref_same_directory_bytes_change_refused(synthetic_project):
+    from ddagent.data.task_identity import native_task_id
+
     root = synthetic_project
     paths, ids, manifest = prepared(root)
     ref = root / "fabricated_ref"
     ref.mkdir()
     file = ref / "benchmark.jsonl"
-    row = {"question_id": ids[0], "sample_id": ids[0].rsplit("_task", 1)[0], "predicted_answer": None, "trajectory": [], "error": "fabricated"}
+    public = json.loads((paths.public_tasks / "dev" / (ids[0] + ".json")).read_text(encoding="utf-8"))
+    row = {"question_id": native_task_id(ids[0], public["sample_id"], public["task_category_code"]),
+           "sample_id": public["sample_id"], "task_category_code": public["task_category_code"],
+           "predicted_answer": None, "trajectory": [], "error": "fabricated"}
     file.write_text(json.dumps(row) + "\n", encoding="utf-8")
     run_id = "audit-RREF"
     convert_run(root, run_id, "dev", source="rref", rref_dir=ref)

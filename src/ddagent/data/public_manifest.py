@@ -6,8 +6,9 @@ from pathlib import Path
 
 from ddagent.data.dora_compat import PATH_SUFFIXES, normalize_classes_for_tools
 from ddagent.data.events import event_id_from_sample
-from ddagent.data.gold import iter_gold_tasks
+from ddagent.data.gold import select_gold_tasks
 from ddagent.data.io import json_bytes, safe_relative
+from ddagent.data.task_identity import native_task_id, project_task_id, task_code
 from ddagent.hashing import sha256_file
 from ddagent.ids import format_input_handle
 from ddagent.schemas.public_task import InputRef, PublicTask
@@ -39,8 +40,15 @@ def _role(keypath: list, value: str) -> str:
 
 
 def make_public_task(sample: dict, index: int, split: str, source_sha256: str,
-                     overrides: dict[str, str] | None = None) -> PublicTask:
+                     overrides: dict[str, str] | None = None, *, identifier: str | None = None,
+                     source: str | None = None) -> PublicTask:
     task = sample["tasks"][index]
+    code = task_code(source or task["task_category_code"])
+    if code != task_code(task["task_category_code"]):
+        raise ValueError("task category differs from source file")
+    identifier = identifier or project_task_id(code, sample["sample_id"], index)
+    if native_task_id(identifier, sample["sample_id"], code) != f"{sample['sample_id']}_task{index}":
+        raise ValueError("public task index differs from source")
     metadata = copy.deepcopy({k: v for k, v in sample.items() if k != "tasks"})
     if "classes" in metadata:
         metadata["classes"], _ = normalize_classes_for_tools(metadata["classes"])
@@ -64,7 +72,7 @@ def make_public_task(sample: dict, index: int, split: str, source_sha256: str,
         return value
 
     metadata = {k: walk(v, [] if k == "input_data" else [k]) for k, v in metadata.items()}
-    public = PublicTask(task_id=f"{sample['sample_id']}_task{index}", sample_id=sample["sample_id"],
+    public = PublicTask(task_id=identifier, sample_id=sample["sample_id"],
                         event_id=event_id_from_sample(sample["sample_id"], overrides), split=split,
                         task_category=task["task_category"], task_category_code=task["task_category_code"],
                         question=task["question"], answer_fields={k: v for k, v in task.get("eval_spec", {}).items()
@@ -86,14 +94,12 @@ def prepare_manifests(data_full: Path, public_tasks: Path, split: str, task_ids:
     if len(wanted) != len(task_ids):
         raise ValueError("duplicate task IDs in split")
     documents = {}
-    for source, sample, index, _ in iter_gold_tasks(data_full):
-        task_id = f"{sample['sample_id']}_task{index}"
-        if task_id not in wanted:
-            continue
+    for task_id, (source, sample, index, _) in select_gold_tasks(data_full, task_ids).items():
         filename = safe_relative(task_id + ".json")
         if len(filename.parts) != 1:
             raise ValueError("unsafe task ID for manifest filename")
-        public = make_public_task(sample, index, split, sha256_file(source), overrides)
+        public = make_public_task(sample, index, split, sha256_file(source), overrides,
+                                  identifier=task_id, source=source.stem)
         documents[public_tasks / split / filename] = json_bytes(public.model_dump(mode="json"))
     if len(documents) != len(wanted):
         raise ValueError("split contains unknown task IDs")

@@ -15,6 +15,7 @@ from ddagent.contracts.loader import load_contracts
 from ddagent.data.gold import iter_gold_tasks
 from ddagent.data.io import read_json
 from ddagent.data.roots import MARKER, verify_public_root
+from ddagent.data.task_identity import project_task_id, select_task_records
 from ddagent.dora_bridge.paths import unaliased_child
 from ddagent.eval.dora_compat import normalize_tool_name
 from ddagent.gateway.executor import Executor
@@ -310,14 +311,13 @@ def load_cases(root: Path, paths, split: str, task_ids: list[str] | None = None,
     if split == "dev" and set(ids) & set(partition.get("test_task_ids_all", partition["test_task_ids"])):
         raise ValueError("development selection overlaps heldout tasks")
     ids = ids[:limit] if limit else ids
-    wanted, cases, source_hashes = set(ids), {}, {}
+    records, source_hashes = {}, {}
     for source, sample, index, task in iter_gold_tasks(paths.data_full):
-        task_id = f"{sample['sample_id']}_task{index}"
-        if task_id in wanted:
-            cases[task_id] = task
-            source_hashes[source.name] = sha256_file_uncached(source)
-    if set(cases) != wanted:
-        raise ValueError("gold task missing")
+        records[project_task_id(source.stem, sample['sample_id'], index)] = (source, task)
+    selected = select_task_records(records, ids)
+    cases = {identifier: row[1] for identifier, row in selected.items()}
+    for source, _ in selected.values():
+        source_hashes[source.name] = sha256_file_uncached(source)
     manifests = {task_id: sha256_file_uncached(disk.child(paths.public_tasks, split, task_id + ".json")) for task_id in ids}
     identity = {"split": split, "task_ids_sha256": sha256_text(canonical_json(ids)),
                 "event_split_sha256": sha256_file_uncached(paths.event_split),

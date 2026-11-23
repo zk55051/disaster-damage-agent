@@ -6,6 +6,7 @@ from pathlib import Path
 
 from ddagent.data.dora_compat import TASKS
 from ddagent.data.io import contained_path, json_bytes, publish_files, safe_relative
+from ddagent.data.task_identity import project_task_id, select_task_records
 from ddagent.hashing import canonical_json, sha256_bytes, sha256_text
 
 
@@ -75,7 +76,6 @@ def canonical_task_ids(task_ids: Iterable[str]) -> list[str]:
 
 def filter_gold(data_full_tasks_dir: str | Path, task_ids: Iterable[str], out_root: str | Path) -> Path:
     ids = canonical_task_ids(task_ids)
-    wanted = set(ids)
     digest = sha256_text(canonical_json(ids))
     source_root = Path(data_full_tasks_dir).resolve(strict=True)
     destination = Path(out_root).resolve() / digest[:12]
@@ -84,17 +84,34 @@ def filter_gold(data_full_tasks_dir: str | Path, task_ids: Iterable[str], out_ro
     documents = {}
     resources = {}
     sources, sample_counts, question_counts, selected_counts = {}, {}, {}, {}
-    seen = set()
+    loaded, available = {}, {}
     for dim, stem in TASKS.items():
         name = stem + ".json"
         if not (source_root / name).exists():
             continue
-        source = contained_path(source_root, name)
-        content = source.read_bytes()
-        sources[name] = sha256_bytes(content)
+        content = contained_path(source_root, name).read_bytes()
         samples = json.loads(content)
         if not isinstance(samples, list):
             raise ValueError("gold dimension must contain a list")
+        for sample in samples:
+            if (not isinstance(sample, dict) or not isinstance(sample.get("sample_id"), str)
+                    or not sample["sample_id"] or not isinstance(sample.get("tasks"), list)
+                    or any(not isinstance(t, dict) for t in sample["tasks"])):
+                raise ValueError("invalid gold sample")
+            for index in range(len(sample["tasks"])):
+                key = project_task_id(dim, sample["sample_id"], index)
+                if key in available:
+                    raise ValueError("duplicate gold question ID within a source")
+                available[key] = key
+        loaded[name] = content, samples
+    wanted = set(select_task_records(available, ids).values())
+    seen = set()
+    for dim, stem in TASKS.items():
+        name = stem + ".json"
+        if name not in loaded:
+            continue
+        content, samples = loaded[name]
+        sources[name] = sha256_bytes(content)
         kept = []
         selected = 0
         for sample in samples:
@@ -102,7 +119,7 @@ def filter_gold(data_full_tasks_dir: str | Path, task_ids: Iterable[str], out_ro
                     or not sample["sample_id"] or not isinstance(sample.get("tasks"), list)
                     or any(not isinstance(t, dict) for t in sample["tasks"])):
                 raise ValueError("invalid gold sample")
-            sample_ids = [f"{sample['sample_id']}_task{i}" for i in range(len(sample["tasks"]))]
+            sample_ids = [project_task_id(dim, sample['sample_id'], i) for i in range(len(sample["tasks"]))]
             if seen.intersection(sample_ids):
                 raise ValueError("duplicate gold question ID")
             seen.update(sample_ids)

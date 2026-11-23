@@ -23,7 +23,7 @@ pytestmark = pytest.mark.anyio
 
 def saved_plan(c):
     root = setup(c)
-    file = c.paths.data_full / "tasks/fabricated.json"
+    file = c.paths.data_full / "tasks/t1_perception_and_assessment.json"
     sample = read_json(file)[0]
     sample["tasks"][0]["final_answer"] = {"area": 100.}
     sample["tasks"][0]["eval_spec"] = {"area": "scalar_continuous"}

@@ -20,7 +20,7 @@ IDENTITIES = [("G0", "G0", "local_runner"), ("G1", "G1", "local_runner"),
 
 def prepare(c, planned):
     root = setup(c)
-    source = c.paths.data_full / "tasks/fabricated.json"
+    source = c.paths.data_full / "tasks/t1_perception_and_assessment.json"
     sample = read_json(source)[0]
     source.write_bytes(json_bytes([sample, {**sample, "sample_id": "synthetic_1"}]))
     partition = read_json(c.paths.event_split)

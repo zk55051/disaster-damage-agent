@@ -6,6 +6,7 @@ from pathlib import Path
 
 from ddagent.data.dora_compat import TASKS
 from ddagent.data.io import json_bytes, publish_files, read_json
+from ddagent.data.task_identity import native_task_id
 from ddagent.eval.gold_filter import canonical_task_ids
 from ddagent.eval.official import make_record
 from ddagent.eval.steps import GatewayRun, Step, dora_records, gateway_steps, is_dora, read_gateway
@@ -180,7 +181,7 @@ def convert_run(project_root: str | Path, run_id: str, split: str, *, paths_conf
             raise ValueError("run evaluation selection changed; use a new run ID")
         if previous.get("preregistration") != context.preregistration:
             raise ValueError("run evaluation registration changed; use a new run ID")
-    references = dora_records(rref_dir) if rref_dir is not None else {}
+    references = dora_records(rref_dir, context.public) if rref_dir is not None else {}
     if set(references) - context.public.keys():
         raise ValueError("unknown R-ref question ID")
     documents = {}
@@ -204,7 +205,8 @@ def convert_run(project_root: str | Path, run_id: str, split: str, *, paths_conf
                 record = convert_session(public, context.sessions[qid], variant)
             groups.setdefault(stem, []).append(record)
         for stem, records in groups.items():
-            wanted = {qid for qid, p in context.public.items() if TASKS[p.task_category_code.lower()] == stem}
+            wanted = {native_task_id(qid, p.sample_id, p.task_category_code)
+                      for qid, p in context.public.items() if TASKS[p.task_category_code.lower()] == stem}
             actual = [r["question_id"] for r in records]
             if len(actual) != len(set(actual)) or set(actual) != wanted:
                 raise ValueError("converted question set differs from split or has duplicates")

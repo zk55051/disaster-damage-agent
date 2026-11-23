@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 
 from ddagent.config import LLMConfig, load_llm
 from ddagent.data.io import json_bytes, read_json
+from ddagent.data.task_identity import native_task_id
 from ddagent.eval.runtime import DORA_ROOT, child_environment, source_provenance
 from ddagent.hashing import sha256_file_uncached
 from ddagent.ids import validate_run_id
@@ -62,12 +63,13 @@ def run_rref(root: Path, split: str, *, exp_id="exp1126", paths_config="configs/
     ids = partition[f"{split}_task_ids"]
     if not ids or len(ids) != len(set(ids)):
         raise ValueError("invalid R-ref question selection")
-    tasks = set()
+    source_ids: dict[str, list[str]] = {}
     for qid in ids:
         public = PublicTask.model_validate(read_json(disk.child(paths.public_tasks, split, qid + ".json")))
         if public.task_id != qid or public.split != split:
             raise ValueError("R-ref public identity mismatch")
-        tasks.add(public.task_category_code.lower())
+        code = public.task_category_code.lower()
+        source_ids.setdefault(code, []).append(native_task_id(qid, public.sample_id, code))
     config_path = Path(llm_config)
     llm = load_llm(config_path if config_path.is_absolute() else root / config_path)
     run_id = exp_id + "-RREF"
@@ -80,6 +82,8 @@ def run_rref(root: Path, split: str, *, exp_id="exp1126", paths_config="configs/
         old = read_json(receipt_file)
         if old["preregistration"] != binding or old["task_ids"] != ids or old["model"] != model:
             raise ValueError("R-ref resume selection/model differs")
+        if old.get("source_question_ids", source_ids) != source_ids:
+            raise ValueError("R-ref resume source identity differs")
     key = os.environ.get(llm.api_key_env)
     if not key:
         raise ValueError("missing common LLM key")
@@ -87,6 +91,7 @@ def run_rref(root: Path, split: str, *, exp_id="exp1126", paths_config="configs/
     env.update(DORA_SUMMARIZE_MODEL=llm.model, DORA_SUMMARIZE_BASE_URL=llm.base_url, DORA_SUMMARIZE_API_KEY=key)
     paths.artifacts.mkdir(parents=True, exist_ok=True)
     receipt = {"run_id": run_id, "split": split, "task_ids": ids, "preregistration": binding,
+        "source_question_ids": source_ids,
         "model": model, "provenance": provenance, "status": "prepared",
         "retry_parity": "unverified: pinned DORA build_chat_model does not expose max_retries (Q-008)",
         "timing_comparable_to_gateway": False}
@@ -96,17 +101,24 @@ def run_rref(root: Path, split: str, *, exp_id="exp1126", paths_config="configs/
     with tempfile.TemporaryDirectory(prefix="rref_model_", dir=paths.artifacts) as temporary:
         model_file = Path(temporary) / "model.json"
         model_file.write_bytes(json_bytes(model))
-        command = runner_command(model_file, sorted(tasks), ids, paths.runs_root, run_id, resume=resume)
-        try:
-            completed = process(command, cwd=root, env=env, capture_output=True, timeout=900 * len(ids) + 300)
-        except (OSError, subprocess.TimeoutExpired):
-            receipt["status"] = "runner_failed"
-            disk.write_json(receipt_file, receipt)
-            raise ValueError("R-ref runner failed; original output retained") from None
-        if completed.returncode or not output.is_dir():
-            receipt["status"] = "runner_failed"
-            disk.write_json(receipt_file, receipt)
-            raise ValueError("R-ref runner failed; inspect dependencies and retained output")
+        # The upstream --question-ids filter applies to every selected dimension.
+        # Invoke one source at a time so an ID wanted in t1 cannot include an
+        # unrequested same-native-ID t2 question. Later sources extend the same
+        # owned run with upstream's --resume; they do not re-run earlier sources.
+        for number, (code, native_ids) in enumerate(sorted(source_ids.items())):
+            command = runner_command(model_file, [code], native_ids, paths.runs_root, run_id,
+                                     resume=resume or number > 0)
+            try:
+                completed = process(command, cwd=root, env=env, capture_output=True,
+                                    timeout=900 * len(native_ids) + 300)
+            except (OSError, subprocess.TimeoutExpired):
+                receipt["status"] = "runner_failed"
+                disk.write_json(receipt_file, receipt)
+                raise ValueError("R-ref runner failed; original output retained") from None
+            if completed.returncode or not output.is_dir():
+                receipt["status"] = "runner_failed"
+                disk.write_json(receipt_file, receipt)
+                raise ValueError("R-ref runner failed; inspect dependencies and retained output")
     disk.write_json(output / "model.json", model)
     if binding:
         disk.write_json(output / "preregistration_binding.json", binding)

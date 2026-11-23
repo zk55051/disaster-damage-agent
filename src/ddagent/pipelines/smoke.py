@@ -46,13 +46,9 @@ def load_case(project_root: Path, task_id: str, paths_config: str | Path = "conf
         raise ValueError("smoke accepts development task IDs only")
     # This import AND every gold read occur after the split check. No test
     # manifest is opened. Gold never reaches the bridge/monitor packages.
-    from ddagent.data.gold import iter_gold_steps, iter_gold_tasks
+    from ddagent.data.gold import iter_gold_steps, select_gold_tasks
 
-    matches = [(sample, task) for _, sample, index, task in iter_gold_tasks(paths.data_full)
-               if f"{sample['sample_id']}_task{index}" == task_id]
-    if len(matches) != 1:
-        raise ValueError("development task not found uniquely")
-    sample, task = matches[0]
+    _, sample, _, task = select_gold_tasks(paths.data_full, [task_id])[task_id]
     steps = [{**step, "call": normalize_tool_name(step["call"])} for step in iter_gold_steps(task)]
     index = next((i for i, step in enumerate(steps) if step["call"].startswith("seg.building_damage")), None)
     if index is None:

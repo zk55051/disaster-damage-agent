@@ -2,11 +2,14 @@
 
 import copy
 import json
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from ddagent.data.dora_compat import TASKS
 from ddagent.data.io import read_json
+from ddagent.data.task_identity import project_task_id, select_task_records, task_code
 from ddagent.eval.dora_compat import MISSING_INPUT_NOTES, normalize_tool_name
 from ddagent.ledger.handles import HandleRegistry
 from ddagent.schemas.calls import ToolCallRecord
@@ -101,17 +104,29 @@ def steps_from_gateway(session_dir: str | Path) -> list[Step]:
     return gateway_steps(read_gateway(session_dir))
 
 
-def dora_records(run_dir: str | Path) -> dict[str, dict]:
+def dora_records(run_dir: str | Path, task_ids: Iterable[str] | None = None, *,
+                 reject_extra: bool = True) -> dict[str, dict]:
     directory = Path(run_dir)
     files = [directory / "benchmark.jsonl"] if (directory / "benchmark.jsonl").is_file() else sorted(directory.glob("*/benchmark.jsonl"))
-    result = {}
+    result, native_ids = {}, []
     for path in files:
         for row in read_jsonl(path):
             qid = row.get("question_id")
-            if not isinstance(qid, str) or qid in result:
+            if not isinstance(qid, str):
                 raise ValueError("missing or duplicate DORA question ID")
-            result[qid] = row
-    return result
+            code = task_code(row.get("task_category_code"))
+            if path.parent.name in TASKS.values() and task_code(path.parent.name) != code:
+                raise ValueError("DORA record category differs from source directory")
+            sample, separator, index = qid.rpartition("_task")
+            if not separator or not index.isascii() or not index.isdigit() or str(int(index)) != index:
+                raise ValueError("invalid DORA question ID")
+            key = project_task_id(code, sample, int(index))
+            if key in result:
+                raise ValueError("missing or duplicate DORA question ID")
+            result[key] = row
+            native_ids.append(qid)
+    return select_task_records(result, native_ids if task_ids is None else task_ids,
+                               require_all=False, reject_extra=reject_extra)
 
 
 def dora_steps(record: dict) -> list[Step]:
@@ -137,4 +152,4 @@ def looks_path(value: Any) -> bool:
 
 
 def steps_from_dora_run(run_dir: str | Path, question_id: str) -> list[Step]:
-    return dora_steps(dora_records(run_dir)[question_id])
+    return dora_steps(dora_records(run_dir, [question_id], reject_extra=False)[question_id])

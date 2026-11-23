@@ -8,6 +8,7 @@
 - 输入：`runs_root/<run_id>/…`（网关记录 + runner 记录）；`gold_root/<frozen_list_sha>/`（整样本过滤后的金标准）；`public_tasks/<split>/`；冻结清单（`configs/preregistration.json`）。
 - 输出：`eval_root/<run_id>/{dora_raw,dora_resolved}/<task_stem>/benchmark.jsonl`、`eval_root/<run_id>/official_{raw,resolved}.json`、`eval_root/<run_id>/strict.json`、`artifacts/benchmark_<exp>.{md,json}`。
 - `task_stem` 与 DORA `TASKS` 一致：`t1_perception_and_assessment`、`t2_spatial_relation_analysis`、`t3_operational_planning`、`t4_multi_temporal_reasoning`、`t5_multi_modal_report_synthesis`。由 `task_category_code` 或来源文件决定，盘点时写入公开清单。
+- N02 身份修复：新项目 task_id 为 `tN__<原生question_id>`，sample_id 保留原值；来源维度参与所有金标准、轨迹和评分定位。原生 ID 不再被当作跨维度全局唯一键。旧无前缀清单仅在可唯一回映射时读取，歧义拒绝；不迁移/覆盖旧产物或登记。
 
 ## 2. 内部 Step 表示（`eval/steps.py`）
 ```python
@@ -40,12 +41,12 @@ class Step:
 - **predicted_answer**：取最后一条被接受的提交（`accepted`/`accepted_unverified`）；没有则取最后一条 fallback；都没有则为 null。答案中的文件句柄替换为内部路径（用于 polygon_iou）。
 - **error**：会话状态为 expired/infra_aborted/aborted 时写 `"<state>: <reason>"`。
 - 冻结清单中有、但没有会话记录的题：写 `predicted_answer=null, error="missing_run", trajectory=[]`。
-- 输出前断言：每个 task_stem 文件中的 question_id 集合 = 清单在该维度的子集；不得有重复。
+- 输出前断言：每个 task_stem 文件中的 question_id 集合 = 清单在该维度子集恢复后的原生 ID 集合；不得有同维度重复。输出的 sample_id、question_id 和 task_scoped_question_id 维持原版 DORA 语义；转换记录与项目报告保留内部唯一 task_id。
 
 ## 4. 官方评测包装（`eval/official.py`、`eval/gold_filter.py`）
 1. **金标准过滤**：从 `data_full/tasks/*.json` 取出包含清单内任一题的**整个样本**（不在样本内删减 tasks，避免序号漂移），写入 `gold_root/<清单哈希前 12 位>/`。同一样本中清单外的 task 照常保留。
 2. **调用**：`python third_party/DORA/scripts/evaluate.py --run <eval_root>/<run_id>/dora_<variant> --tasks-dir <filtered> --output <eval_root>/<run_id>/official_<variant>.json`。子进程环境设 `PYTHONUTF8=1`，保持默认容差。
-3. **解析**：读 `full.<dim>.tasks[*]`，按 `(sample_id, task_idx)` 映射回 `question_id`，**只保留清单内题**的 `task_score`、`field_scores`、`t_any`、`t_ord`、`t_em`、`par_acc`、`eff`。忽略维度均分与 DORA 总分。
+3. **解析**：读 `full.<dim>.tasks[*]`，按 `(dim, sample_id, task_idx)` 映射回项目内部 task_id，**只保留清单内题**的 `task_score`、`field_scores`、`t_any`、`t_ord`、`t_em`、`par_acc`、`eff`。跨维度同原生题号分别保留；同维度重复仍报错，旧无前缀 ID 歧义报错。忽略维度均分与 DORA 总分。
 4. **自检**：`evaluate.py --sanity --tasks-dir <filtered>` 全为 1.0；`ddagent eval selftest` 用 3 道开发题的金标准轨迹构造运行目录，逐题应为 1.0。
 5. **N-P0-01 留档**：`tests/dora/test_official_metric_leniency.py` 用 00 附录 C 的用例调用 `dora.evaluation.metric_parameter_accuracy`，断言已知的宽松行为（classes [2]、GSD 0.5、另一原始路径、灾前/灾后对调都为 1.0；classes [1] 为 2/3）。`python -m ddagent eval np001` 把结果写入 `artifacts/n_p0_01_repro_log.txt`（解除阻塞项 B-01）。
 

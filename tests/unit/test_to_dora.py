@@ -41,7 +41,7 @@ def test_failed_rejected_replay_cache_and_resolved_fallback():
 
 
 def test_dora_adapter_real_paths_text_observations_and_duplicate_ids(tmp_path):
-    row = {"question_id": "synthetic_0_task0", "trajectory": [
+    row = {"question_id": "synthetic_0_task0", "task_category_code": "T1", "trajectory": [
         {"call": "seg_building_damage(pre_image_path)", "args": {"pre_image_path": "/real/pre.tif"},
          "obs": [{"text": '{"mask_path":"/real/mask.tif"}'}]},
         {"call": "ras_area(mask_path)", "args": {"mask_path": "/real/mask.tif"},
@@ -124,7 +124,7 @@ def test_missing_run_entire_split_atomic_and_duplicate_selection(synthetic_proje
     paths, ids = publish_dev(root)
     out = convert_run(root, "absent", "dev")
     for variant in ("raw", "resolved"):
-        records = dora_records(out / f"dora_{variant}")
+        records = dora_records(out / f"dora_{variant}", ids)
         assert set(records) == set(ids)
         assert all(r["error"] == "missing_run" and r["predicted_answer"] is None and r["trajectory"] == [] for r in records.values())
     split = json.loads(paths.event_split.read_text(encoding="utf-8"))
@@ -187,14 +187,18 @@ def test_rref_convert_missing_question_and_unknown_id(synthetic_project, tmp_pat
     from ddagent.eval.steps import dora_records
 
     root = synthetic_project
-    _, ids = publish_dev(root)
+    paths, ids = publish_dev(root)
     directory = tmp_path / "rref"
     directory.mkdir()
-    row = {"question_id": ids[0], "sample_id": ids[0].rsplit("_task", 1)[0],
+    public = json.loads((paths.public_tasks / "dev" / (ids[0] + ".json")).read_text(encoding="utf-8"))
+    from ddagent.data.task_identity import native_task_id
+
+    row = {"question_id": native_task_id(ids[0], public["sample_id"], public["task_category_code"]),
+           "sample_id": public["sample_id"], "task_category_code": public["task_category_code"],
            "predicted_answer": "Error: synthetic timeout", "error": "question_timeout", "trajectory": []}
     (directory / "benchmark.jsonl").write_text(json.dumps(row) + "\n", encoding="utf-8")
     out = convert_run(root, "ref", "dev", source="rref", rref_dir=directory)
-    records = dora_records(out / "dora_raw")
+    records = dora_records(out / "dora_raw", ids)
     assert records[ids[0]]["error"] == "question_timeout" and records[ids[1]]["error"] == "missing_run"
     row["question_id"] = "unknown_task0"
     (directory / "benchmark.jsonl").write_text(json.dumps(row) + "\n", encoding="utf-8")

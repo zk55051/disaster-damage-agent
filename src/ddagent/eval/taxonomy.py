@@ -61,7 +61,7 @@ def reference_matches(cases: dict, *, data_root: Path, polygon_roots: list[Path]
 
 def add_taxonomy(project_root: str | Path, run_id: str, rgold_run_id: str, *, variant="resolved",
                  paths_config="configs/paths.yaml") -> Path:
-    from ddagent.data.gold import iter_gold_tasks
+    from ddagent.data.gold import select_gold_tasks
     from ddagent.data.io import json_bytes, publish_files, read_json
     from ddagent.eval.steps import dora_records, gateway_steps, is_dora
     from ddagent.eval.to_dora import load_run
@@ -80,16 +80,14 @@ def add_taxonomy(project_root: str | Path, run_id: str, rgold_run_id: str, *, va
         raise ValueError("R-gold reference selection differs")
     scores = parse_official(child(paths.eval_root, run_id, f"official_{variant}.json"), context.public)
     reference_scores = parse_official(child(paths.eval_root, rgold_run_id, f"official_{variant}.json"), context.public)
-    predictions = dora_records(child(paths.eval_root, run_id, f"dora_{variant}"))
-    references = dora_records(child(paths.eval_root, rgold_run_id, f"dora_{variant}"))
+    predictions = dora_records(child(paths.eval_root, run_id, f"dora_{variant}"), context.public)
+    references = dora_records(child(paths.eval_root, rgold_run_id, f"dora_{variant}"), context.public)
     gold, requests = {}, {}
-    for _, sample, index, task in iter_gold_tasks(paths.data_full):
-        qid = f"{sample['sample_id']}_task{index}"
-        if qid in context.public:
-            gold[qid] = task
-            requests[qid] = {"prediction": predictions[qid].get("predicted_answer") or {},
-                "reference": references[qid].get("predicted_answer") or {}, "eval_spec": task["eval_spec"],
-                "sample": {k: v for k, v in sample.items() if k != "tasks"}}
+    for qid, (_, sample, _, task) in select_gold_tasks(paths.data_full, list(context.public)).items():
+        gold[qid] = task
+        requests[qid] = {"prediction": predictions[qid].get("predicted_answer") or {},
+            "reference": references[qid].get("predicted_answer") or {}, "eval_spec": task["eval_spec"],
+            "sample": {k: v for k, v in sample.items() if k != "tasks"}}
     matches = reference_matches(requests, data_root=paths.data_public,
         polygon_roots=[paths.data_full / "tasks", paths.eval_root / run_id, paths.eval_root / rgold_run_id])
     for row in report["questions"]:

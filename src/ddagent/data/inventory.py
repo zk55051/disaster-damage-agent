@@ -9,6 +9,7 @@ from ddagent.data.dora_compat import PATH_SUFFIXES
 from ddagent.data.events import event_id_from_sample
 from ddagent.data.gold import iter_gold_samples, iter_gold_steps, iter_gold_tasks, source_task_hashes
 from ddagent.data.io import contained_path, image_relative, json_bytes, publish_files
+from ddagent.data.task_identity import project_task_id
 from ddagent.hashing import sha256_bytes
 from ddagent.raster.inspect import inspect_raster
 from ddagent.timeutil import utc_now_iso
@@ -53,7 +54,7 @@ def build_inventory(data_full: str | Path, overrides: dict[str, str] | None = No
             if path not in headers:
                 headers[path] = inspect_raster(path).model_dump()
             head[role] = headers[path]
-        rows.append({"question_id": f"{sample['sample_id']}_task{index}", "sample_id": sample["sample_id"],
+        rows.append({"question_id": project_task_id(source.stem, sample['sample_id'], index), "sample_id": sample["sample_id"],
                      "event_id": event, "task_stem": source.stem, "task_category": task["task_category"],
                      "task_category_code": task["task_category_code"], "n_steps": len(tools),
                      "tools": "|".join(tools), "pre_modality": data.get("pre_image", {}).get("modality"),

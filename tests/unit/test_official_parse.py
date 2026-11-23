@@ -112,10 +112,10 @@ def test_failed_child_never_reads_or_overwrites_old_output(tmp_path, monkeypatch
     assert not list(tmp_path.glob("official_*"))
 
 
-def test_cross_dimension_duplicate_is_rejected_even_if_unrequested(tmp_path):
+def test_cross_dimension_rows_do_not_supply_a_missing_requested_question(tmp_path):
     doc = output([row()])
     doc["full"]["t2"] = {"tasks": [copy.deepcopy(row())]}
     path = tmp_path / "eval.json"
     path.write_text(json.dumps(doc), encoding="utf-8")
-    with pytest.raises(ValueError, match="duplicate"):
+    with pytest.raises(ValueError, match="missing"):
         parse_official(path, ["synthetic_other_task0"])

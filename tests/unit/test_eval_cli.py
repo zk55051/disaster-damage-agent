@@ -54,7 +54,7 @@ def test_convert_and_strict_cli_missing_runs_preserve_full_split(synthetic_proje
         completed = run(root, *args)
         assert completed.returncode == 0, completed.stderr
         assert "question" not in completed.stdout
-    records = dora_records(paths.eval_root / "missing/dora_raw")
+    records = dora_records(paths.eval_root / "missing/dora_raw", ids)
     strict = json.loads((paths.eval_root / "missing/strict.json").read_text(encoding="utf-8"))
     assert set(records) == {r["task_id"] for r in strict["questions"]} == set(ids)
     assert strict["summary"]["completion_rate"]["value"] == 0

@@ -87,7 +87,7 @@ async def test_rgold_official_strict_taxonomy_pipeline(gateway_case, monkeypatch
     monkeypatch.setenv("DDA_SIGNING_SECRET", "s" * 48)
     c = gateway_case
     root = setup(c)
-    source = c.paths.data_full / "tasks/fabricated.json"
+    source = c.paths.data_full / "tasks/t1_perception_and_assessment.json"
     sample = json.loads(source.read_text(encoding="utf-8"))[0]
     task = sample["tasks"][0]
     task.update(question="Synthetic evaluation", task_category="perception_and_assessment", task_category_code="T1",

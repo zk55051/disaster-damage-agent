@@ -48,8 +48,8 @@
 ### 1.3 首版范围
 - **题目**：DORA v1.1 中金标准轨迹含 `seg.building_damage` 或 `seg.building_damage_opt_sar` 的全部题（不限 T1–T5 维度），按事先登记的规则选取（§9.2）。前 48 小时只跑纯光学（`seg.building_damage`）。
 - **SAR 与设施叠加**：是否进入实验由选题规则与数据盘点结果决定，不人为增删。
-- **工具白名单（≤15 个）**：按所选题金标准轨迹中的工具频次确定，要求覆盖 ≥95% 的所选题。初始候选：`seg.building_damage`、`seg.building_damage_opt_sar`、`ras.area`、`ras.vectorize`、`vec.connected_components`、`vec.intersect`、`vec.buffer`、`calc.div`；外加网关自有的 `meta.inspect_scene`、`ledger.list_artifacts`、`ledger.verify_answer`。
-- **不进首版**：其余 90 多个工具；`model.summarize`（T5 报告工具，内部默认调用 Gemini 3 Flash【官方页】）；自建任务队列、异步轮询、本地 Worker 拉取；多 Agent 与反思脚手架；概率置信度校准；实时卫星接入。
+- **工具白名单**：原初版总计 ≤15 个，初始 DORA 候选为 `seg.building_damage`、`seg.building_damage_opt_sar`、`ras.area`、`ras.vectorize`、`vec.connected_components`、`vec.intersect`、`vec.buffer`、`calc.div`，要求完整题工具覆盖 ≥95%。2026-11-23 用户已决定保留全部 239 道候选题和 95% 目标、规划扩大工具面；实测最小方案为 49 个 DORA 工具覆盖 228/239，全部需求为 62 个。新版实施顺序与契约/公平性前置见 [15](15_tool_expansion_plan.md)。当前生产仍保留 8 工具和旧数量门槛，待扩展版本逐项验收；不靠剔除题目达标。
+- **原初版未接入**：其余工具及 `model.summarize`（原工具内部默认调用 Gemini 3 Flash【官方页】）。上述工具范围已由 15 的扩展规划接续；报告模型的共同身份、预算和真实调用验收尚未完成。自建任务队列、异步轮询、本地 Worker 拉取、多 Agent 与反思脚手架、概率置信度校准、实时卫星接入仍不在本项目范围。
 - **最小 Demo 必做，不依赖实验门槛**：AgentArts 网页对话 + 损毁掩膜叠加图 + 证据包展示。门槛通过后再做美化。
 
 ---

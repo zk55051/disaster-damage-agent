@@ -286,3 +286,4 @@ runner/               transcript.jsonl、messages.json、usage.json（Runner 写
 | 14 | AgentArts 拆成 batch 与 demo 两个应用；批量客户端由配置模板驱动 | API 细节未核实，必须以真实样例为准 |
 | 15 | 本地 Runner + AgentArts 两边都全量跑：本地为主数据（G0–G3 × 3），AgentArts 跑 G3 全量 1 遍 | 用户决定 |
 | 16 | N02 用户批准：新项目 task_id 为 `tN__<原DORA question_id>`；官方导出/评分使用来源作用域与原 ID，旧无前缀 ID 仅在唯一时兼容读取 | 真实固定 v1.1 跨维度有同名题，不能使用原 ID 作全局键；不改 DORA 原始数据、旧登记或结果 |
+| 17 | N02 用户选择保留全部 239 候选题和 95% 工具覆盖目标，规划扩展工具面；一种最小 49 工具方案覆盖 228/239，全部需求为 62 个，按 [15](15_tool_expansion_plan.md) 的 E0–E6 逐项实施 | 原 11 个 DORA 名额无法覆盖真实候选总体；当前生产仍为原 8 工具，新版数量、语义契约、各组公平性和平台配额尚待实施/核验，不能只删除数量门槛 |

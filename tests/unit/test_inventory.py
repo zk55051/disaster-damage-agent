@@ -64,3 +64,20 @@ def test_all_samples_count_even_without_questions_and_missing_roles(mini_data, e
     assert summary["all_event_count"] == 6
     assert len(rows) == 8
     assert next(r for r in rows if r["sample_id"] == "synthetic_temporal_01")["pre_format"] is None
+
+
+def test_inventory_qualifies_nested_tool_alias_and_terminal_reduction(mini_data, event_overrides):
+    from pathlib import Path
+
+    from ddagent.data.inventory import build_inventory
+
+    fixture = json.loads((Path(__file__).parents[1] / "fixtures/inventory_shapes.json").read_text(encoding="utf-8"))
+    source = mini_data / "tasks/t1_perception_and_assessment.json"
+    samples = json.loads(source.read_text(encoding="utf-8"))
+    samples[0]["tasks"][1]["trajectory"] = fixture["cases"]["nested_alias"]
+    source.write_text(json.dumps(samples), encoding="utf-8")
+    rows, summary = build_inventory(mini_data, event_overrides)
+    row = next(r for r in rows if r["question_id"].endswith("synthetic_alpha_01_task1"))
+    assert row["qualifying"] and row["n_steps"] == 3
+    assert row["tools"] == "seg.building_damage|ras.area|ras.area"
+    assert summary["qualifying_questions"] == 7

@@ -19,11 +19,14 @@
 
 共同控制见 00 §9.1 与 01 §7。主 LLM 配置只有一份：`configs/llm.yaml`，所有组（含 R-ref 生成的 DORA 模型配置和 AgentArts 应用）必须使用同一模型与版本；AgentArts 侧若无法设置 temperature，记入报告。
 
+2026-11-23 用户已选择保留全部 239 道候选题和 95% 工具覆盖目标，规划扩大工具面，见 [15](15_tool_expansion_plan.md)。239 保留为候选总体和覆盖审计分母，不因缺工具删题；本轮未改本节运行矩阵、下节事件切分/留出抽样/种子或既有登记。扩展契约、各组一致工具面和模型工具用量须先验收，当前生产数量门槛仍保留。
+
 ## 2. 事件推导与切分
 - `event_id` = `sample_id` 去掉末尾的 `_<数字>`（正则 `^(.*?)_\d+$`）。不符合该模式的样本，必须在 `configs/event_map.overrides.json` 中显式映射，否则报错。
 - N02 用户已批准内部题号按来源任务代码区分：新 inventory/split/public 清单使用 `tN__<原生question_id>`，不改变 source sample_id 或金标准数组位置。旧清单/登记不覆盖；存在歧义旧题号时拒绝自动迁移。真实事件映射候选尚须来源核对，不能通过改种子或分组凑足 45。
 - 盘点时输出全部样本的事件数，与 HF 卡的"45 个事件"核对；不一致时停下来，在 OPEN_QUESTIONS 中记录，不要自行猜测。
 - 合格题：金标准轨迹（含 `tool.loop` 内嵌 `args.calls`）中出现 `seg.building_damage` 或 `seg.building_damage_opt_sar` 的题。
+- 规划盘点支持固定源码的 calls 内 tool 别名；合法 values/field reduction 不要求 calls。模板按一次规划调用计数、不乘迭代次数，重复条目保留；不据此执行 loop 或选择 Q004 编号解释。固定五份来源本轮完整解析 515 题，按上条规则合格 239 题，详见轨迹盘点报告。
 - 切分：只在**含合格题的事件**中按事件随机划分，种子 `split_seed` 写入登记；开发事件 = round(0.3 × 事件数)，至少 2 个；其余为留出事件。
 - 留出集：合格留出题 ≤30 则全部使用；>30 则按（task_category_code × post 模态）分层，用 `sample_seed` 随机抽 30 题；不足 20 题时如实公布。
 - 产出 `configs/event_split.json`：`{split_seed, sample_seed, dev_events, test_events, dev_task_ids, test_task_ids_all, test_task_ids, n_by_stratum, generated_at, source_tasks_sha256}`。

@@ -1,0 +1,61 @@
+{
+  "cases": {
+    "middle_reduction": [
+      {
+        "args": {
+          "a": 8,
+          "b": 2
+        },
+        "call": "calc.div"
+      },
+      {
+        "args": {
+          "field": "value",
+          "values": "<results> from trajectory[0].obs"
+        },
+        "call": "tool.reduce"
+      },
+      {
+        "args": {
+          "a": 8,
+          "b": 2
+        },
+        "call": "calc.div"
+      }
+    ],
+    "nested_alias": [
+      {
+        "args": {
+          "calls": [
+            {
+              "args": {},
+              "tool": "seg.building_damage"
+            },
+            {
+              "args": {},
+              "tool": "ras.area"
+            },
+            {
+              "args": {},
+              "call": "ras.area"
+            }
+          ],
+          "loop_over": [
+            {},
+            {}
+          ]
+        },
+        "call": "tool.loop"
+      },
+      {
+        "args": {
+          "field": "synthetic_value",
+          "mode": "mean",
+          "values": []
+        },
+        "call": "tool.reduce"
+      }
+    ]
+  },
+  "synthetic": true
+}

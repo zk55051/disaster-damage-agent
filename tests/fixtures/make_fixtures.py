@@ -295,6 +295,21 @@ def make_fault_tasks(path: Path) -> None:
     path.write_text(canonical_json({"synthetic": True, "tasks": tasks}) + "\n", encoding="utf-8", newline="\n")
 
 
+def make_inventory_shapes(path: Path) -> None:
+    """Fabricated source-documented loop templates and terminal reductions."""
+    cases = {
+        "nested_alias": [{"call": "tool.loop", "args": {"loop_over": [{}, {}], "calls": [
+            {"tool": "seg.building_damage", "args": {}},
+            {"tool": "ras.area", "args": {}}, {"call": "ras.area", "args": {}}]}},
+            {"call": "tool.reduce", "args": {"values": [], "field": "synthetic_value", "mode": "mean"}}],
+        "middle_reduction": [{"call": "calc.div", "args": {"a": 8, "b": 2}},
+            {"call": "tool.reduce", "args": {"values": "<results> from trajectory[0].obs", "field": "value"}},
+            {"call": "calc.div", "args": {"a": 8, "b": 2}}],
+    }
+    path.write_text(json.dumps({"synthetic": True, "cases": cases}, sort_keys=True, indent=2) + "\n",
+                    encoding="utf-8", newline="\n")
+
+
 if __name__ == "__main__":
     import sys
 
@@ -312,3 +327,4 @@ if __name__ == "__main__":
     make_pre_guard_replay(Path(__file__).with_name("mini_dora") / "preguard_replay.json")
     make_rgold_cases(Path(__file__).with_name("rgold_cases.json"))
     make_fault_tasks(Path(__file__).with_name("fault_tasks.json"))
+    make_inventory_shapes(Path(__file__).with_name("inventory_shapes.json"))

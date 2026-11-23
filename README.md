@@ -18,6 +18,7 @@
 | D2–D7 命令、部署诊断、恢复与人工验收 | [docs/08_runbook.md](docs/08_runbook.md) |
 | 当前验收结论 | [T00–T18 验收汇总](docs/codex_reports/T00_T18_acceptance.md) |
 | 下一步工作与对话内操作引导 | [docs/09_next_steps.md](docs/09_next_steps.md) |
+| N02 最新完成状态与接续执行 | [docs/20_n02_status_and_continuation.md](docs/20_n02_status_and_continuation.md) |
 | 给 Codex 的规则 | `AGENTS.md`（以及 `src/ddagent/gateway/AGENTS.md`、`tests/AGENTS.md`） |
 | 给 Codex 的任务提示词 | `prompts/codex/`（先读 `00_how_to_use.md`） |
 | 运行时提示词（实验协议） | `prompts/runtime/` |
@@ -35,7 +36,7 @@ D:\anaconda3\envs\ict\python.exe -m ddagent doctor --json
 保留既有 Python 3.11 环境，不创建 `.venv`；项目依赖与测试使用 ict，辅助工具使用 codex。
 全量安装（含 DORA、torch、GPU）与数据下载见 `docs/06_environment_deploy.md`。
 
-T00–T18 已授权离线工程通过最终独立验收：代码 `c28f4f1` 的1587项默认测试、94项DORA CPU及专项均通过，见 [验收汇总](docs/codex_reports/T00_T18_acceptance.md)。下一步从 [N01环境盘点与接入引导](docs/09_next_steps.md) 开始。T16 的 `probe-message`、`run agentarts`/batch 和 Trace 适配仍待真实 API 样例；Q008 的正式 test R-ref 重试公平性规则仍待用户裁定。真实 HTTPS/AgentArts、LLM、GPU、Linux 部署、正式实验/冻结与 T18 第 7 项 L 实地演练尚未执行，不能据离线通过宣称生产接入完成。
+T00–T18 已授权离线工程的初始验收见 [汇总](docs/codex_reports/T00_T18_acceptance.md)。后续N02实现基线 `f453c57` 已通过1856项离线/固定DORA CPU回归，默认8工具、独立开发契约18工具；N02仍未全部完成，当前从 [完成核对与接续执行](docs/20_n02_status_and_continuation.md) 开始。T16 的 `probe-message`、`run agentarts`/batch 和 Trace 适配仍待真实 API 样例；Q008 的正式 test R-ref 重试公平性规则仍待用户裁定。真实 HTTPS/AgentArts影像链、正式dev、五次GPU/Linux演练、冻结和正式实验仍未验收，不能据离线通过宣称生产接入完成。
 
 ## 许可与署名
 - 本项目代码：许可待团队确定。

@@ -1,5 +1,7 @@
 # 19 空间统计工具与后续分析接入
 
+最新接续见 [20 N02 完成核对](20_n02_status_and_continuation.md)：本批实现已验收，N02整体尚未完成；用户本轮指定新开GPT-6.1 Sol/xhigh先推进代理/HTTPS接入验证，账号或真实数据等待时继续下文九个analysis工具。
+
 2026-11-23，W。接续 [18](18_chart_and_public_preparation.md)，本批在独立 spatial_stats_v2 中增加 ras.count_pixels 和 vec.max_polygon，为 18 工具；原 8/15/16 工具样例与默认配置保留。仅使用合成数据、FakeBridge 和未修改的固定 analysis CPU 服务；执行记录见 [报告](codex_reports/N02_spatial_stats_v2.md)。
 
 复用已有私有规划账本复核：18 工具名称齐备覆盖 57/239（23.85%），上一批 16 工具的 47/239 同时复核通过。这是名称覆盖，原始矢量直连等语义限制仍须后续完成，未据此宣称可实际完成 57 题。

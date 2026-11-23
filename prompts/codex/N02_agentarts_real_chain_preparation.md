@@ -1,5 +1,7 @@
 # N02 真实影像接入准备与平台联调
 
+> 2026-11-23接续说明：这是最初N02任务卡。用户后续已授权本机公网搭建、扩展工具面，并再次要求新开GPT-6.1 Sol/xhigh；当前使用 [N02_continuation.md](N02_continuation.md) 与 [docs/20](../../docs/20_n02_status_and_continuation.md)。以下旧资源/授权范围与不再新开约定不覆盖最新用户指令；旧测试数与素材步骤也不作为当前待办重复执行。
+
 用户要求更新文档、规划并执行下一步，必要时指导用户操作；指定新对话 `gpt-6.1-sol` / `xhigh`，不清楚就问。你是下一阶段唯一执行者，不要只复述计划或询问是否开始。
 
 工作区 `D:/OneDrive/桌面/比赛/ict`，真实仓库 `disaster-damage-agent`。从派发消息中的 clean 文档提交接手；核状态后可建 `task/N02-agentarts-real-chain-preparation`，不建新 worktree、不 merge/push、不覆盖别人的改动。原意停用，不创建子代理。

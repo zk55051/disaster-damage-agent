@@ -15,6 +15,7 @@
 | 实验运行 | `docs/05_experiments.md` |
 | 环境与部署 | `docs/06_environment_deploy.md` |
 | 项目结构、命令、任务计划 | `docs/07_structure_and_tasks.md` |
+| D2–D7 命令、部署诊断、恢复与人工验收 | [docs/08_runbook.md](docs/08_runbook.md) |
 | 给 Codex 的规则 | `AGENTS.md`（以及 `src/ddagent/gateway/AGENTS.md`、`tests/AGENTS.md`） |
 | 给 Codex 的任务提示词 | `prompts/codex/`（先读 `00_how_to_use.md`） |
 | 运行时提示词（实验协议） | `prompts/runtime/` |
@@ -31,6 +32,8 @@ D:\anaconda3\envs\ict\python.exe -m ddagent doctor --json
 ```
 保留既有 Python 3.11 环境，不创建 `.venv`；项目依赖与测试使用 ict，辅助工具使用 codex。
 全量安装（含 DORA、torch、GPU）与数据下载见 `docs/06_environment_deploy.md`。
+
+T00–T18 已有离线工程实现与合成验证，范围与证据见 [T18 报告](docs/codex_reports/T18.md)。T16 的 `probe-message`、`run agentarts`/batch 和 Trace 适配仍待真实 API 样例；Q008 的正式 test R-ref 重试公平性规则仍待用户裁定。真实 HTTPS/AgentArts、LLM、GPU、Linux 部署、正式实验/冻结与 T18 第 7 项 L 实地演练尚未执行，不能据离线通过宣称生产接入完成。
 
 ## 许可与署名
 - 本项目代码：许可待团队确定。

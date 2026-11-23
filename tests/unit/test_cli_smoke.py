@@ -12,7 +12,6 @@ ROOT = Path(__file__).resolve().parents[2]
 # Independent specification-derived inventory; no implementation mapping imported.
 PLACEHOLDERS = {
     "T16": ["agentarts probe-message", "run agentarts"],
-    "T18": ["gateway check-public", "runs pack"],
 }
 
 
@@ -144,6 +143,13 @@ def test_t15_requires_scope_arguments(command):
 def test_t17_requires_scenario():
     result = run_cli("faults", "run")
     assert result.returncode == 2 and "--scenario" in result.stderr
+    assert "not implemented yet" not in result.stdout
+
+
+@pytest.mark.parametrize("command,required", [("gateway check-public", "--url"), ("runs pack", "--run-id")])
+def test_t18_requires_arguments(command, required):
+    result = run_cli(*command.split())
+    assert result.returncode == 2 and required in result.stderr
     assert "not implemented yet" not in result.stdout
 
 

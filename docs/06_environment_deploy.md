@@ -104,7 +104,8 @@ PyPI 下载慢时可配置国内镜像；torch 的 cu128 轮子只从 PyTorch �
 1. 按 Caddy 官方文档安装 Caddy（apt 源）。
 2. 域名 A 记录指向 EIP；把 `deploy/Caddyfile.example` 复制为 `/etc/caddy/Caddyfile`，设置 `DDA_DOMAIN`。
 3. `sudo systemctl reload caddy`；在外网执行 `curl -s https://<域名>/healthz`（证书必须由受信 CA 签发，AgentArts 会拒绝自签证书）。
-4. 最后验证：`python -m ddagent gateway check-public --url https://<域名>`（检查 TLS、`/healthz`，以及带 token 的 MCP `list_tools`）。
+4. 最后验证：`python -m ddagent gateway check-public --url https://<域名> --config configs/gateway.yaml`。URL 必须与该配置的 `server.public_base_url` 是同一 HTTPS origin（含端口）；检查系统 CA TLS、`/healthz`、带 agent token 的 MCP initialize/list_tools 精确白名单和无凭据 admin 403。默认结果 `artifacts/check_public.json`，退出 0 才合格，禁止 `verify=False` 或重定向绕过。TLS 失败保留同一次校验握手的错误码/可取得的链指纹；平台取不到链时明确写 unavailable，不重新建无校验连接。真实公网验收由人执行。
+5. 日志与每日流程见 [08 运行手册](08_runbook.md)。Caddy 模板的 `format filter` 只移除日志中的 URI/头（含 Referer 签名链接），不改写真实签名请求。过滤及 UTC 零点轮转/14 份、336h 保留语法来自 [Caddy 官方 log 文档](https://caddyserver.com/docs/caddyfile/directives/log)（2026-11-22 核对）；部署人须对已安装版本运行 `caddy validate`，本机未执行该校验。
 
 ## 5. 本地联调（W 或 L）
 ```text
@@ -116,7 +117,7 @@ MCP Streamable HTTP 客户端必须发送 `Accept: application/json, text/event-
 ## 6. A：AgentArts 配置（成员 C；控制台字段名以实际界面为准）
 1. **注册 MCP 服务**：类型 Streamable HTTP；URL `https://<域名>/mcp`；请求头 `Authorization: Bearer <DDA_AGENT_TOKEN>`。保存后确认工具列表与白名单一致（≤15 个）。
 2. **batch 应用**（G3 平台对照）：单智能体；系统提示词 = `prompts/runtime/agentarts_batch_agent_system.md`；模型与 `configs/llm.yaml` 相同（控制台可设温度时设为 0.1，不能设则记录）；绑定第 1 步的 MCP；工具调用相关节点关闭流式输出（如有此选项）；发布为 API。
-3. **采集 API 样例**：在 L 上运行 `python -m ddagent agentarts probe-message --task-id <一道开发题>`，它会创建 G3 会话并打印完整的 user 消息（与批量运行时相同），然后在控制台或 API 调试页用这条消息发一次真实请求。把脱敏后的请求（URL、方法、请求头名称、body）和完整响应（JSON 或 SSE 原文）存到 `docs/agentarts_api_sample/`（格式见该目录 README）。Codex 据此实现客户端。
+3. **先人工采集 API 样例**：目前样例目录只有 README；`agentarts probe-message`、`run agentarts`/batch 与 Trace 适配仍未实现，不能执行这些占位命令。人先用已实现的 `admin new-session --group G3 --split dev --run-id <独立采样run> --task-id <开发题>` 建会话，再用 `prompt render --session <返回session>` 得到与本地 Runner 相同的 user 消息，在控制台/API 调试页人工发一次真实请求；采样后 `admin close --session <session> --reason done`。完整 W/L 命令见 08 §8。把脱敏请求（URL、方法、请求头名称、body）、完整 JSON/SSE 响应与 notes 放到 `docs/agentarts_api_sample/`，真实 token/会话能力/签名 query/租户信息移除。拿到样例后才补字段映射、probe/batch/resume/fallback、Trace 对齐与三类 MCP 集成回归，再做真实平台验收。现有可配置客户端的合成测试不能代替该闭环。
 4. **demo 应用**：系统提示词 = `prompts/runtime/agentarts_demo_agent_system.md`；在 `configs/gateway.yaml` 中设 `demo.enabled: true` 与 `demo.task_ids`（只放开发集题），重启网关；发布网页渠道。
 5. **实测并写入交接表**（00 §12）：MCP 节点超时上限；Agent 节点调用 MCP 的超时行为；单题能否在平台时限内完成；Trace 能否导出、字段是否完整；代码节点 / FunctionGraph 现状（只记录，不依赖）。
 

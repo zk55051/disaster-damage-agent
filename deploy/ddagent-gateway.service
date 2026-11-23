@@ -10,6 +10,7 @@ User=dda
 WorkingDirectory=/opt/dda/repo
 EnvironmentFile=/etc/ddagent/env
 Environment=PYTHONUTF8=1
+Environment=PYTHONDONTWRITEBYTECODE=1
 ExecStart=/opt/dda/repo/.venv/bin/python -m ddagent gateway serve --config configs/gateway.yaml --bridge stdio
 Restart=on-failure
 RestartSec=5
@@ -17,6 +18,9 @@ RestartSec=5
 TimeoutStopSec=330
 KillMode=mixed
 UMask=0077
+# Application JSON log: logging.dir/gateway.log, UTC midnight + 14 backups.
+# stdout/stderr is also sanitized before journald receives it. Keep host
+# journald retention under the administrator's policy (see runbook).
 LimitNOFILE=65536
 
 [Install]

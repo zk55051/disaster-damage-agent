@@ -102,7 +102,8 @@ def _register_arguments(parser: argparse.ArgumentParser, command: str) -> None:
         options["--config"] = {"default": "configs/gateway.yaml"}
         options["--bridge"] = {"choices": ("stdio", "fake"), "default": "stdio"}
     if command == "gateway check-public":
-        options["--url"] = {}
+        options.update({"--url": {"required": True}, "--config": {"default": "configs/gateway.yaml"},
+                        "--out": {"default": "artifacts/check_public.json"}, "--timeout": {"type": float, "default": 30}})
     if command == "admin new-session":
         for option in ("--run-id", "--task-id", "--group"):
             options[option] = {}
@@ -178,7 +179,9 @@ def _register_arguments(parser: argparse.ArgumentParser, command: str) -> None:
                         "--paths-config": {}, "--gateway-config": {}, "--work-root": {}, "--out": {},
                         "--llm-config": {"default": "configs/llm.yaml"}, "--task-ids": {"nargs": "+"}})
     if command == "runs pack":
-        options["--out"] = {}
+        options["--run-id"]["required"] = True
+        options.update({"--out": {"required": True}, "--paths-config": {"default": "configs/paths.yaml"},
+                        "--include-rasters": {"action": "store_true"}})
     for option, kwargs in options.items():
         if option == "--group" and command in ("run local", "admin new-session"):
             kwargs["dest"] = "group_option"
@@ -210,6 +213,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _t15(args)
     if getattr(args, "task", None) == "T17":
         return _t17(args)
+    if getattr(args, "task", None) == "T18":
+        return _t18(args)
     if args.group == "doctor":
         from ddagent.doctor import collect_diagnostics
 
@@ -251,6 +256,52 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     print(f"not implemented yet ({args.task})")
     return 2
+
+
+def _t18(args: argparse.Namespace) -> int:
+    import os
+    from functools import partial
+    from pathlib import Path
+
+    import anyio
+
+    from ddagent.config import load_gateway
+    from ddagent.contracts.loader import load_contracts
+    from ddagent.contracts.merge import load_whitelist
+    from ddagent.ops.check_public import check_public
+    from ddagent.ops.runpack import pack_run
+    from ddagent.prereg.snapshot import project_paths
+
+    try:
+        root = Path.cwd()
+        if args.group == "runs":
+            paths = project_paths(root, args.paths_config)
+            manifest = pack_run(paths.runs_root, args.run_id, Path(args.out), include_rasters=args.include_rasters)
+            print(canonical_json({"run_id": args.run_id, "files": len(manifest["files"]),
+                                  "excluded": len(manifest["excluded"]), "out": str(Path(args.out).absolute())}))
+            return 0
+        config = load_gateway(args.config)
+        contracts = load_contracts(root / config.contracts)
+        whitelist_path = root / config.whitelist
+        if whitelist_path.exists():
+            whitelist = load_whitelist(whitelist_path)
+            if set(whitelist.tools) != set(contracts.tools) or contracts.whitelist != whitelist:
+                raise ValueError("whitelist differs from contracts")
+        elif contracts.whitelist_source == "formal":
+            raise ValueError("formal whitelist unavailable")
+        token = os.environ.get(config.auth.agent_token_env, "")
+        from ddagent.gateway.logging import configure_logging
+        configure_logging(root / config.logging.dir, config.logging.level,
+                          secret_envs=(config.auth.agent_token_env, config.auth.admin_token_env,
+                                       config.auth.signing_secret_env))
+        result = anyio.run(partial(check_public, args.url, expected_url=config.server.public_base_url,
+            agent_token=token, expected_tools=sorted([*contracts.alias_to_dotted, *contracts.gateway_tools]),
+            output=Path(args.out), timeout_s=args.timeout))
+        print(canonical_json(result))
+        return 0 if result["ok"] else 1
+    except Exception:
+        print("deployment command failed: check configuration, safe paths and retained diagnostics", file=sys.stderr)
+        return 1
 
 
 def _t17(args: argparse.Namespace) -> int:
@@ -444,8 +495,12 @@ def _t07(args: argparse.Namespace) -> int:
                                 mode=config.bridge.mode, servers=config.bridge.servers,
                                 cuda_visible_devices=config.bridge.cuda_visible_devices)
         app = create_app(config, paths, contracts, bridge)
+        from ddagent.gateway.logging import configure_logging
+        configure_logging(config.logging.dir, config.logging.level,
+                          secret_envs=(config.auth.agent_token_env, config.auth.admin_token_env,
+                                       config.auth.signing_secret_env))
         uvicorn.run(app, host=config.server.host, port=config.server.port, workers=1,
-                    proxy_headers=False, access_log=False, log_level=config.logging.level.lower())
+                    proxy_headers=False, access_log=True, log_config=None, log_level=config.logging.level.lower())
         return 0
     except (OSError, ValueError, RuntimeError):
         # Exception text from config validation may contain environment values.

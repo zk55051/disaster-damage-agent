@@ -14,14 +14,17 @@ from ddagent import __version__
 from ddagent.config import GatewayConfig, PathsConfig
 from ddagent.contracts.loader import Contracts
 from ddagent.dora_bridge.base import Bridge
+from ddagent.dora_bridge.paths import unaliased_child
 from ddagent.gateway.admin import routes
 from ddagent.gateway.auth import AuthMiddleware, tokens
 from ddagent.gateway.evidence import routes as evidence_routes
 from ddagent.gateway.evidence import signing_secret
 from ddagent.gateway.executor import Executor
+from ddagent.gateway.health import snapshot
 from ddagent.gateway.mcp_server import build_server
 from ddagent.gateway.selfcheck import selfcheck
 from ddagent.gateway.sessions import SessionStore
+from ddagent.gateway.warmup import warmup
 
 
 class MCPTransport:
@@ -49,12 +52,20 @@ def create_app(gateway_cfg: GatewayConfig, paths_cfg: PathsConfig, contracts: Co
     async def lifespan(app: Starlette):
         nonlocal commit, started
         await anyio.to_thread.run_sync(selfcheck, gateway_cfg, paths_cfg)
+        cache_root = unaliased_child(paths_cfg.cache_root.parent, paths_cfg.cache_root.name)
+        await anyio.to_thread.run_sync(lambda: cache_root.mkdir(parents=True, exist_ok=True))
+        unaliased_child(cache_root.parent, cache_root.name)
         if bridge.temp_root.resolve() != paths_cfg.bridge_tmp.resolve():
             raise RuntimeError("Bridge temp root differs from gateway paths")
         try:
             await bridge.start()
             app.state.cache_index = await load_cache_index(executor.cache)
             await anyio.to_thread.run_sync(store.load)
+            app.state.warmup = {"status": "disabled"}
+            if gateway_cfg.bridge.warmup:
+                from pathlib import Path
+                app.state.warmup = await warmup(bridge, Path.cwd() / "tests/fixtures/rasters",
+                                                gateway_cfg.bridge.step_timeout_s)
             result = await anyio.to_thread.run_sync(lambda: subprocess.run(
                 ["git", "rev-parse", "HEAD"], capture_output=True, text=True, timeout=10, check=False))
             commit = result.stdout.strip() if result.returncode == 0 else "unknown"
@@ -66,9 +77,11 @@ def create_app(gateway_cfg: GatewayConfig, paths_cfg: PathsConfig, contracts: Co
                 await bridge.stop()
 
     async def health(request):
-        return JSONResponse({"ok": True, "version": __version__, "ddagent_commit": commit,
+        status = await anyio.to_thread.run_sync(snapshot, gateway_cfg, paths_cfg, store, executor.cache, bridge)
+        status["warmup"] = getattr(app.state, "warmup", {"status": "unknown"})
+        status["ok"] = status["ok"] and status["warmup"]["status"] in {"disabled", "succeeded"}
+        return JSONResponse({**status, "version": __version__, "ddagent_commit": commit,
                              "dora_commit": contracts.dora_commit,
-                             "bridge": {"mode": gateway_cfg.bridge.mode, "servers_alive": bridge.alive()},
                              "cuda": bool(getattr(bridge, "cuda_available", False)),
                              "uptime_s": time.monotonic() - started})
 

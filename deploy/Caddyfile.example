@@ -1,5 +1,27 @@
 # 复制到 /etc/caddy/Caddyfile；把 DDA_DOMAIN 设为已解析到 EIP 的域名（或直接替换成域名）。
 # Caddy 会自动向受信 CA 申请证书：申请期间需要开放 80/443，且域名必须已指向本机。
+{
+	# Access logs and runtime/error logs are separate Caddy loggers. Protect both.
+	# https://caddyserver.com/docs/caddyfile/options#log (2026-11-22)
+	# Merge into an existing first global block when adapting an existing site.
+	log default {
+		output file /var/log/caddy/ddagent-runtime.log {
+			mode 0600
+			roll_at 00:00
+			roll_keep 14
+			roll_keep_for 336h
+		}
+		format filter {
+			wrap json
+			fields {
+				request>uri delete
+				request>headers delete
+				resp_headers delete
+			}
+		}
+	}
+}
+
 {$DDA_DOMAIN} {
 	encode gzip
 
@@ -16,7 +38,8 @@
 	}
 
 	# admin 端点不对公网开放（网关自身也只接受本机来源）
-	handle /admin/* {
+	@admin path /admin /admin/*
+	handle @admin {
 		respond 403
 	}
 
@@ -25,7 +48,23 @@
 	}
 
 	log {
-		output file /var/log/caddy/ddagent-access.log
-		format json
+		output file /var/log/caddy/ddagent-access.log {
+			mode 0600
+			roll_at 00:00
+			roll_keep 14
+			roll_keep_for 336h
+		}
+		# Verified against https://caddyserver.com/docs/caddyfile/directives/log
+		# (2026-11-22). This filters log encoding only, NOT the actual signed URI.
+		# Remove the whole URI and header objects, including Referer signed URLs
+		# and nonstandard authentication headers. Do not enable log_credentials.
+		format filter {
+			wrap json
+			fields {
+				request>uri delete
+				request>headers delete
+				resp_headers delete
+			}
+		}
 	}
 }

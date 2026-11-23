@@ -349,6 +349,11 @@ class StdioBridge(TaskLock):
     def alive(self) -> dict[str, bool]:
         return {server: server in self._services and self._services[server].alive() for server in self.servers}
 
+    def service_states(self) -> dict[str, str]:
+        return {server: ("alive" if self._services[server].alive() else "dead")
+                if server in self._services else "not_started" if self._started and self.mode == "per_call"
+                else "stopped" for server in self.servers}
+
     def pids(self) -> dict[str, int | None]:
         return {server: self._services[server].pid if server in self._services else None for server in self.servers}
 

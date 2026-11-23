@@ -2,6 +2,13 @@
 
 Codex 遇到规格歧义、规格错误或缺少外部信息时，在这里追加一条，然后停下等待回复。人直接在"决定"一栏作答。
 
+## T18 部署诊断与人工边界（2026-11-22）
+
+- 完成 W 离线 check-public（系统 CA、origin/token、MCP 精确白名单与无凭据 admin403）、UTC 日志/14 份轮转、真实状态 health、合成可选预热及 .session 恢复、受限 runpack 与 D2–D7 手册。两题 × G0–G3 × 一次仅为 FakeBridge/ScriptedLLM 机制演练；不替代原 T18 第 7 项 L 人在旁确认。
+- Caddy 日志 URI/header 删除是编码过滤，不改实际签名请求；语法按官方 log 文档核对，本机没有运行 caddy validate/systemd/Linux。真实公网证书链诊断、GPU 预热、AgentArts 演示及正式实验/冻结仍需人执行。
+- docs/06 的样例采集顺序已修正：当前 probe-message、batch/run agentarts、Trace 适配均未实现；先用已实现 admin/prompt 人工采样，取得脱敏样例后补映射、完整 batch/resume/fallback 与 Trace 回归，不能调用占位 CLI 取得样例。
+- Q001–Q004 和 Q008 保持未决，Q005/Q006/Q007 已定规则保持；“继续”不构成 Q008 重试公平性规则选择。本轮没有新增需人裁定的协议歧义，不改变冻结 Schema/Observation/profiles/budgets/runtime prompts/预登记或 DORA。具体命令与待验收项见 08_runbook、codex_reports/T18。
+
 ## T17 离线范围与评分边界（2026-11-22）
 
 - 无新增需用户裁定的规格冲突。F03 的 OOM 在真实 Q1 短路，另用独立同名旧产物 stale-envelope companion 取得 Q2/E-16；两条证据都验证没有旧产物提交，不把 companion 计入主故障分母，不制造错误码或改变 PostGuard。

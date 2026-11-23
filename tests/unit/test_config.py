@@ -1,4 +1,4 @@
-"""Validate all five configuration examples and safe environment expansion."""
+"""Validate every configuration example and safe environment expansion."""
 
 from pathlib import Path
 
@@ -14,6 +14,7 @@ from ddagent.config import (
     load_llm,
     load_paths,
 )
+from ddagent.contracts.merge import load_overrides
 
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLES = [
@@ -22,6 +23,7 @@ EXAMPLES = [
     ("llm.example.yaml", load_llm),
     ("agentarts.example.yaml", load_agentarts),
     ("exp_plan_1126.example.yaml", load_exp_plan),
+    ("tool_contracts.cpu_v2.overrides.example.yaml", load_overrides),
 ]
 
 

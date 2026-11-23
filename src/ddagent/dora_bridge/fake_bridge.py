@@ -1,4 +1,4 @@
-"""Offline eight-tool bridge, with deterministic synthetic perception.
+"""Offline reviewed-tool bridge, with deterministic synthetic perception.
 
 fault is a hook dict, a tool->hook-dict map, or a callback
 (tool, copied_args, session_dir_id)->hook-dict (sync or async).
@@ -35,6 +35,11 @@ SERVERS = {"seg.building_damage": "perception", "seg.building_damage_opt_sar": "
 FUNCTIONS = {"ras.area": cpu.ras_area, "ras.vectorize": cpu.ras_vectorize,
              "vec.connected_components": cpu.vec_connected_components, "vec.intersect": cpu.vec_intersect,
              "vec.buffer": cpu.vec_buffer, "calc.div": cpu.calc_div}
+SCALAR_FUNCTIONS = {"calc.add": cpu.calc_add, "calc.mul": cpu.calc_mul, "calc.sub": cpu.calc_sub,
+                    "calc.diff": cpu.calc_diff, "calc.greater_than": cpu.calc_greater_than,
+                    "calc.volume": cpu.calc_volume, "logi.truck_trips": cpu.logi_truck_trips}
+SERVERS.update(dict.fromkeys(SCALAR_FUNCTIONS, "calculate"))
+FUNCTIONS.update(SCALAR_FUNCTIONS)
 
 
 class FakeBridge(TaskLock):

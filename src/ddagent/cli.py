@@ -67,6 +67,11 @@ def _register_arguments(parser: argparse.ArgumentParser, command: str) -> None:
         parser.add_argument("dir")
     if command == "contracts export":
         options["--whitelist"] = {"help": "正式工具白名单 JSON 路径"}
+        options["--overrides"] = {"help": "显式语义契约 YAML；v2 须配合独立输出目录"}
+        options["--out-dir"] = {"help": "独立契约输出目录，不覆盖旧契约"}
+    if command == "data inventory":
+        options["--dora-tool-limit"] = {"type": int, "choices": range(1, 63), "metavar": "N", "default": 11,
+                                        "help": "规划白名单 DORA 工具数，1–62；默认保留旧 11 名额"}
     if command == "data public" or command.startswith("run "):
         options["--split"] = {"choices": ("dev", "test")}
     if command == "prereg freeze":
@@ -242,7 +247,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         from ddagent.contracts.export import export_contracts
 
         try:
-            schema, contracts = export_contracts(Path.cwd(), whitelist_path=args.whitelist)
+            schema, contracts = export_contracts(Path.cwd(), whitelist_path=args.whitelist,
+                                                overrides_path=args.overrides, output_dir=args.out_dir)
         except (OSError, ValueError, SyntaxError, TypeError) as exc:
             print(f"contracts export failed: {exc}", file=sys.stderr)
             for note in getattr(exc, "__notes__", []):
@@ -681,7 +687,7 @@ def _t03(args: argparse.Namespace) -> int:
             if not summary["event_count_matches_45"]:
                 raise ValueError("event count differs from 45; inspect summary and record OPEN_QUESTIONS before continuing")
             schema = DoraToolsSchema.model_validate_json((root / "configs/dora_tools_schema.json").read_text(encoding="utf-8"))
-            draft = draft_whitelist(rows, known_tools=set(schema.tools))
+            draft = draft_whitelist(rows, known_tools=set(schema.tools), max_dora_tools=args.dora_tool_limit)
             summary["whitelist_coverage"] = draft["coverage"]
             summary["whitelist_coverage_target_met"] = draft["coverage_target_met"]
             # T02's strict Whitelist accepts these four fields only. Diagnostics

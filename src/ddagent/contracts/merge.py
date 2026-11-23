@@ -15,6 +15,7 @@ from ddagent.schemas.tool_contracts import (
     ToolContract,
     Whitelist,
     validate_semantics,
+    validate_tool_capacity,
 )
 
 
@@ -57,8 +58,7 @@ def merge_contracts(
             raise ValueError(f"overrides: unknown tool {name}")
         validate_semantics(name, schema.tools[name], semantic)
     selected = whitelist.tools if whitelist is not None else overrides.initial_whitelist
-    if len(selected) + 4 > 15:
-        raise ValueError(f"{len(selected)} whitelist tools + 4 gateway tools exceeds 15")
+    validate_tool_capacity(overrides.version, overrides.dora_tool_limit, len(selected))
     tools = {}
     for name in sorted(selected):
         if name not in schema.tools:
@@ -78,10 +78,11 @@ def merge_contracts(
         warnings.append("Formal whitelist absent; using overrides initial_whitelist (not formal approval).")
     elif whitelist.approved_by is None:
         warnings.append("Formal whitelist has approved_by=null; no human approval is recorded.")
+    capacity = {"dora_tool_limit": overrides.dora_tool_limit} if overrides.version == 2 else {}
     content = ContractsContent(
         version=overrides.version, dora_commit=schema.dora_commit,
         whitelist_source="formal" if whitelist is not None else "initial", whitelist=whitelist,
         gateway_tools=overrides.gateway_tools, global_empty_notes=overrides.global_empty_notes,
-        warnings=warnings, tools=tools,
+        warnings=warnings, tools=tools, **capacity,
     ).model_dump(mode="json")
     return Contracts.model_validate(content | {"contracts_sha256": sha256_text(canonical_json(content))})

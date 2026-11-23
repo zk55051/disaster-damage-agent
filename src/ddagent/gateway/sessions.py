@@ -16,7 +16,7 @@ from ddagent.dora_bridge.paths import unaliased_child
 from ddagent.gateway.answer_transactions import recover as recover_answer_transaction
 from ddagent.gateway.transactions import recover as recover_output_transaction
 from ddagent.guards.frames import input_frame
-from ddagent.hashing import sha256_file, sha256_text
+from ddagent.hashing import sha256_file, sha256_file_uncached, sha256_text
 from ddagent.ids import new_session_token, next_attempt_id, session_dir_id
 from ddagent.ledger import store as disk
 from ddagent.ledger.handles import HandleRegistry
@@ -280,7 +280,19 @@ class SessionStore:
                             preregistration=request.preregistration)
             if not result["ok"]:
                 raise SessionConflict("test requires matching preregistration stages 1 and 2")
-            binding = identity(self.project_root, select(self.project_root, self.paths.preregistration, request.preregistration))
+            selected_registration = select(self.project_root, self.paths.preregistration, request.preregistration)
+            if self.contracts.version == 2 and not replay:
+                try:
+                    actual = self.gateway.contracts.resolve(strict=True)
+                    relative = actual.relative_to(self.project_root).as_posix()
+                    expected = read_json(selected_registration)["stage2"]["file_sha256"].get(relative)
+                    valid = (expected == sha256_file_uncached(actual)
+                             and load_contracts(actual).contracts_sha256 == self.contracts.contracts_sha256)
+                except (OSError, ValueError, KeyError, TypeError):
+                    valid = False
+                if not valid:
+                    raise SessionConflict("v2 running contracts differ from selected registration")
+            binding = identity(self.project_root, selected_registration)
         elif request.preregistration is not None:
             binding = identity(self.project_root, select(self.project_root, self.paths.preregistration, request.preregistration))
         if request.preregistration_sha256 is not None and (binding is None or binding["sha256"] != request.preregistration_sha256):

@@ -1,5 +1,6 @@
 """Protocol snapshots, with explicit field selection; never import/read gold."""
 
+import json
 import subprocess
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -50,6 +51,7 @@ def code_snapshot(root: Path) -> dict:
 
 
 def protocol_snapshot(root: Path) -> dict:
+    root = root.resolve()
     gateway = load_gateway(root / "configs/gateway.yaml")
     llm = load_llm(root / "configs/llm.yaml")
     if (gateway.budgets.answer_retries != 2 or gateway.budgets.session_deadline_s != 720
@@ -66,7 +68,27 @@ def protocol_snapshot(root: Path) -> dict:
     prompts = sorted(p for p in (root / "prompts/runtime").rglob("*") if p.is_file())
     if not prompts:
         raise ValueError("runtime prompts missing")
-    files = [root / p for p in PROTOCOL_FILES] + prompts
+    files = [root / p for p in PROTOCOL_FILES]
+    configured = gateway.contracts if gateway.contracts.is_absolute() else root / gateway.contracts
+    # Preserve the legacy snapshot shape. Expanded bundles must freeze the
+    # actual selected, project-contained files, not the old default filenames.
+    if json.loads(configured.read_text(encoding="utf-8")).get("version") == 2:
+        from ddagent.contracts.loader import load_contracts
+        from ddagent.contracts.merge import load_whitelist
+
+        selected = load_contracts(configured)
+        whitelist = gateway.whitelist if gateway.whitelist.is_absolute() else root / gateway.whitelist
+        try:
+            configured = configured.resolve(strict=True)
+            whitelist = whitelist.resolve(strict=True)
+            configured.relative_to(root.resolve())
+            whitelist.relative_to(root.resolve())
+        except (OSError, ValueError):
+            raise ValueError("v2 protocol files must be inside the project") from None
+        if selected.whitelist_source != "formal" or load_whitelist(whitelist) != selected.whitelist:
+            raise ValueError("v2 freeze requires the matching formal whitelist")
+        files = [configured, whitelist, root / "configs/exp_plan_1126.yaml"]
+    files += prompts
     return {"file_sha256": {p.relative_to(root).as_posix(): sha256_file(p) for p in files},
             "gateway_protocol": gateway_protocol, "llm_protocol": llm_protocol,
             "gateway_sha256": sha256_text(canonical_json(gateway_protocol)),

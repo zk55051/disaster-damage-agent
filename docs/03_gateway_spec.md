@@ -46,7 +46,7 @@
 - 只暴露白名单内的工具，名称用 DORA 的别名规则：点号换下划线（`seg.building_damage` → `seg_building_damage`）。
 - 入参 Schema = DORA 原参数（来自 `configs/dora_tools_schema.json`），**额外增加必填的 `session`（string）**；路径类参数类型为 string，描述写"handle such as @s0.mask_path"。
 - 工具描述 = DORA 原描述 + 一行：`File parameters take handles (e.g. @in.pre_image.image_path, @s0.mask_path); returned files are handles too.`
-- 首版候选（最终以盘点后的白名单为准）：`seg_building_damage`、`seg_building_damage_opt_sar`、`ras_area`、`ras_vectorize`、`vec_connected_components`、`vec_intersect`、`vec_buffer`、`calc_div`。总数 ≤15（含网关工具）。
+- 默认 v1 候选：`seg_building_damage`、`seg_building_damage_opt_sar`、`ras_area`、`ras_vectorize`、`vec_connected_components`、`vec_intersect`、`vec_buffer`、`calc_div`。v1 总数仍 ≤15（含 4 个预留网关工具）。用户批准的 v2 扩展使用显式 dora_tool_limit，详见下节和 [16](16_cpu_v2_contracts.md)；默认 v1 工具面不变。
 
 ### 3.2 网关自有工具
 | 工具 | 入参 | 返回 | 备注 |
@@ -63,7 +63,9 @@
 1. 用 `ast` 静态解析 `third_party/DORA/dora/tools/*.py` 中的 `@mcp.tool(name=..., description=...)` 装饰器与函数签名，导出 `configs/dora_tools_schema.json`：`{dotted: {server, function, params: {name: {annotation, default, required}}, description, source: "dora/tools/<file>.py#L<a>-L<b>"}}`，并断言**恰好 108 个**工具。
 2. 与人工维护的 `configs/tool_contracts.overrides.yaml` 合并，生成 `configs/tool_contracts.json`（只含白名单工具）。校验：overrides 中出现的每个参数名都必须存在于静态提取结果中；白名单中每个路径类参数都必须在 overrides 中声明 kind。
 
-参数 kind：`image_in`（原始输入影像，只能是 `@in.*`）、`raster_in`（栅格产物，`accepts` 列出允许的 kind）、`vector_in`（矢量产物或 `@in.*` 矢量）、`classes`、`gsd`、`distance_m`、`number`、`denominator`、`json_data`、`string`、`bool`。
+v2 显式使用 `--overrides <v2 YAML> --out-dir <独立目录>`：Overrides 与 Contracts 的 version=2，必须有 dora_tool_limit（严格整数 1–62，参与契约哈希），实际工具数不得超过它。拒绝覆盖默认 configs 目录。v1 禁止带该字段（含 null），序列化也不新增该键，从而保留旧字节/哈希。62 是本地规划上限，不代表平台已批准配额。无语义 overrides、无效参数引用或签名/内容哈希不符仍拒绝。
+
+参数 kind：`image_in`（原始输入影像，只能是 `@in.*`）、`raster_in`（栅格产物，`accepts` 列出允许的 kind）、`vector_in`（矢量产物或 `@in.*` 矢量）、`classes`、`gsd`、`distance_m`、`number`、`denominator`、`positive_number`（本轮用于运输容量）、`json_data`、`string`、`bool`。
 
 工具级字段：`server`、`gpu`、`cacheable`、`checkpoint`（固定 MODEL_ZOO 文件名）、`category`（`perception`/`stat`/`vector_op`/`calc`/`poi`）、`modality`、`same_shape`、`frame_check`、`outputs`（键 → {kind, class_schema_key, grid_from, frame_from, georef}）、`value_outputs`、`output_exceptions`（§5.10.1 的固定条件名）、`warn_keys`、`empty_notes`（{pattern, semantics: `missing_input`|`empty_input`}）。另有全局 `global_empty_notes`。
 
@@ -121,10 +123,11 @@
 判定（`frame_check` 中的参数对）：pixel 对 world → E-04；`pixel:A` 对 `pixel:B` 且 A≠B → E-04；world 对 world 但 CRS 不同 → warn（DORA 会重投影）；任一为 unknown → warn，不阻断。
 
 ### 5.9 P8 数值前提
-kind=`denominator` 的参数等于 0 → E-15；kind=`distance_m` 的参数 ≤0 → E-15。
+kind=`denominator` 的参数等于 0 → E-15；kind=`distance_m` 或 `positive_number` 的参数 ≤0 → E-15。positive_number 的类型和有限性由 P1 先验证。本轮 logi.truck_trips.capacity_m3 标记该 kind：原版非正容量会返回 0，不能直接作为 enforce 组的合法运输容量；shadow 仍执行原工具并只记录事件。profiles 和预算不变。
 
 ### 5.10 Q1 结果信封（所有 profile 都 enforce）
 解析 DORA 返回：MCP 结果优先取 structured content，否则取第一个 text 块做 `json.loads`。依次判断：
+0. 按 02 §1 验证规范 JSON；包含 NaN/Infinity 或不可序列化对象 → Q1/E-16，raw_output=null、executed 保留，落盘失败记录。不能因此误判为磁盘故障或发布成功；
 1. `status == "stub"` → E-06；`error` 文本中含 "out of memory"（不区分大小写）时 `subcode="oom"`；
 2. 存在 `error` 键 → E-06（包括 null、空串、false、0；保留 T07 的错误信封回归）；
 3. `note` 命中 empty_notes（工具级优先，然后全局）：

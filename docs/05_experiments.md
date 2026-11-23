@@ -19,7 +19,7 @@
 
 共同控制见 00 §9.1 与 01 §7。主 LLM 配置只有一份：`configs/llm.yaml`，所有组（含 R-ref 生成的 DORA 模型配置和 AgentArts 应用）必须使用同一模型与版本；AgentArts 侧若无法设置 temperature，记入报告。
 
-2026-11-23 用户已选择保留全部 239 道候选题和 95% 工具覆盖目标，规划扩大工具面，见 [15](15_tool_expansion_plan.md)。239 保留为候选总体和覆盖审计分母，不因缺工具删题；本轮未改本节运行矩阵、下节事件切分/留出抽样/种子或既有登记。扩展契约、各组一致工具面和模型工具用量须先验收，当前生产数量门槛仍保留。
+2026-11-23 用户已选择保留全部 239 道候选题和 95% 工具覆盖目标，规划扩大工具面，见 [15](15_tool_expansion_plan.md)。239 保留为候选总体和覆盖审计分母，不因缺工具删题。E0/E1a 已实现显式、独立导出和绑定实际文件的 v2，以及首批 7 个标量调用，见 [16](16_cpu_v2_contracts.md)；默认 v1 与其数量门槛保留。未改运行矩阵、事件切分/留出抽样/种子或既有登记；新标量 A2、其他工具、各组完整同工具面及模型用量仍须验收。
 
 ## 2. 事件推导与切分
 - `event_id` = `sample_id` 去掉末尾的 `_<数字>`（正则 `^(.*?)_\d+$`）。不符合该模式的样本，必须在 `configs/event_map.overrides.json` 中显式映射，否则报错。
@@ -86,6 +86,7 @@
 **阶段 2（D5 收尾，正式运行前）**：
 - ddagent 代码 git commit（工作区必须干净）；
 - 以下文件的 sha256：`tool_contracts.json`、`tool_whitelist.json`、`gateway.yaml` 的 `profiles`/`group_profiles`/`budgets` 段（规范化后）、`llm.yaml` 的协议字段（`model`、`model_version_note`、`temperature`、`max_tokens`、`max_retries`，以及 base_url 的主机名；不含任何密钥）、`prompts/runtime/*`、`configs/exp_plan_1126.yaml`（该文件提交到 git）。
+- v1 保留上述默认契约/白名单文件布局。显式 v2 则记录 gateway 配置实际选中的、项目内的契约和白名单相对路径及 SHA；契约必须为 formal 且与白名单文件一致。正式 test 的 v2 运行契约还须匹配所选阶段 2 的文件身份，Executor/SessionStore 的契约哈希必须一致。独立开发导出的 initial v2 不可借旧登记冻结或运行；用户的旧登记/结果不覆盖。
 - 由于 `gateway.yaml`、`llm.yaml` 的真实副本不提交，预登记中除哈希外，还要**保存上述协议段的规范化内容**（不含密钥；端点只保留主机名），以便事后审计。
 
 `--split test` 的运行在启动时要求所选登记的阶段 1 与阶段 2 都已存在，且记录的哈希与当前文件一致，否则拒绝运行。阶段 1 冻结后，不得改动阶段 1 的任何内容。

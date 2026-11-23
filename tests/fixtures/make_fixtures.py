@@ -310,6 +310,28 @@ def make_inventory_shapes(path: Path) -> None:
                     encoding="utf-8", newline="\n")
 
 
+def make_cpu_scalar_cases(path: Path) -> None:
+    """Synthetic arithmetic and transport inputs; no real question identities."""
+    cases = [
+        {"tool": "calc.add", "args": {"a": 1.5, "b": 2}, "key": "sum", "value": 3.5},
+        {"tool": "calc.mul", "args": {"a": -2, "b": 3}, "key": "product", "value": -6.0},
+        {"tool": "calc.sub", "args": {"a": 2, "b": 8}, "key": "difference", "value": -6.0},
+        {"tool": "calc.diff", "args": {"a": 2, "b": 8}, "key": "diff", "value": 6.0},
+        {"tool": "calc.greater_than", "args": {"a": 2, "b": 3}, "key": "value", "value": 0},
+        {"tool": "calc.volume", "args": {"area_m2": 2.5, "depth_m": 1.2}, "key": "volume_m3", "value": 3.0},
+        {"tool": "logi.truck_trips", "args": {"volume_m3": 10, "capacity_m3": 3}, "key": "trips_required", "value": 4},
+    ]
+    edge_cases = [
+        {"tool": "calc.add", "args": {"a": "invalid", "b": 2}},
+        {"tool": "calc.volume", "args": {"area_m2": 2, "depth_m": None}},
+        {"tool": "logi.truck_trips", "args": {"volume_m3": 10, "capacity_m3": 0}},
+        {"tool": "logi.truck_trips", "args": {"volume_m3": 10, "capacity_m3": -1}},
+        {"tool": "calc.mul", "args": {"a": 1e308, "b": 1e308}},
+    ]
+    path.write_text(json.dumps({"synthetic": True, "cases": cases, "edge_cases": edge_cases},
+                              sort_keys=True, indent=2, allow_nan=False) + "\n", encoding="utf-8", newline="\n")
+
+
 if __name__ == "__main__":
     import sys
 
@@ -328,3 +350,4 @@ if __name__ == "__main__":
     make_rgold_cases(Path(__file__).with_name("rgold_cases.json"))
     make_fault_tasks(Path(__file__).with_name("fault_tasks.json"))
     make_inventory_shapes(Path(__file__).with_name("inventory_shapes.json"))
+    make_cpu_scalar_cases(Path(__file__).with_name("cpu_scalar_cases.json"))

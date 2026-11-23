@@ -230,7 +230,8 @@ def check_P8(ctx: PreContext) -> list[GuardEvent]:
     result = []
     for name in ctx.tool.param_order:
         kind, value = ctx.tool.params[name].kind, ctx.args.get(name)
-        if (kind == "denominator" and value == 0) or (kind == "distance_m" and value is not None and value <= 0):
+        if ((kind == "denominator" and value == 0)
+                or (kind in {"distance_m", "positive_number"} and value is not None and value <= 0)):
             result.append(guard_event("P8", "E-15", "reject", f"{name} violates the numeric precondition",
                                      detail={"arg": name}))
     return result

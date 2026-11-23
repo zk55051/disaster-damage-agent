@@ -14,6 +14,7 @@ import hashlib
 import inspect
 import json
 import logging
+import math
 import os
 import os.path
 import warnings
@@ -724,3 +725,119 @@ def _save_mask(mask: np.ndarray, full_path: Path, reference_raster: str = None) 
     with Image.fromarray(mask.astype(np.uint8)) as image:
         image.save(full_path)
     return full_path
+
+
+# Source: dora/tools/calculate.py L197–L213; Apache-2.0.
+def calc_volume(area_m2: float, depth_m: float) -> str:
+    """
+    Volume from area and depth.
+    """
+    try:
+        volume_m3 = float(area_m2) * depth_m
+
+        result = {
+            "tool": "calc.volume",
+            "volume_m3": float(volume_m3),
+            "area_m2": float(area_m2),
+            "depth_m": float(depth_m)
+        }
+        return json.dumps(result, ensure_ascii=False)
+    except Exception as e:
+        return json.dumps(_stub_result("calc.volume", error=str(e),
+                                       area_m2=area_m2, depth_m=depth_m))
+
+
+# Source: dora/tools/calculate.py L227–L237; Apache-2.0.
+def calc_add(a: float, b: float) -> str:
+    try:
+        result = {
+            "tool": "calc.add",
+            "sum": float(a) + float(b),
+            "a": float(a),
+            "b": float(b)
+        }
+        return json.dumps(result, ensure_ascii=False)
+    except Exception as e:
+        return json.dumps(_stub_result("calc.add", error=str(e), a=a, b=b))
+
+
+# Source: dora/tools/calculate.py L251–L261; Apache-2.0.
+def calc_mul(a: float, b: float) -> str:
+    try:
+        result = {
+            "tool": "calc.mul",
+            "product": float(a) * float(b),
+            "a": float(a),
+            "b": float(b)
+        }
+        return json.dumps(result, ensure_ascii=False)
+    except Exception as e:
+        return json.dumps(_stub_result("calc.mul", error=str(e), a=a, b=b))
+
+
+# Source: dora/tools/calculate.py L318–L328; Apache-2.0.
+def calc_sub(a: float, b: float) -> str:
+    try:
+        result = {
+            "tool": "calc.sub",
+            "difference": float(a) - float(b),
+            "a": float(a),
+            "b": float(b)
+        }
+        return json.dumps(result, ensure_ascii=False)
+    except Exception as e:
+        return json.dumps(_stub_result("calc.sub", error=str(e), a=a, b=b))
+
+
+# Source: dora/tools/calculate.py L342–L353; Apache-2.0.
+def calc_diff(a: float, b: float) -> str:
+    try:
+        diff = abs(float(a) - float(b))
+        result = {
+            "tool": "calc.diff",
+            "diff": float(diff),
+            "a": float(a),
+            "b": float(b)
+        }
+        return json.dumps(result, ensure_ascii=False)
+    except Exception as e:
+        return json.dumps(_stub_result("calc.diff", error=str(e), a=a, b=b))
+
+
+# Source: dora/tools/calculate.py L394–L406; Apache-2.0.
+def calc_greater_than(a: float, b: float) -> str:
+    try:
+        result = float(a) > float(b)
+        payload = {
+            "tool": "calc.greater_than",
+            "value": int(result),
+            "result": bool(result),
+            "a": float(a),
+            "b": float(b)
+        }
+        return json.dumps(payload, ensure_ascii=False)
+    except Exception as e:
+        return json.dumps(_stub_result("calc.greater_than", error=str(e), a=a, b=b))
+
+
+# Source: dora/tools/calculate.py L561–L580; Apache-2.0.
+def logi_truck_trips(volume_m3: float, capacity_m3: float) -> str:
+    """
+    Number of truck trips needed to haul a volume.
+    """
+    try:
+        if capacity_m3 <= 0:
+            trips = 0
+        else:
+            trips = math.ceil(float(volume_m3) / float(capacity_m3))
+
+        result = {
+            "tool": "logi.truck_trips",
+            "trips_required": int(trips),
+            "volume_m3": float(volume_m3),
+            "capacity_m3": float(capacity_m3)
+        }
+        return json.dumps(result, ensure_ascii=False)
+    except Exception as e:
+        return json.dumps(_stub_result("logi.truck_trips", error=str(e),
+                                       volume_m3=volume_m3, capacity_m3=capacity_m3))

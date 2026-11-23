@@ -11,6 +11,8 @@
 - 哈希：sha256 十六进制小写。文件哈希做 `(resolved_path, size, mtime_ns)` 级别的进程内缓存。
 - 记录文件：JSONL，UTF-8，LF，每行一个对象，只追加。
 
+独立工具契约（03 §4）新增显式 version=2/dora_tool_limit：它是工具面配置版本，不改变本文件的 13 个运行时 Record/Observation Schema。旧 version=1 的字段与序列化字节保留；新容量字段参与新契约哈希。详见 [16](16_cpu_v2_contracts.md)。
+
 ## 2. 标识符（`ids.py`）
 
 | 名称 | 规则 | 示例 |
@@ -219,8 +221,8 @@ reason_ref    := "reason:" text            ; 用于 evidence，说明某字段�
 | E-12 | 答案数值缺证据、证据无效，或与证据值不一致 | A1 | 是 | model |
 | E-13 | 模态不匹配、灾前/灾后尺寸不一致或角色错误 | P2、P3 | 是 | model/data |
 | E-14 | 空结果信封（缺输入却返回 0、且不带 stub） | Q1 | 否 | data |
-| E-15 | 数值前提违规（分母为 0、距离 ≤0） | P8 | 是 | model |
-| E-16 | 产物无效：缺失、过旧、越出会话目录、尺寸/dtype/值域不符、无法读取 | Q2、Q5 | 否 | tool |
+| E-15 | 数值前提违规（分母为 0、距离或显式 positive_number ≤0） | P8 | 是 | model |
+| E-16 | 输出无效：非有限 JSON、必需结果字段无效，或产物缺失/过旧/越界/尺寸/dtype/值域不符/无法读取 | Q1、Q2、Q5 | 否 | tool |
 | E-17 | 必要步骤链缺失（如统计没有上游有效掩膜，或未显式筛选类别） | A2 | 是 | model |
 
 检查编号：S0（句柄与作用域）、P1–P8（Pre）、Q1–Q5（Post）、A1–A3（Answer），含义见 03 §5–§6。

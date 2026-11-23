@@ -73,6 +73,8 @@ def observation_error(alias: str, step: int, error: ErrorObject, *, failed: bool
 class Executor:
     def __init__(self, config: GatewayConfig, contracts: Contracts, sessions: SessionStore, bridge: Bridge, *,
                  internal_replay: bool = False) -> None:
+        if contracts.version == 2 and contracts.contracts_sha256 != sessions.contracts.contracts_sha256:
+            raise ValueError("v2 executor and session contracts must match")
         self.config, self.contracts, self.sessions, self.bridge = config, contracts, sessions, bridge
         # Only an in-process evaluator can opt in. The HTTP app never sets it.
         self.profiles = {name: load_profile(config, name, internal_replay=internal_replay)
@@ -257,6 +259,14 @@ class Executor:
                                                   "tool transport failed", failed=True)
                     if await anyio.to_thread.run_sync(self.sessions.expire, session):
                         raise CallFailure("E-11", "session deadline exceeded", failed=True)
+                    try:
+                        canonical_json(raw)
+                    except (ValueError, TypeError):
+                        # A native arithmetic overflow can emit Infinity. Keep
+                        # a serializable failure record instead of treating the
+                        # unencodable raw object as an audit-disk failure.
+                        raw = None
+                        raise CallFailure("E-16", "tool output is not finite JSON", failed=True, check="Q1") from None
                     registry = HandleRegistry(self.sessions.inputs[session.session], self.sessions.artifacts[session.session])
                     source_root = hit.directory if hit else session_directory(self.bridge.temp_root,
                         session_dir_id(session.run_id, session.task_id, session.attempt_id))

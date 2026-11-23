@@ -71,11 +71,18 @@ def _publish(documents: dict[Path, bytes]) -> None:
 
 def export_contracts(
     project_root: str | Path, *, whitelist_path: str | Path | None = None,
+    overrides_path: str | Path | None = None, output_dir: str | Path | None = None,
 ) -> tuple[DoraToolsSchema, Contracts]:
     """A missing default whitelist selects initial; an explicit path must exist."""
     root = Path(project_root)
     schema = extract_dora(root / "third_party/DORA")
-    overrides = load_overrides(root / "configs/tool_contracts.overrides.yaml")
+    override_file = Path(overrides_path) if overrides_path is not None else Path("configs/tool_contracts.overrides.yaml")
+    overrides = load_overrides(override_file if override_file.is_absolute() else root / override_file)
+    destination = Path(output_dir) if output_dir is not None else root / "configs"
+    if output_dir is not None and not destination.is_absolute():
+        destination = root / destination
+    if overrides.version == 2 and (output_dir is None or destination.resolve() == (root / "configs").resolve()):
+        raise ValueError("v2 requires a separate output directory; legacy contracts are preserved")
     default = root / "configs/tool_whitelist.json"
     selected = Path(whitelist_path) if whitelist_path is not None else default
     whitelist = None
@@ -87,8 +94,9 @@ def export_contracts(
     contracts = merge_contracts(schema, overrides, whitelist)
     # All validation and JSON serialization finish before touching either output.
     documents = {
-        root / "configs/dora_tools_schema.json": (canonical_json(schema.model_dump(mode="json")) + "\n").encode(),
-        root / "configs/tool_contracts.json": (canonical_json(contracts.model_dump(mode="json")) + "\n").encode(),
+        destination / "dora_tools_schema.json": (canonical_json(schema.model_dump(mode="json")) + "\n").encode(),
+        destination / "tool_contracts.json": (canonical_json(contracts.model_dump(mode="json")) + "\n").encode(),
     }
+    destination.mkdir(parents=True, exist_ok=True)
     _publish(documents)
     return schema, contracts

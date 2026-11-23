@@ -42,6 +42,19 @@ def test_greedy_whitelist_ties_and_unreachable_coverage():
     assert draft_whitelist(tied)["tools"] == ["a.x", "z.x"]
 
 
+def test_expanded_draft_limit_is_explicit_and_old_default_remains():
+    from ddagent.data.inventory import draft_whitelist
+
+    rows = [{"qualifying": True, "tools": "|".join(f"fake.t{i}" for i in range(12))}]
+    assert not draft_whitelist(rows)["coverage_target_met"]
+    expanded = draft_whitelist(rows, max_dora_tools=12)
+    assert expanded["coverage"] == 1 and len(expanded["tools"]) == 12
+    assert "dora_tool_limit=12" in expanded["source"]
+    for invalid in (0, 63, True):
+        with pytest.raises(ValueError, match="between"):
+            draft_whitelist(rows, max_dora_tools=invalid)
+
+
 def test_empty_inventory_and_unknown_tools_are_explicit():
     from ddagent.data.inventory import draft_whitelist
 

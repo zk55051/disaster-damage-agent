@@ -84,7 +84,12 @@ def write_inventory(directory: Path, rows: list[dict], summary: dict) -> None:
                    directory / "summary.json": json_bytes({**summary, "inventory_sha256": sha256_bytes(content)})})
 
 
-def draft_whitelist(rows: list[dict], *, known_tools: set[str] | None = None) -> dict:
+def draft_whitelist(rows: list[dict], *, known_tools: set[str] | None = None,
+                    max_dora_tools: int = 11) -> dict:
+    from ddagent.schemas.tool_contracts import MAX_DORA_TOOLS
+
+    if type(max_dora_tools) is not int or not 1 <= max_dora_tools <= MAX_DORA_TOOLS:
+        raise ValueError("max_dora_tools must be between 1 and 62")
     qualifying = [row["tools"].split("|") for row in rows if row["qualifying"]]
     if not qualifying:
         raise ValueError("no qualifying questions")
@@ -93,12 +98,13 @@ def draft_whitelist(rows: list[dict], *, known_tools: set[str] | None = None) ->
         raise ValueError("unknown tools in qualifying trajectory")
     selected = []
     coverage = 0.0
-    for tool in sorted(frequencies, key=lambda t: (-frequencies[t], t))[:11]:
+    for tool in sorted(frequencies, key=lambda t: (-frequencies[t], t))[:max_dora_tools]:
         selected.append(tool)
         coverage = sum(set(tools) <= set(selected) for tools in qualifying) / len(qualifying)
         if coverage >= 0.95:
             break
+    limit_note = f"; dora_tool_limit={max_dora_tools}" if max_dora_tools != 11 else ""
     return {"tools": selected, "gateway_tools": GATEWAY_TOOLS, "approved_by": None,
-            "source": f"inventory: complete-question coverage={coverage:.6f}; frequency descending, lexical ties",
+            "source": f"inventory: complete-question coverage={coverage:.6f}; frequency descending, lexical ties{limit_note}",
             "coverage": coverage, "coverage_target_met": coverage >= 0.95,
             "generated_at": utc_now_iso()}

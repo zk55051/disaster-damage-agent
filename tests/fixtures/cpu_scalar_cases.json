@@ -1,0 +1,105 @@
+{
+  "cases": [
+    {
+      "args": {
+        "a": 1.5,
+        "b": 2
+      },
+      "key": "sum",
+      "tool": "calc.add",
+      "value": 3.5
+    },
+    {
+      "args": {
+        "a": -2,
+        "b": 3
+      },
+      "key": "product",
+      "tool": "calc.mul",
+      "value": -6.0
+    },
+    {
+      "args": {
+        "a": 2,
+        "b": 8
+      },
+      "key": "difference",
+      "tool": "calc.sub",
+      "value": -6.0
+    },
+    {
+      "args": {
+        "a": 2,
+        "b": 8
+      },
+      "key": "diff",
+      "tool": "calc.diff",
+      "value": 6.0
+    },
+    {
+      "args": {
+        "a": 2,
+        "b": 3
+      },
+      "key": "value",
+      "tool": "calc.greater_than",
+      "value": 0
+    },
+    {
+      "args": {
+        "area_m2": 2.5,
+        "depth_m": 1.2
+      },
+      "key": "volume_m3",
+      "tool": "calc.volume",
+      "value": 3.0
+    },
+    {
+      "args": {
+        "capacity_m3": 3,
+        "volume_m3": 10
+      },
+      "key": "trips_required",
+      "tool": "logi.truck_trips",
+      "value": 4
+    }
+  ],
+  "edge_cases": [
+    {
+      "args": {
+        "a": "invalid",
+        "b": 2
+      },
+      "tool": "calc.add"
+    },
+    {
+      "args": {
+        "area_m2": 2,
+        "depth_m": null
+      },
+      "tool": "calc.volume"
+    },
+    {
+      "args": {
+        "capacity_m3": 0,
+        "volume_m3": 10
+      },
+      "tool": "logi.truck_trips"
+    },
+    {
+      "args": {
+        "capacity_m3": -1,
+        "volume_m3": 10
+      },
+      "tool": "logi.truck_trips"
+    },
+    {
+      "args": {
+        "a": 1e+308,
+        "b": 1e+308
+      },
+      "tool": "calc.mul"
+    }
+  ],
+  "synthetic": true
+}

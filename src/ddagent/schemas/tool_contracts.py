@@ -10,7 +10,7 @@ from ddagent.schemas.common import ArtifactKind, Category, UtcTimestamp
 
 class ContractModel(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, regex_engine="python-re",
-                              allow_inf_nan=False, ser_json_inf_nan="constants")
+                              allow_inf_nan=False, ser_json_inf_nan="constants", hide_input_in_errors=True)
 
 
 class StaticParam(ContractModel):
@@ -72,10 +72,27 @@ class DoraToolsSchema(ContractModel):
 
 ParamKind = Literal[
     "image_in", "raster_in", "vector_in", "classes", "gsd", "distance_m", "number",
-    "denominator", "json_data", "string", "bool",
+    "denominator", "positive_number", "json_data", "string", "bool",
 ]
 INPUT_KINDS = {"image_in", "raster_in", "vector_in"}
 GATEWAY_TOOLS = {"meta_inspect_scene", "ledger_list_artifacts", "task_submit_answer", "task_open"}
+MAX_DORA_TOOLS = 62
+
+
+def validate_tool_capacity(version: int, limit: int | None, count: int) -> None:
+    """Keep v1's original quota; v2 requires an explicit, hashed local ceiling."""
+    if version == 1:
+        if limit is not None:
+            raise ValueError("v1 does not accept dora_tool_limit")
+        if count + 4 > 15:
+            raise ValueError("whitelist plus four gateway tools exceeds 15")
+    elif version == 2:
+        if type(limit) is not int or not 1 <= limit <= MAX_DORA_TOOLS:
+            raise ValueError("v2 requires dora_tool_limit between 1 and 62")
+        if count > limit:
+            raise ValueError("whitelist exceeds explicit dora_tool_limit")
+    else:
+        raise ValueError("unknown contract version")
 
 
 class ParamSemantics(ContractModel):
@@ -141,7 +158,9 @@ def validate_gateway_tools(names: list[str]) -> None:
 
 
 class Overrides(ContractModel):
-    version: Literal[1]
+    version: Literal[1, 2]
+    dora_tool_limit: int | None = Field(default=None, ge=1, le=MAX_DORA_TOOLS,
+                                      exclude_if=lambda value: value is None)
     initial_whitelist: list[str]
     gateway_tools: list[str]
     global_empty_notes: list[EmptyNote] = Field(default_factory=list)
@@ -149,6 +168,9 @@ class Overrides(ContractModel):
 
     @model_validator(mode="after")
     def check_lists(self) -> Self:
+        if self.version == 1 and "dora_tool_limit" in self.model_fields_set:
+            raise ValueError("v1 does not accept dora_tool_limit")
+        validate_tool_capacity(self.version, self.dora_tool_limit, len(self.initial_whitelist))
         _unique(self.initial_whitelist, "initial_whitelist")
         validate_gateway_tools(self.gateway_tools)
         return self
@@ -215,7 +237,9 @@ def validate_semantics(name: str, signature: StaticTool, semantics: ToolOverride
 
 
 class ContractsContent(ContractModel):
-    version: Literal[1]
+    version: Literal[1, 2]
+    dora_tool_limit: int | None = Field(default=None, ge=1, le=MAX_DORA_TOOLS,
+                                      exclude_if=lambda value: value is None)
     dora_commit: str = Field(pattern=r"^[0-9a-f]{40}$")
     whitelist_source: Literal["initial", "formal"]
     whitelist: Whitelist | None
@@ -228,8 +252,9 @@ class ContractsContent(ContractModel):
     def check_contracts(self) -> Self:
         validate_tool_names(self.tools)
         validate_gateway_tools(self.gateway_tools)
-        if len(self.tools) + 4 > 15:
-            raise ValueError("whitelist plus four gateway tools exceeds 15")
+        if self.version == 1 and "dora_tool_limit" in self.model_fields_set:
+            raise ValueError("v1 does not accept dora_tool_limit")
+        validate_tool_capacity(self.version, self.dora_tool_limit, len(self.tools))
         if (self.whitelist_source == "formal") != (self.whitelist is not None):
             raise ValueError("whitelist provenance is inconsistent")
         if self.whitelist is not None and set(self.whitelist.tools) != set(self.tools):

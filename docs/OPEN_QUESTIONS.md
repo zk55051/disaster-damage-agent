@@ -2,11 +2,11 @@
 
 Codex 遇到规格歧义、规格错误或缺少外部信息时，在这里追加一条，然后停下等待回复。人直接在"决定"一栏作答。
 
-## 当前状态索引（2026-11-23，N02接手后）
+## 当前状态索引（2026-11-24 UTC，N02接手后）
 
-- 当前接续：[20](20_n02_status_and_continuation.md)为入口，N02部分完成。Windows回环与临时HTTPS合成链已实测并关闭，见[22](22_windows_public_entry.md)；原AgentArts草稿显示登录会话过期，已请求用户重新登录，项目MCP仍未安装。正式dev/真实影像链、稳定入口和T16真实样例等继续待验收。独立安全对话已正常完成常规核对，实时防护/更新及完整公网防护验收仍未知；下方旧中止不构成一概停工理由。Q008保留。
+- 当前接续：[20](20_n02_status_and_continuation.md)为入口，N02部分完成。原AgentArts草稿已安装并附加24个项目MCP工具（20 DORA＋4网关），实际项目合成链19.16秒成功、面积92.16 m²、提交accepted，感知为FakeBridge；见[平台报告](codex_reports/N02_agentarts_synthetic_integration.md)。本次短期凭据传输及安装已获明确批准并完成，不再等待登录/授权。05:04:13Z临时入口关闭、会话closed、两端口关闭、外侧502。草稿保留离线配置。正式dev/真实影像链、稳定入口和T16正式API样例等仍待验收；24工具成功不等于平台上限或49/62工具验收。完整Trace读取遭工具超时及网址核验停止，未取得导出。Q008保留。
 
-- 最新 E1e：coordinate_v2=20 工具，新增 ras.sample_point / vec.pixel_to_world，绑定实际栅格边界、CRS和输入SHA，Q1独立复核返回值；定位/采样值不作为终端损毁统计来源。名称齐备覆盖仍57/239，余七个analysis工具按19继续，见[21](21_coordinate_tools.md)和[接续报告](codex_reports/N02_public_entry_and_coordinates.md)。五份旧契约与13 Schema保持；下方18工具/1856项为历史批次，最新回归以接续报告为准。没有新需用户裁定的协议歧义；当前具体外部输入是华为云重新登录。
+- 最新 E1e：coordinate_v2=20 工具，新增 ras.sample_point / vec.pixel_to_world，绑定实际栅格边界、CRS和输入SHA，Q1独立复核返回值；定位/采样值不作为终端损毁统计来源。名称齐备覆盖仍57/239，余七个analysis工具按19继续，见[21](21_coordinate_tools.md)和[接续报告](codex_reports/N02_public_entry_and_coordinates.md)。五份旧契约与13 Schema保持；下方18工具/1856项为历史批次，最新回归以接续报告为准。没有新需用户裁定的协议歧义；本轮没有实现变更，未重复1908项回归。
 
 - 最新 E1d：18 工具的 spatial_stats_v2 增加像元计数与派生矢量最大多边形统计，名称齐备覆盖 57/239；GSD、回执和剩余九个 analysis 工具的条件见 [19](19_spatial_statistics.md)及[报告](codex_reports/N02_spatial_stats_v2.md)。本批暂不开放原始矢量直连 max_polygon，以免默认 CRS/面积属性被当作已验证来源；不删候选题。用户确认域名管理可登录但有邮箱转发，已只读核对公开 MX/TXT，保留现有记录；腾讯云账号登录不可用，计算资源未核实。下方 15/16 工具为历史批次，公网仍未开放。
 

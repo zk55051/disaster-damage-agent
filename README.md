@@ -36,7 +36,7 @@ D:\anaconda3\envs\ict\python.exe -m ddagent doctor --json
 保留既有 Python 3.11 环境，不创建 `.venv`；项目依赖与测试使用 ict，辅助工具使用 codex。
 全量安装（含 DORA、torch、GPU）与数据下载见 `docs/06_environment_deploy.md`。
 
-T00–T18 已授权离线工程的初始验收见 [汇总](docs/codex_reports/T00_T18_acceptance.md)。N02当前默认8工具，独立[坐标开发契约](docs/21_coordinate_tools.md)20工具；五份旧契约和13 Schema保持。Windows回环和[临时HTTPS合成链](docs/22_windows_public_entry.md)已实测并关闭；原AgentArts草稿需要重新登录。N02仍未全部完成，从[最新状态](docs/20_n02_status_and_continuation.md)与[接续验收报告](docs/codex_reports/N02_public_entry_and_coordinates.md)开始。T16真实API样例、稳定入口、AgentArts真实影像链、正式dev、五次GPU/Linux演练、冻结和正式实验仍未验收，Q008正式test R-ref gate保留。
+T00–T18 已授权离线工程的初始验收见 [汇总](docs/codex_reports/T00_T18_acceptance.md)。N02当前默认8工具，独立[坐标开发契约](docs/21_coordinate_tools.md)20工具；五份旧契约和13 Schema保持。原AgentArts草稿已安装并附加24个项目MCP工具（20 DORA＋4网关），实际合成链已通过，见[平台接入报告](docs/codex_reports/N02_agentarts_synthetic_integration.md)。[临时HTTPS入口](docs/22_windows_public_entry.md)已关闭，草稿保留离线配置，不能直接再次调用。N02仍未全部完成，从[最新状态](docs/20_n02_status_and_continuation.md)开始。T16正式API样例、稳定入口、AgentArts真实影像链、正式dev、五次GPU/Linux演练、冻结和正式实验仍未验收，Q008正式test R-ref gate保留。
 
 ## 许可与署名
 - 本项目代码：许可待团队确定。

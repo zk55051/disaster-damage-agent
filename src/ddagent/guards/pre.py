@@ -1,6 +1,7 @@
 """Pure P1–P8 rules and a single enforce/shadow interpreter (03 §5)."""
 
 import copy
+import math
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -37,6 +38,7 @@ class PreContext:
     allow_raw_paths: bool = False
     calls: list[ToolCallRecord] = field(default_factory=list)
     public_metadata: dict = field(default_factory=dict)
+    vector_pixel_sizes: list[Any] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -147,6 +149,8 @@ def check_P4(ctx: PreContext) -> list[GuardEvent]:
         param, record = ctx.tool.params[name], ctx.records.get(name)
         if param.kind not in INPUT_KINDS:
             continue
+        if not param.required and ctx.args.get(name) is None:
+            continue
         valid = False
         if param.kind == "image_in":
             valid = isinstance(record, InputRecord) and record.file.width is not None
@@ -210,6 +214,16 @@ def check_P6(ctx: PreContext) -> list[GuardEvent | Rewrite]:
         image = source_image(record, ctx.registry, ctx.contracts)
         bound, source = bound_gsd(image)
         original = ctx.args.get(name)
+        if ctx.tool.vector_result == "filter_by_area" and record and record.frame.startswith("pixel:"):
+            try:
+                invalid = any(value is not None and (isinstance(value, bool) or bound is None
+                    or not math.isfinite(float(value)) or not within_one_percent(bound, float(value)))
+                    for value in ctx.vector_pixel_sizes)
+            except (ValueError, TypeError, OverflowError):
+                invalid = True
+            if invalid:
+                result.append(guard_event("P6", "E-04", "reject", "vector pixel_size_m attributes contradict bound GSD",
+                                          source="data", detail={"arg": name}))
         if bound is None:
             if param.required or param.require_bound_gsd:
                 result.append(guard_event("P6", "E-04", "reject", f"{name} has no GSD source", source="data",
@@ -231,8 +245,16 @@ def check_P6(ctx: PreContext) -> list[GuardEvent | Rewrite]:
 
 def check_P7(ctx: PreContext) -> list[GuardEvent]:
     result = []
+    if ctx.tool.vector_result == "centroid" and ctx.args.get("raster_path") is not None:
+        vector, raster = ctx.records.get("vector_path"), ctx.records.get("raster_path")
+        if isinstance(vector, Artifact) and vector.frame.startswith("pixel:") and raster is not None:
+            grid = raster.grid_source if isinstance(raster, Artifact) else raster.handle
+            if vector.grid_source != grid:
+                result.append(guard_event("P7", "E-04", "reject", "centroid reference uses another pixel grid"))
     for name, param in ctx.tool.params.items():
         if param.require_georeferenced:
+            if not param.required and ctx.args.get(name) is None:
+                continue
             record = ctx.records.get(name)
             source = source_image(record, ctx.registry, ctx.contracts)
             valid = source is not None and georeferenced(source.file.crs, source.file.transform)
@@ -260,6 +282,11 @@ def check_P7(ctx: PreContext) -> list[GuardEvent]:
 
 def check_P8(ctx: PreContext) -> list[GuardEvent]:
     result = []
+    if ctx.tool.vector_result == "centroid":
+        record = ctx.records.get("vector_path")
+        index = ctx.args.get("feature_idx", 0)
+        if isinstance(record, Artifact) and record.feature_count and not (index == -1 or 0 <= index < record.feature_count):
+            result.append(guard_event("P8", "E-15", "reject", "feature_idx is outside the vector feature range"))
     for name in ctx.tool.param_order:
         param, value = ctx.tool.params[name], ctx.args.get(name)
         kind = param.kind

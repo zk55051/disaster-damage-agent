@@ -62,6 +62,9 @@ def short_name(*parts: str, suffix: str = ".geojson", max_len: int = 50) -> str:
     return f"{head}_{h}{suffix}"
 
 
+_short_name = short_name  # Same alias as fixed analysis.py's _common import.
+
+
 # Source: dora/tools/analysis.py L139–L149; Apache-2.0.
 def _stub_result(tool: str, **inputs: Any) -> dict[str, Any]:
     """Structured error result returned when a tool fails."""
@@ -1140,3 +1143,160 @@ def vec_pixel_to_world(raster_path: str, pixel_row: int, pixel_col: int) -> str:
             }
     except Exception as e:
         return _stub_result("vec.pixel_to_world", error=str(e))
+
+
+# Source: dora/tools/analysis.py L2219–L2279; Apache-2.0.
+def vec_centroid(vector_path: str, feature_idx: int = 0, raster_path: str = None) -> str:
+    """
+    Calculate the centroid of a polygon/point feature.
+
+    Parameters:
+    - vector_path: Path to vector GeoJSON
+    - feature_idx: Index of feature to get centroid for (default: 0, the first; -1: the largest)
+
+    Returns:
+    - centroid: {lat, lon} or {pixel_row, pixel_col} depending on whether the vector has CRS
+    """
+    _require_geo_deps("vec.centroid")
+    gdf = _read_vector_no_default_crs(vector_path)
+
+    if gdf.empty:
+        return {"tool": "vec.centroid", "centroid_x": None, "centroid_y": None,
+                "vector_path": vector_path, "note": "Empty input; no features to compute centroid."}
+
+    # If feature_idx is -1, find the largest polygon
+    if feature_idx == -1:
+        if "area_m2" in gdf.columns and gdf["area_m2"].notna().any():
+            feature_idx = gdf["area_m2"].idxmax()
+        else:
+            # Calculate areas based on geometry
+            gdf["temp_area"] = gdf.geometry.area
+            feature_idx = gdf["temp_area"].idxmax()
+
+    geom = gdf.loc[feature_idx].geometry
+    if geom is None or geom.is_empty:
+        return _stub_result("vec.centroid", note="Empty geometry", feature_idx=feature_idx)
+
+    centroid = geom.centroid
+
+    # Check if the vector has a CRS (geographic/projected coordinate system)
+    has_crs = gdf.crs is not None
+
+    result = {
+        "tool": "vec.centroid",
+        "feature_idx": int(feature_idx),
+        "geometry_type": geom.geom_type
+    }
+
+    if has_crs:
+        # Return latitude/longitude (WGS84) for georeferenced vectors
+        ll = gpd.GeoSeries([centroid], crs=gdf.crs).to_crs("EPSG:4326").iloc[0]
+        result["latitude"] = float(ll.y)
+        result["longitude"] = float(ll.x)
+        if raster_path:  # pixel position in the grid of a reference raster
+            import rasterio
+            with rasterio.open(raster_path) as src:
+                if src.crs is not None:
+                    xy = gpd.GeoSeries([centroid], crs=gdf.crs).to_crs(src.crs).iloc[0]
+                    col, row = ~src.transform * (xy.x, xy.y)
+                    result["pixel_row"] = float(row)
+                    result["pixel_col"] = float(col)
+    else:
+        # Return pixel_row/pixel_col for pixel coordinates (no CRS)
+        result["pixel_row"] = float(centroid.y)
+        result["pixel_col"] = float(centroid.x)
+
+    return result
+
+
+# Source: dora/tools/analysis.py L2303–L2307; Apache-2.0.
+@_tool_guard('vec.centroid')
+def vec_centroid_tool(vector_path: str, feature_idx: int = 0, raster_path: str = None) -> str:
+    result = vec_centroid(vector_path, feature_idx, raster_path)
+    if isinstance(result, str):
+        return result
+    return json.dumps(result, ensure_ascii=False)
+
+
+# Source: dora/tools/analysis.py L3113–L3140; Apache-2.0.
+@_tool_guard('vec.filter_by_area')
+def vec_filter_by_area(vector_path: str, min_area_m2: float, pixel_size_m: float) -> str:
+    _require_geo_deps("vec.filter_by_area")
+    gdf = _read_vector_no_default_crs(vector_path)
+    if gdf.empty:
+        return {"tool": "vec.filter_by_area", "vector_path": vector_path,
+                "original_count": 0, "filtered_count": 0, "removed_count": 0,
+                "min_area_m2": float(min_area_m2)}
+
+    if pixel_size_m is None:
+        raise ValueError("vec.filter_by_area: pixel_size_m is required for pixel-space vectors.")
+
+    if "pixel_size_m" in gdf.columns:
+        px = gdf["pixel_size_m"].fillna(pixel_size_m).astype(float)
+    else:
+        px = float(pixel_size_m)
+
+    if gdf.crs is None:
+        area_m2 = gdf.geometry.area * (px ** 2)
+    else:  # georeferenced: measured in metres
+        metric, scale = _metric_frame(gdf)
+        area_m2 = gpd.GeoSeries(metric.geometry.values, index=gdf.index).area * scale ** 2
+    out = gdf[area_m2 >= float(min_area_m2)].copy()
+
+    out["area_m2"] = area_m2.loc[out.index].astype(float)
+    out["pixel_size_m"] = px if "pixel_size_m" in out.columns else float(pixel_size_m)
+
+    out_path = _save_gdf(out, "filtered_by_area.geojson")
+    return {"tool": "vec.filter_by_area", "vector_path": out_path, "min_area_m2": float(min_area_m2)}
+
+
+# Source: dora/tools/analysis.py L3458–L3505; Apache-2.0.
+@_tool_guard('vec.clip')
+def vec_clip(vector_path: str, roi_vector_path: str) -> str:
+    _require_geo_deps("vec.clip")
+    gdf = _read_vector_no_default_crs(vector_path)
+    roi = _read_vector_no_default_crs(roi_vector_path)
+
+    if gdf.empty:
+        return {"tool": "vec.clip", "clip_path": None, "input_count": 0,
+                "output_count": 0, "input_vector": vector_path,
+                "roi_vector": roi_vector_path, "note": "Empty input; 0 features to clip."}
+    if roi.empty:
+        return {"tool": "vec.clip", "clip_path": None, "input_count": int(len(gdf)),
+                "output_count": 0, "input_vector": vector_path,
+                "roi_vector": roi_vector_path, "note": "Empty ROI; no clip region."}
+
+    if (gdf.crs is None) != (roi.crs is None):
+        logger.warning(
+            "vec.clip: CRS mismatch -- gdf.crs=%s, roi.crs=%s. "
+            "Results may be empty due to coordinate space incompatibility.",
+            gdf.crs,
+            roi.crs,
+        )
+
+    if gdf.crs and roi.crs and gdf.crs != roi.crs:
+        roi = roi.to_crs(gdf.crs)
+
+    roi_geom = roi.geometry.unary_union
+    if roi_geom is None or roi_geom.is_empty:
+        return {"tool": "vec.clip", "clip_path": None, "input_count": int(len(gdf)),
+                "output_count": 0, "input_vector": vector_path,
+                "roi_vector": roi_vector_path, "note": "ROI geometry empty after union."}
+
+    clipped = gpd.clip(gdf, roi_geom)
+    clipped = clipped[~clipped.geometry.is_empty].copy()
+
+    if "pixel_size_m" in gdf.columns and "pixel_size_m" not in clipped.columns:
+        clipped["pixel_size_m"] = gdf["pixel_size_m"].iloc[0]
+
+    out_name = _short_name(f"{Path(vector_path).stem}_CLIP_{Path(roi_vector_path).stem}.geojson")
+    clip_path = _save_gdf(clipped, out_name)
+
+    return {
+        "tool": "vec.clip",
+        "clip_path": clip_path,
+        "input_count": int(len(gdf)),
+        "output_count": int(len(clipped)),
+        "input_vector": vector_path,
+        "roi_vector": roi_vector_path
+    }

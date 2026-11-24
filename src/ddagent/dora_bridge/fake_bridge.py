@@ -58,6 +58,10 @@ COORDINATE_FUNCTIONS = {"ras.sample_point": cpu.ras_sample_point_tool,
                         "vec.pixel_to_world": cpu.vec_pixel_to_world}
 SERVERS.update(dict.fromkeys(COORDINATE_FUNCTIONS, "analysis"))
 FUNCTIONS.update(COORDINATE_FUNCTIONS)
+VECTOR_FUNCTIONS = {"vec.centroid": cpu.vec_centroid_tool,
+                    "vec.filter_by_area": cpu.vec_filter_by_area, "vec.clip": cpu.vec_clip}
+SERVERS.update(dict.fromkeys(VECTOR_FUNCTIONS, "analysis"))
+FUNCTIONS.update(VECTOR_FUNCTIONS)
 
 
 class FakeBridge(TaskLock):

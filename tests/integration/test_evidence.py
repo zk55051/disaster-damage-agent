@@ -34,11 +34,15 @@ async def test_signed_page_and_real_image_download(answer_gateway):
         assert "© OpenStreetMap contributors" in page.text
         assert "<script>" not in page.text and "&lt;script&gt;" in page.text and "onerror=alert" in page.text
         images = re.findall(r'<img src="([^"]+)"', page.text)
-        assert len(images) == 1 and images[0].startswith("/artifacts/")
-        image = await client.get(html.unescape(images[0]))
-        assert image.status_code == 200 and image.headers["content-type"] == "image/png"
-        with Image.open(io.BytesIO(image.content)) as png:
-            assert png.size == (64, 64) and png.getextrema() != ((0, 0),) * 3
+        assert len(images) == 3 and all(image.startswith("/artifacts/") for image in images)
+        assert "灾前与灾后影像" in page.text and "声明值不表示经过独立测量" in page.text
+        for image_url in images:
+            image_url = html.unescape(image_url)
+            image = await client.get(image_url)
+            assert image.status_code == 200 and image.headers["content-type"] == "image/png"
+            with Image.open(io.BytesIO(image.content)) as png:
+                assert png.size == (64, 64) and png.getextrema() != ((0, 0),) * 3
+            assert (await client.get(image_url.replace("sig=", "sig=0"))).status_code == 403
         links = re.findall(r'<a href="([^"]+)"', page.text)
         assert links
         for link in links:
@@ -58,8 +62,18 @@ async def test_signed_page_and_real_image_download(answer_gateway):
         Path(mask.path).write_bytes(b"tampered")
         assert (await client.get(html.unescape(links[0]))).status_code == 404
         Path(mask.path).write_bytes(original)
+        # Display derivatives are receipt-bound too, including both scene images.
+        downloads = json.loads((c.store.directory(s) / "evidence/downloads.json").read_text(encoding="utf-8"))
+        for image_url in images:
+            handle = html.unescape(image_url).split("?")[0].rsplit("/", 1)[1]
+            path = c.store.directory(s) / "evidence" / downloads[handle]["filename"]
+            original = path.read_bytes()
+            path.write_bytes(b"tampered preview")
+            assert (await client.get(html.unescape(image_url))).status_code == 404
+            path.write_bytes(original)
     bundle = json.loads((c.store.directory(s) / "evidence/bundle.json").read_text(encoding="utf-8"))
     assert bundle["overlays"][0]["url"].startswith("/artifacts/")
+    assert [scene["role"] for scene in bundle["scenes"]] == ["pre_image", "post_image"]
     text = json.dumps(bundle)
     assert str(c.paths.runs_root) not in text and str(c.paths.data_public) not in text and "c" * 48 not in text
     assert public_tree({"untrusted": "/artifacts/anything?exp=123&sig=abc"}, c.store, s)["untrusted"] == "[redacted path]"

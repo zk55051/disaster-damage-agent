@@ -192,7 +192,8 @@ class Executor:
             tool = self.contracts.tools.get(tool_name)
             sources = {r.handle: r.abs_path for r in self.sessions.inputs[session.session]}
             sources.update({handle: a.path for handle, a in self.sessions.artifacts[session.session].items()})
-            path_params = self.contracts.path_params(tool_name) if tool else []
+            path_params = [p for p in self.contracts.path_params(tool_name)
+                           if raw_args.get(p) is not None] if tool else []
             registry = HandleRegistry(self.sessions.inputs[session.session], self.sessions.artifacts[session.session])
             profile = self.profiles[session.profile]
             ctx = PreContext(tool, raw_args, resolve_records(raw_args, tool, registry,
@@ -214,6 +215,13 @@ class Executor:
                         ctx.scope_errors[name] = "handle file no longer matches its receipt"
                 except (OSError, ValueError):
                     ctx.scope_errors[name] = "handle path identity is invalid"
+            if (tool and tool.vector_result == "filter_by_area" and "vector_path" in ctx.records
+                    and not ctx.scope_errors):
+                from ddagent.guards.vectors import pixel_sizes
+                from ddagent.schemas.ledger import Artifact
+                receipt = ctx.records["vector_path"]
+                if isinstance(receipt, Artifact) and receipt.kind == "vector":
+                    ctx.vector_pixel_sizes.extend(await anyio.to_thread.run_sync(pixel_sizes, receipt.path))
             pre = run_pre_guard(ctx, profile)
             resolved, events, shadow, bindings = pre.resolved_args, pre.guard_events, pre.shadow_events, pre.bindings
             if pre.error:

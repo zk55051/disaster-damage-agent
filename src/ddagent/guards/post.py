@@ -10,6 +10,7 @@ from ddagent.contracts.loader import Contracts
 from ddagent.data.io import read_json
 from ddagent.guards.coordinates import validate_coordinate_result
 from ddagent.guards.frames import bound_gsd, mask_frame, source_image
+from ddagent.guards.vectors import expected_vector, validate_centroid, validate_vector_file
 from ddagent.hashing import sha256_file, sha256_file_uncached
 from ddagent.ids import call_id, format_output_handle
 from ddagent.ledger import store as disk
@@ -134,6 +135,14 @@ def check_outputs(contracts: Contracts, name: str, raw: dict, *, session, step: 
         matched = next((rule for rule in contracts.empty_notes(name)
                         if rule.pattern in str(raw.get("note", ""))), None)
         empty_note = matched is not None and matched.semantics == "empty_input"
+        vector_expected, vector_branch = None, None
+        if tool.vector_result == "centroid":
+            empty_note = validate_centroid(raw, args, registry)
+            matched = None
+        elif tool.vector_result:
+            vector_expected, vector_branch = expected_vector(tool.vector_result, raw, args, registry)
+            empty_note = vector_branch in {"empty", "echo"}
+            matched = None
         relevant = [registry.get(args[p]) for p, spec in tool.params.items()
                     if spec.kind in {"raster_in", "vector_in"} and p in args]
         if matched and (matched.semantics == "missing_input" or not relevant or
@@ -157,10 +166,10 @@ def check_outputs(contracts: Contracts, name: str, raw: dict, *, session, step: 
             validate_coordinate_result(tool.coordinate_result, raw, args, registry)
         warnings = [key for key in tool.warn_keys if key in raw]
         used = [ArtifactInput(param=p, handle=args[p], sha256=registry.get(args[p]).sha256)
-                for p in contracts.path_params(name)]
+                for p in contracts.path_params(name) if args.get(p) is not None]
         check = "Q2"
         for key, spec in tool.outputs.items():
-            derived = raw[key] is None
+            derived = raw[key] is None or vector_branch == "echo"
             if derived:
                 # Artifact.path is a required string in T01: retain raw null,
                 # materialize an explicitly derived empty FC for lineage only.
@@ -168,7 +177,10 @@ def check_outputs(contracts: Contracts, name: str, raw: dict, *, session, step: 
                 path = disk.child(source_root, f"empty_{call_id(step)}_{key}.geojson")
                 if path.exists():
                     raise ValueError("derived empty output already exists")
-                disk.write_json(path, {"type": "FeatureCollection", "features": []})
+                empty_data = {"type": "FeatureCollection", "features": []}
+                if vector_expected is not None and vector_expected.crs is not None:
+                    empty_data["crs"] = {"type": "name", "properties": {"name": str(vector_expected.crs)}}
+                disk.write_json(path, empty_data)
             else:
                 if not isinstance(raw[key], str) or not Path(raw[key]).is_absolute():
                     raise ValueError("invalid output path")
@@ -204,6 +216,8 @@ def check_outputs(contracts: Contracts, name: str, raw: dict, *, session, step: 
                 frame = mask_frame(header, grid)
             elif spec.kind == "vector":
                 features = _features(path)
+                if vector_expected is not None:
+                    validate_vector_file(path, vector_expected)
                 header = inspect_vector(path)
                 if header.feature_count != len(features):
                     raise ValueError("vector feature count mismatch")
@@ -216,7 +230,8 @@ def check_outputs(contracts: Contracts, name: str, raw: dict, *, session, step: 
                 schema = source.class_schema if isinstance(source, Artifact) else None
             else:
                 raise ValueError("unsupported output kind")
-            extra = ["gateway materialized empty FeatureCollection from verified DORA null output"] if derived else []
+            extra = (["gateway materialized empty FeatureCollection from verified DORA "
+                      + ("input echo" if vector_branch == "echo" else "null output")] if derived else [])
             handle = format_output_handle(step, key)
             artifacts.append(Artifact(handle=handle, key=f"{session.run_id}/{session.task_id}/{session.attempt_id}/{handle}",
                 call_id=call_id(step), output_key=key, kind=spec.kind,
@@ -233,6 +248,8 @@ def check_outputs(contracts: Contracts, name: str, raw: dict, *, session, step: 
         for artifact in artifacts:
             if artifact.valid_empty:
                 events.append(event("Q3", "E-07", "info", "valid empty result", handle=artifact.handle))
+        if tool.vector_result == "centroid" and empty_note:
+            events.append(event("Q3", "E-07", "info", "verified empty centroid input"))
         for key in warnings:
             events.append(event("Q4", "E-08", "warn", "nonfatal tool warning", key=key))
         return PostResult("ok", events, artifacts)

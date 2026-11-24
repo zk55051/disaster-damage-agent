@@ -31,6 +31,8 @@ def check_S0(ctx: "PreContext") -> list[GuardEvent]:
             if ctx.tool.params[name].kind not in INPUT_KINDS or name not in ctx.args:
                 continue
             value = ctx.args[name]
+            if value is None and not ctx.tool.params[name].required:
+                continue
             internal_raw = ctx.allow_raw_paths and isinstance(value, str) and looks_like_raw_path(value)
             if name not in ctx.records and not internal_raw:
                 return [guard_event("S0", "E-05", "reject",

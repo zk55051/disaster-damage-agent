@@ -28,6 +28,7 @@ EXAMPLES = [
     ("tool_contracts.chart_v2.overrides.example.yaml", load_overrides),
     ("tool_contracts.spatial_stats_v2.overrides.example.yaml", load_overrides),
     ("tool_contracts.coordinate_v2.overrides.example.yaml", load_overrides),
+    ("tool_contracts.vector_analysis_v2.overrides.example.yaml", load_overrides),
 ]
 
 

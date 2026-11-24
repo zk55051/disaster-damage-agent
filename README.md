@@ -37,9 +37,9 @@ D:\anaconda3\envs\ict\python.exe -m ddagent doctor --json
 保留既有 Python 3.11 环境，不创建 `.venv`；项目依赖与测试使用 ict，辅助工具使用 codex。
 全量安装（含 DORA、torch、GPU）与数据下载见 `docs/06_environment_deploy.md`。
 
-T00–T18 已授权离线工程的初始验收见 [汇总](docs/codex_reports/T00_T18_acceptance.md)。当前默认8个DORA工具，独立[坐标开发契约](docs/21_coordinate_tools.md)20个；既有契约和13 Schema保持。原AgentArts草稿24工具项目合成链已通过；正式24工具版本出现插件参数校验错误，当前部署为仅含原云内统计工作流的隔离版，正式网页统计成功。项目MCP资产/历史版本保留但当前应用未绑定，网页每日额度0、租户内范围保留，[临时HTTPS入口](docs/22_windows_public_entry.md)已关闭；详见[正式部署报告](docs/codex_reports/N02_agentarts_published_validation.md)。
+T00–T18 已授权离线工程的初始验收见 [汇总](docs/codex_reports/T00_T18_acceptance.md)。当前默认8个DORA工具，独立[条件矢量开发契约](docs/24_vector_analysis_tools.md)23个；既有契约和13 Schema保持。正式网页的24工具、四工具和单工具配置均出现插件参数校验错误，减数量未解决故障。当前部署为 single_open_mcp_20261124，绑定 task_open，原24工具资产、统计工作流和历史版本保留。网页每日额度0、租户内范围保留，[临时HTTPS入口](docs/22_windows_public_entry.md)已关闭；详见[最新报告](docs/codex_reports/N02_minimal_mcp_and_real_local.md)。
 
-**完整品尚未交付。** 按[23交付计划](docs/23_complete_product_delivery.md)先解决正式MCP配置，再接真实影像、叠加图与证据包，补API/Trace、49→62工具范围、数据与公平实验、实际运行包。当前工具名称齐备覆盖57/239，不是业务成功率。真实dev、GPU五次、Linux及正式实验分别验收，Q008正式test R-ref gate保留。下一执行提示为 [N02_complete_product](prompts/codex/N02_complete_product.md)。
+**完整品尚未交付。** 用户已批准 Santa Rosa 事件用于自定义开发演示，本地原生影像链五次均 accepted、掩膜一致；灾前/灾后、叠加、中文结论和下载已在独立证据页副本核验。另五次补采整卡显存峰值最高3378 MiB，旧NVML空值保持，原16GiB资源门槛仍未完成。平台真实链、API/Trace、49→62工具、完整事件/正式切分、公平实验与运行包仍按[23交付计划](docs/23_complete_product_delivery.md)分别验收。当前工具名称齐备覆盖69/239，不是业务成功率。Q008正式test R-ref gate保留。下一执行提示为 [N02_complete_product](prompts/codex/N02_complete_product.md)。
 
 ## 许可与署名
 - 本项目代码：许可待团队确定。

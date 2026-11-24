@@ -20,7 +20,7 @@ from ddagent.guards.answer import REF, AnswerLedger, effective_args, resolve_val
 from ddagent.hashing import canonical_json, sha256_file_uncached
 from ddagent.ledger import store as disk
 from ddagent.ledger.handles import HandleRegistry
-from ddagent.raster.overlay import render_overlay
+from ddagent.raster.overlay import render_overlay, render_scene_preview
 from ddagent.schemas.common import Scope
 from ddagent.schemas.public_task import PublicTask
 from ddagent.schemas.replay import EnvSnapshot
@@ -142,8 +142,22 @@ def build(store: "SessionStore", session: Session, task: PublicTask, submission:
                 pass
     refs(submission.evidence)
     refs(submission.answer)
-    overlays, downloads = [], {}
+    overlays, scenes, downloads = [], [], {}
     exp = int(time.time()) + store.gateway.auth.signed_url_ttl_s
+    for source in sorted(store.inputs[session.session], key=lambda item: (item.role != "pre_image", item.handle)):
+        if (source.role not in {"pre_image", "post_image"} or source.declared.modality != "optical"
+                or source.file.bands is None or source.file.bands < 3):
+            continue
+        original = disk.child(store.paths.data_public,
+                              *Path(source.abs_path).relative_to(store.paths.data_public).parts)
+        if sha256_file_uncached(original) != source.sha256:
+            raise ValueError("scene preview source differs from receipt")
+        name = "scene-" + source.role
+        path = disk.child(directory, name + ".png")
+        render_scene_preview(original, path)
+        downloads[name] = {"filename": path.name, "sha256": sha256_file_uncached(path)}
+        scenes.append({"handle": source.handle, "role": source.role, "sha256": source.sha256,
+                       "url": signed_url(store.gateway, f"/artifacts/{session.session}/{name}", exp)})
     for handle in sorted(masks):
         artifact = registry[handle]
         source = next((r for r in store.inputs[session.session] if r.handle == artifact.grid_source), None)
@@ -184,16 +198,19 @@ def build(store: "SessionStore", session: Session, task: PublicTask, submission:
         "env": env.model_dump(mode="json"), "notice": NOTICE,
         "attribution": ["Built with DINOv3"] + (["© OpenStreetMap contributors"] if
             any(r.role == "vector_layer" and "osm" in (r.handle + r.rel_path).lower()
-                for r in store.inputs[session.session]) else []), "overlays": overlays}
+                for r in store.inputs[session.session]) else []), "overlays": overlays, "scenes": scenes}
     # Do not ask a text sanitizer to infer trust from an URL prefix. Add only
     # these locally generated, receipt-bound URLs AFTER cleaning untrusted data.
     artifact_urls = {a["handle"]: a.pop("url") for a in bundle["artifacts"]}
     overlay_urls = {a["handle"]: a.pop("url") for a in bundle["overlays"]}
+    scene_urls = {a["handle"]: a.pop("url") for a in bundle["scenes"]}
     bundle = public_tree(bundle, store, session)
     for artifact in bundle["artifacts"]:
         artifact["url"] = artifact_urls[artifact["handle"]]
     for overlay in bundle["overlays"]:
         overlay["url"] = overlay_urls[overlay["handle"]]
+    for scene in bundle["scenes"]:
+        scene["url"] = scene_urls[scene["handle"]]
     disk.write_json(disk.child(directory, "bundle.json"), bundle)
     template = Environment(loader=FileSystemLoader(Path(__file__).parent / "templates"),
                            autoescape=True, undefined=StrictUndefined).get_template("evidence.html.j2")

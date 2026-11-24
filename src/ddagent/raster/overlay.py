@@ -11,6 +11,19 @@ from ddagent.raster.validate import validate_mask
 COLORS = np.array([[0, 0, 0], [0, 255, 0], [255, 165, 0], [255, 0, 0]], dtype=np.uint8)
 
 
+def render_scene_preview(source: str | Path, out_png: str | Path, max_side: int = 1024) -> None:
+    """Bounded RGB display derivative; source bytes and analysis grid stay intact."""
+    if type(max_side) is not int or max_side <= 0:
+        raise ValueError("max_side must be a positive integer")
+    with Image.open(source) as image:
+        rgb = image.convert("RGB")
+    try:
+        rgb.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
+        rgb.save(out_png, format="PNG")
+    finally:
+        rgb.close()
+
+
 def render_overlay(pre_path: str | Path, mask_path: str | Path, out_png: str | Path,
                    max_side: int = 2048, alpha: float = 0.45) -> None:
     if isinstance(max_side, bool) or not isinstance(max_side, int) or max_side <= 0:

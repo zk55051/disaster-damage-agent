@@ -1,6 +1,6 @@
 # 19 空间统计工具与后续分析接入
 
-最新接续见 [20 N02 完成核对](20_n02_status_and_continuation.md)：本批实现已验收，N02整体尚未完成。后续已实施首组两个坐标工具，见 [21](21_coordinate_tools.md)；余七个 analysis 工具继续依下文语义顺序推进。Windows 回环及临时 HTTPS 合成接入实测见 [22](22_windows_public_entry.md)。
+最新接续见 [20 N02 完成核对](20_n02_status_and_continuation.md)：本批实现已验收，N02整体尚未完成。后续已实施两个坐标工具和三个条件矢量工具，见 [21](21_coordinate_tools.md)、[24](24_vector_analysis_tools.md)；余 length/perimeter/nearest/road_centerline_extraction 四个 analysis 工具继续依下文语义顺序推进。Windows 回环及临时 HTTPS 合成接入实测见 [22](22_windows_public_entry.md)。
 
 2026-11-23，W。接续 [18](18_chart_and_public_preparation.md)，本批在独立 spatial_stats_v2 中增加 ras.count_pixels 和 vec.max_polygon，为 18 工具；原 8/15/16 工具样例与默认配置保留。仅使用合成数据、FakeBridge 和未修改的固定 analysis CPU 服务；执行记录见 [报告](codex_reports/N02_spatial_stats_v2.md)。
 
@@ -40,6 +40,10 @@ vector_in 的 accepts=[vector] 在本批表示仅接受已提交 Artifact；留�
 |vec.road_centerline_extraction|依赖骨架化和多个路网 helper；显式 intact/damaged 类别；输出 LineString|先完成道路感知类别契约、原版路网 helper、空路网与地理参考一致性；不把建筑 {1,2,3} 无条件套用|
 
 以上均只读核对固定源码，没有开放九个工具或下载新依赖。先做坐标结果和裁剪条件语义，再处理表格与路网；每个独立开发契约逐参数验证、合成持久化和原版 stdio 验收后才计入已实现工具面。95% 的至少 49 工具目标和全部 239 分母保持，G0、真实 dev、事件与缺件、平台配额和 Q008 仍按原依赖推进。
+
+2026-11-24继续核对剩余表格工具：固定analysis.py L2850–2878、L2895–2920在空输入时省略table_path，而非返回一个可读取CSV；非空表会保留原要素属性并增加id/length_m或perimeter_m。ArtifactKind已有table，缺的是Q2表格验证/条件结果与下载接入，不需要改变13Schema的kind枚举。下一版本应独立声明条件表语义，只在实际核为空时物化明确空表；非空核列、行、有限数值、ID关联、逐几何量测与汇总，不以CSV存在就签成功回执。
+
+nearest的固定实现名为vec_polygon_nearest（L3315–3447）；单侧空和无有效几何分开返回table_path/links_geojson=null，正常输出CSV和连接线两份产物。世界输入会经过_metric_frame投影，连接线构造却显式crs=None（L3424），因此不能简单继承原输入CRS，也不能把这些坐标当像素；需独立核实际量测框架、最近点/稳定平局/排名与两个产物一致性，再设计显式规范化回执或保留严格拒绝。双产物继续共用事务，任一失败均不得部分签回执。本段是下一批源码约束，不计入已实现工具数，没有改DORA或当前23工具契约。
 
 ## 4. 域名邮箱和云账号补充
 

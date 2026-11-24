@@ -149,6 +149,8 @@ class ToolSemantics(ContractModel):
                                                                        exclude_if=lambda value: not value)
     coordinate_result: Literal["sample_point", "pixel_to_world"] | None = Field(
         default=None, exclude_if=lambda value: value is None)
+    vector_result: Literal["centroid", "filter_by_area", "clip"] | None = Field(
+        default=None, exclude_if=lambda value: value is None)
 
 
 class ToolOverride(ToolSemantics):
@@ -160,7 +162,7 @@ class ToolContract(StaticTool, ToolSemantics):
 
 
 def _extended(tool: ToolOverride | ToolContract) -> bool:
-    return bool(tool.scalar_flow is not None or tool.scalar_quantities or tool.coordinate_result or any(
+    return bool(tool.scalar_flow is not None or tool.scalar_quantities or tool.coordinate_result or tool.vector_result or any(
         p.kind in {"field_path", "label_template", "raster_source", "pixel_index"} or p.require_bound_gsd
         or p.pixel_axis or p.require_georeferenced for p in tool.params.values()))
 
@@ -222,6 +224,41 @@ def validate_semantics(name: str, signature: StaticTool, semantics: ToolOverride
     for key, rule in semantics.output_exceptions.items():
         if key not in semantics.value_outputs or allowed_exceptions.get(name, {}).get(key) != rule:
             raise ValueError(f"{name}: invalid conditional output exception {key}")
+    if semantics.vector_result is not None:
+        mode = semantics.vector_result
+        expected_params = {"vector_path", "feature_idx", "raster_path"} if mode == "centroid" else (
+            {"vector_path", "min_area_m2", "pixel_size_m"} if mode == "filter_by_area" else
+            {"vector_path", "roi_vector_path"})
+        expected_values = [] if mode == "centroid" else ["min_area_m2"] if mode == "filter_by_area" else ["input_count", "output_count"]
+        output_key = "vector_path" if mode == "filter_by_area" else "clip_path"
+        if (name != "vec." + mode or set(signature.params) != expected_params
+                or semantics.category != ("calc" if mode == "centroid" else "vector_op")
+                or semantics.value_outputs != expected_values or semantics.scalar_flow is not None
+                or semantics.scalar_quantities or semantics.coordinate_result or semantics.empty_notes
+                or semantics.output_exceptions
+                or set(semantics.outputs) != (set() if mode == "centroid" else {output_key})):
+            raise ValueError(f"{name}: incomplete conditional vector semantics")
+        for path in ({"vector_path", "roi_vector_path"} if mode == "clip" else {"vector_path"}):
+            param = semantics.params.get(path)
+            if param is None or param.kind != "vector_in" or param.accepts != ["vector"]:
+                raise ValueError(f"{name}: conditional vectors require committed artifacts")
+        if mode == "centroid":
+            raster = semantics.params.get("raster_path")
+            if (raster is None or raster.kind != "raster_source" or not raster.require_georeferenced
+                    or semantics.params.get("feature_idx") is None
+                    or semantics.params["feature_idx"].kind != "number"):
+                raise ValueError(f"{name}: centroid reference semantics incomplete")
+        else:
+            output = semantics.outputs[output_key]
+            if output.kind != "vector" or output.frame_from != "vector_path" or output.grid_from is not None:
+                raise ValueError(f"{name}: vector output must inherit its primary input frame")
+        if mode == "clip" and semantics.frame_check != [["vector_path", "roi_vector_path"]]:
+            raise ValueError(f"{name}: clip requires both input frames")
+        if mode == "filter_by_area":
+            gsd = semantics.params.get("pixel_size_m")
+            if (gsd is None or gsd.kind != "gsd" or gsd.bind_from != "vector_path"
+                    or gsd.only_if_frame != "pixel" or not gsd.require_bound_gsd):
+                raise ValueError(f"{name}: filter requires a bound pixel GSD")
     flow = semantics.scalar_flow
     if not set(semantics.scalar_quantities) <= set(semantics.value_outputs):
         raise ValueError(f"{name}: scalar quantities must name declared value outputs")

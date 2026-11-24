@@ -8,4 +8,4 @@
 4. **未决问题**：同时追加到 `docs/OPEN_QUESTIONS.md`。
 5. **需要人执行的命令**：机器、命令、预期结果、需要检查什么。
 
-当前后续任务：[N01 环境盘点与接入引导](N01.md)（404修复、参数准备、平台原生合成工具调用及中文报告已验证；按 [10低成本路线](../10_low_cost_execution.md) 先试用再决定报名，下一步本机真实影像/权重与感知预览，完整项目环境未就绪）。主计划见 [09](../09_next_steps.md)，既有被测代码证据见 [T00–T18 汇总](T00_T18_acceptance.md)。
+当前后续任务：[完整品交接报告](N02_complete_product_handoff.md)与[23交付计划](../23_complete_product_delivery.md)。原应用已经部署，正式网页云内统计成功；项目MCP正式链/真实影像/API与Trace仍待完成，见[正式部署报告](N02_agentarts_published_validation.md)。最新状态见[20](../20_n02_status_and_continuation.md)，原[N01](N01.md)、[T00–T18汇总](T00_T18_acceptance.md)保留历史依据，不替代后续验收。

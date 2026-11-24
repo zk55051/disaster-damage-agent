@@ -59,6 +59,7 @@ COORDINATE_FUNCTIONS = {"ras.sample_point": cpu.ras_sample_point_tool,
 SERVERS.update(dict.fromkeys(COORDINATE_FUNCTIONS, "analysis"))
 FUNCTIONS.update(COORDINATE_FUNCTIONS)
 VECTOR_FUNCTIONS = {"vec.centroid": cpu.vec_centroid_tool,
+                    "vec.length": cpu.vec_length, "vec.perimeter": cpu.vec_perimeter,
                     "vec.filter_by_area": cpu.vec_filter_by_area, "vec.clip": cpu.vec_clip}
 SERVERS.update(dict.fromkeys(VECTOR_FUNCTIONS, "analysis"))
 FUNCTIONS.update(VECTOR_FUNCTIONS)
@@ -181,7 +182,7 @@ class FakeBridge(TaskLock):
             if hooks.get("no_output_file"):
                 output_key = {"seg.building_damage": "mask_path", "seg.building_damage_opt_sar": "mask_path",
                               "ras.vectorize": "vector_path", "vec.intersect": "intersection_path",
-                              "vec.buffer": "buffer_path"}.get(tool)
+                              "vec.buffer": "buffer_path", "vec.length": "table_path", "vec.perimeter": "table_path"}.get(tool)
                 if output_key and result.get(output_key):
                     path = Path(result[output_key])
                     cpu._safe_output(path)

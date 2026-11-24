@@ -10,6 +10,7 @@ from ddagent.contracts.loader import Contracts
 from ddagent.data.io import read_json
 from ddagent.guards.coordinates import validate_coordinate_result
 from ddagent.guards.frames import bound_gsd, mask_frame, source_image
+from ddagent.guards.measurement import expected_measurements, validate_measurement_file
 from ddagent.guards.vectors import expected_vector, validate_centroid, validate_vector_file
 from ddagent.hashing import sha256_file, sha256_file_uncached
 from ddagent.ids import call_id, format_output_handle
@@ -136,6 +137,11 @@ def check_outputs(contracts: Contracts, name: str, raw: dict, *, session, step: 
                         if rule.pattern in str(raw.get("note", ""))), None)
         empty_note = matched is not None and matched.semantics == "empty_input"
         vector_expected, vector_branch = None, None
+        measurements = None
+        if tool.measurement:
+            measurements = expected_measurements(tool.measurement, raw, args, registry)
+            empty_note = measurements.empty
+            matched = None
         if tool.vector_result == "centroid":
             empty_note = validate_centroid(raw, args, registry)
             matched = None
@@ -150,6 +156,8 @@ def check_outputs(contracts: Contracts, name: str, raw: dict, *, session, step: 
             error = make_error("E-14", "empty result is not supported by all input receipts")
             return PostResult("failed", [event("Q1", "E-14", "reject", error.message)], error=error)
         for key in tool.outputs:
+            if measurements is not None and empty_note and key == "table_path":
+                continue
             if key not in raw or (raw[key] is None and not empty_note):
                 raise ValueError("missing or null output path")
         nullable = next((key for key, rule in tool.output_exceptions.items()
@@ -169,8 +177,13 @@ def check_outputs(contracts: Contracts, name: str, raw: dict, *, session, step: 
                 for p in contracts.path_params(name) if args.get(p) is not None]
         check = "Q2"
         for key, spec in tool.outputs.items():
-            derived = raw[key] is None or vector_branch == "echo"
-            if derived:
+            derived = raw.get(key) is None or vector_branch == "echo"
+            if derived and measurements is not None:
+                source_root.mkdir(parents=True, exist_ok=True)
+                path = disk.child(source_root, f"empty_{call_id(step)}_{key}.csv")
+                with path.open("x", encoding="utf-8", newline="") as stream:
+                    measurements.to_csv(stream, index=False)
+            elif derived:
                 # Artifact.path is a required string in T01: retain raw null,
                 # materialize an explicitly derived empty FC for lineage only.
                 source_root.mkdir(parents=True, exist_ok=True)
@@ -199,8 +212,11 @@ def check_outputs(contracts: Contracts, name: str, raw: dict, *, session, step: 
                     source.handle if source and source.file.width is not None else None)
             gsd, gsd_source = bound_gsd(source_image(source, registry, contracts))
             values, schema = None, None
+            header = None
+            file_georeferenced = False
             if spec.kind == "raster_mask":
                 header = inspect_raster(path)
+                file_georeferenced = bool(header.crs)
                 schema = raw.get(spec.class_schema_key)
                 if schema != BUILDING_CLASSES:
                     raise ValueError("invalid building class schema")
@@ -219,6 +235,7 @@ def check_outputs(contracts: Contracts, name: str, raw: dict, *, session, step: 
                 if vector_expected is not None:
                     validate_vector_file(path, vector_expected)
                 header = inspect_vector(path)
+                file_georeferenced = bool(read_json(path).get("crs"))
                 if header.feature_count != len(features):
                     raise ValueError("vector feature count mismatch")
                 count_key = {"ras.vectorize": "count", "vec.intersect": "intersection_count"}.get(name)
@@ -228,20 +245,25 @@ def check_outputs(contracts: Contracts, name: str, raw: dict, *, session, step: 
                 if empty_note and not valid_empty:
                     raise ValueError("empty input note contradicts output file")
                 schema = source.class_schema if isinstance(source, Artifact) else None
+            elif spec.kind == "table" and measurements is not None:
+                validate_measurement_file(path, measurements, f"{tool.measurement}_m")
+                valid_empty, frame = measurements.empty, "unknown"
             else:
                 raise ValueError("unsupported output kind")
             extra = (["gateway materialized empty FeatureCollection from verified DORA "
                       + ("input echo" if vector_branch == "echo" else "null output")] if derived else [])
+            if derived and measurements is not None:
+                extra = ["gateway materialized header-only CSV from verified empty input and omitted DORA table"]
             handle = format_output_handle(step, key)
             artifacts.append(Artifact(handle=handle, key=f"{session.run_id}/{session.task_id}/{session.attempt_id}/{handle}",
                 call_id=call_id(step), output_key=key, kind=spec.kind,
                 producer=Producer(tool=name, step_idx=step, category=tool.category), inputs=used,
-                path=str(path), sha256=digest, format=header.format, size_bytes=path.stat().st_size,
+                path=str(path), sha256=digest, format=header.format if header else "CSV", size_bytes=path.stat().st_size,
                 shape=[header.height, header.width] if spec.kind == "raster_mask" else None,
-                dtype=header.dtype, value_set=values, class_schema=schema, grid_source=grid,
-                file_georeferenced=bool(header.crs) if spec.kind == "raster_mask" else bool(read_json(path).get("crs")),
+                dtype=header.dtype if header else None, value_set=values, class_schema=schema, grid_source=grid,
+                file_georeferenced=file_georeferenced,
                 frame=frame, gsd_m=gsd, gsd_source=gsd_source,
-                feature_count=header.feature_count, valid_empty=valid_empty, warnings=warnings + extra,
+                feature_count=header.feature_count if header else None, valid_empty=valid_empty, warnings=warnings + extra,
                 cache=ArtifactCache(hit=cache_hashes is not None, cache_key=cache_key), created_at=utc_now_iso()))
         if nullable and raw[nullable] is None and not _null_area_allowed(name, raw, args, registry, artifacts):
             raise ValueError("nullable area branch is not supported by inputs and output")

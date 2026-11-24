@@ -1,0 +1,524 @@
+version: 2
+initial_whitelist:
+- seg.building_damage
+- seg.building_damage_opt_sar
+- ras.area
+- ras.vectorize
+- vec.connected_components
+- vec.intersect
+- vec.buffer
+- calc.div
+- calc.add
+- calc.diff
+- calc.greater_than
+- calc.mul
+- calc.sub
+- calc.volume
+- logi.truck_trips
+- tool.chart_data
+- ras.count_pixels
+- vec.max_polygon
+- ras.sample_point
+- vec.pixel_to_world
+- vec.centroid
+- vec.filter_by_area
+- vec.clip
+- vec.length
+- vec.perimeter
+gateway_tools:
+- meta_inspect_scene
+- ledger_list_artifacts
+- task_submit_answer
+- task_open
+global_empty_notes:
+- pattern: No input data available; returning empty result
+  semantics: missing_input
+tools:
+  seg.building_damage:
+    category: perception
+    gpu: true
+    cacheable: true
+    checkpoint: seg_building_damage.safetensors
+    params:
+      pre_image_path:
+        kind: image_in
+        role: pre
+      post_image_path:
+        kind: image_in
+        role: post
+    modality:
+      pre_image_path:
+      - optical
+      post_image_path:
+      - optical
+    same_shape:
+    - - pre_image_path
+      - post_image_path
+    outputs:
+      mask_path:
+        kind: raster_mask
+        class_schema_key: classes
+        grid_from: pre_image_path
+        georef: if_source_crs
+  seg.building_damage_opt_sar:
+    category: perception
+    gpu: true
+    cacheable: true
+    checkpoint: seg_building_damage_opt_sar.safetensors
+    params:
+      pre_image_path:
+        kind: image_in
+        role: pre
+      post_image_path:
+        kind: image_in
+        role: post
+    modality:
+      pre_image_path:
+      - optical
+      post_image_path:
+      - sar
+    same_shape:
+    - - pre_image_path
+      - post_image_path
+    outputs:
+      mask_path:
+        kind: raster_mask
+        class_schema_key: classes
+        grid_from: pre_image_path
+        georef: never
+  ras.area:
+    category: stat
+    params:
+      mask_path:
+        kind: raster_in
+        accepts:
+        - raster_mask
+      pixel_size_m:
+        kind: gsd
+        bind_from: mask_path
+      classes:
+        kind: classes
+        schema_from: mask_path
+    value_outputs:
+    - area_m2
+    - pixel_count
+    scalar_quantities:
+      area_m2: area_m2
+  ras.vectorize:
+    category: stat
+    params:
+      mask_path:
+        kind: raster_in
+        accepts:
+        - raster_mask
+      classes:
+        kind: classes
+        schema_from: mask_path
+      pixel_size_m:
+        kind: gsd
+        bind_from: mask_path
+    outputs:
+      vector_path:
+        kind: vector
+        frame_from: mask_path
+    value_outputs:
+    - count
+    - total_pixels
+    - total_area_m2
+    output_exceptions:
+      total_area_m2: vectorize_empty_area
+    empty_notes:
+    - pattern: No raster data available
+      semantics: missing_input
+    scalar_quantities:
+      total_area_m2: area_m2
+  vec.connected_components:
+    category: stat
+    params:
+      vector_path:
+        kind: vector_in
+    value_outputs:
+    - count
+    warn_keys:
+    - vector_error
+    empty_notes:
+    - pattern: No input vector available
+      semantics: missing_input
+  vec.intersect:
+    category: vector_op
+    params:
+      vector_a_path:
+        kind: vector_in
+      vector_b_path:
+        kind: vector_in
+      pixel_size_m:
+        kind: gsd
+        bind_from: vector_a_path
+        only_if_frame: pixel
+    frame_check:
+    - - vector_a_path
+      - vector_b_path
+    outputs:
+      intersection_path:
+        kind: vector
+        frame_from: vector_a_path
+    value_outputs:
+    - intersection_count
+    - intersecting_a_count
+    - intersecting_b_count
+    - intersection_area_m2
+    output_exceptions:
+      intersection_area_m2: intersect_uncomputable_area
+    empty_notes:
+    - pattern: One or both inputs are empty or have no geometry
+      semantics: empty_input
+    scalar_quantities:
+      intersection_area_m2: area_m2
+  vec.buffer:
+    category: vector_op
+    params:
+      vector_path:
+        kind: vector_in
+      meter:
+        kind: distance_m
+    outputs:
+      buffer_path:
+        kind: vector
+        frame_from: vector_path
+    value_outputs:
+    - distance_input_m
+    output_exceptions:
+      distance_input_m: buffer_empty_distance
+    empty_notes:
+    - pattern: Empty input; no features to buffer
+      semantics: empty_input
+  calc.div:
+    category: calc
+    params:
+      a:
+        kind: number
+      b:
+        kind: denominator
+    value_outputs:
+    - ratio
+    scalar_flow:
+      inputs:
+        a: evidence
+        b: evidence
+      outputs:
+      - ratio
+  calc.add:
+    category: calc
+    params:
+      a:
+        kind: number
+      b:
+        kind: number
+    value_outputs:
+    - sum
+    - a
+    - b
+    scalar_flow:
+      inputs:
+        a: evidence
+        b: evidence
+      outputs:
+      - sum
+  calc.mul:
+    category: calc
+    params:
+      a:
+        kind: number
+      b:
+        kind: number
+    value_outputs:
+    - product
+    - a
+    - b
+    scalar_flow:
+      inputs:
+        a: evidence
+        b: evidence
+      outputs:
+      - product
+  calc.sub:
+    category: calc
+    params:
+      a:
+        kind: number
+      b:
+        kind: number
+    value_outputs:
+    - difference
+    - a
+    - b
+    scalar_flow:
+      inputs:
+        a: evidence
+        b: evidence
+      outputs:
+      - difference
+  calc.diff:
+    category: calc
+    params:
+      a:
+        kind: number
+      b:
+        kind: number
+    value_outputs:
+    - diff
+    - a
+    - b
+    scalar_flow:
+      inputs:
+        a: evidence
+        b: evidence
+      outputs:
+      - diff
+  calc.greater_than:
+    category: calc
+    params:
+      a:
+        kind: number
+      b:
+        kind: number
+    value_outputs:
+    - value
+    - result
+    - a
+    - b
+    scalar_flow:
+      inputs:
+        a: evidence
+        b: threshold
+      outputs:
+      - value
+  calc.volume:
+    category: calc
+    params:
+      area_m2:
+        kind: number
+      depth_m:
+        kind: number
+    value_outputs:
+    - volume_m3
+    - area_m2
+    - depth_m
+    scalar_flow:
+      inputs:
+        area_m2: area_m2
+        depth_m: depth_m
+      outputs:
+      - volume_m3
+    scalar_quantities:
+      volume_m3: volume_m3
+  logi.truck_trips:
+    category: calc
+    params:
+      volume_m3:
+        kind: number
+      capacity_m3:
+        kind: positive_number
+    value_outputs:
+    - trips_required
+    - volume_m3
+    - capacity_m3
+    scalar_flow:
+      inputs:
+        volume_m3: volume_m3
+        capacity_m3: capacity_m3
+      outputs:
+      - trips_required
+  tool.chart_data:
+    category: calc
+    params:
+      values:
+        kind: json_data
+      value_field:
+        kind: field_path
+      label_field:
+        kind: field_path
+      fallback_label_field:
+        kind: field_path
+      fallback_label_prefix:
+        kind: string
+      label_template:
+        kind: label_template
+      sort_by:
+        kind: field_path
+      descending:
+        kind: bool
+      top_k:
+        kind: number
+      round_digits:
+        kind: number
+    value_outputs:
+    - data
+    - records
+    - source_count
+    - kept_count
+    - value_field
+    - descending
+  ras.count_pixels:
+    category: stat
+    params:
+      mask_path:
+        kind: raster_in
+        accepts:
+        - raster_mask
+      classes:
+        kind: classes
+        schema_from: mask_path
+    value_outputs:
+    - counts
+    - total
+    - classes
+  vec.max_polygon:
+    category: stat
+    params:
+      vector_path:
+        kind: vector_in
+        accepts:
+        - vector
+      pixel_size_m:
+        kind: gsd
+        bind_from: vector_path
+        only_if_frame: pixel
+        require_bound_gsd: true
+      topk:
+        kind: positive_number
+    value_outputs:
+    - max_area_m2
+    - topk_polygons
+    - total_polygons
+    scalar_quantities:
+      max_area_m2: area_m2
+  ras.sample_point:
+    category: calc
+    coordinate_result: sample_point
+    params:
+      image_path:
+        kind: raster_source
+      row:
+        kind: pixel_index
+        pixel_axis: row
+        bind_from: image_path
+      col:
+        kind: pixel_index
+        pixel_axis: col
+        bind_from: image_path
+    value_outputs:
+    - row
+    - col
+    - pixel_values
+    - is_inside
+  vec.pixel_to_world:
+    category: calc
+    coordinate_result: pixel_to_world
+    params:
+      raster_path:
+        kind: raster_source
+        require_georeferenced: true
+      pixel_row:
+        kind: pixel_index
+        pixel_axis: row
+        bind_from: raster_path
+      pixel_col:
+        kind: pixel_index
+        pixel_axis: col
+        bind_from: raster_path
+    value_outputs:
+    - pixel_row
+    - pixel_col
+    - latitude
+    - longitude
+    - crs
+  vec.centroid:
+    category: calc
+    vector_result: centroid
+    params:
+      vector_path:
+        kind: vector_in
+        accepts:
+        - vector
+      feature_idx:
+        kind: number
+      raster_path:
+        kind: raster_source
+        require_georeferenced: true
+  vec.filter_by_area:
+    category: vector_op
+    vector_result: filter_by_area
+    params:
+      vector_path:
+        kind: vector_in
+        accepts:
+        - vector
+      min_area_m2:
+        kind: number
+      pixel_size_m:
+        kind: gsd
+        bind_from: vector_path
+        only_if_frame: pixel
+        require_bound_gsd: true
+    outputs:
+      vector_path:
+        kind: vector
+        frame_from: vector_path
+    value_outputs:
+    - min_area_m2
+  vec.clip:
+    category: vector_op
+    vector_result: clip
+    params:
+      vector_path:
+        kind: vector_in
+        accepts:
+        - vector
+      roi_vector_path:
+        kind: vector_in
+        accepts:
+        - vector
+    frame_check:
+    - - vector_path
+      - roi_vector_path
+    outputs:
+      clip_path:
+        kind: vector
+        frame_from: vector_path
+    value_outputs:
+    - input_count
+    - output_count
+  vec.length:
+    category: stat
+    measurement: length
+    params:
+      vector_path:
+        kind: vector_in
+        accepts: [vector]
+      pixel_size_m:
+        kind: gsd
+        bind_from: vector_path
+        only_if_frame: pixel
+        require_bound_gsd: true
+    outputs:
+      table_path:
+        kind: table
+    value_outputs: [total_length_m]
+  vec.perimeter:
+    category: stat
+    measurement: perimeter
+    params:
+      vector_path:
+        kind: vector_in
+        accepts: [vector]
+      pixel_size_m:
+        kind: gsd
+        bind_from: vector_path
+        only_if_frame: pixel
+        require_bound_gsd: true
+    outputs:
+      table_path:
+        kind: table
+    value_outputs: [total_perimeter_m]
+dora_tool_limit: 25

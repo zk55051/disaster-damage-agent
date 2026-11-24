@@ -224,3 +224,7 @@ T02 已暂停对此处的语义修订：未新增 nullable 字段、未删 value
 - §9.6 只对有完备证据的量化条件自动判定；每道净增题保留对应成功 G2 的 guard 记录。定性收益来源、“几乎全部感知”“频繁 OOM”与缺数据条件显示 PENDING_MANUAL，并留签字，不自造阈值。
 - Q008 是固定 runner 的实质公平性缺口，仅暂停正式真实 R-ref；Q001–Q004 保持未决，不阻塞离线机制。Rgold 仍 replay.answer=off，离线指标不等于运行过 A 检查。没有执行真实数据、LLM/API、GPU、Linux、AgentArts、公网、正式实验或真实冻结。
 - T15 父验收 P2 修复：报表逐 attempt 核实际 Session/replay/strict 的 group/client 与计划一致。本地 G0–G3 实际均 local_runner，AA-G3 使用冻结枚举 agentarts_batch，RGOLD 为 rgold；不新增枚举。缺题 unknown 仅在报告副本按计划归组并保留分母。无新增规格冲突，原提交保留，另交修复提交；详见 T15 报告。
+
+## N02 正式渠道与现有入口（2026-11-24）
+
+Q002 的正式渠道错误、真实 IAM 样例和 Trace 仍待核实。Q003 的本轮临时入口申请返回 HTTP 429，本地 24 工具回环实测通过，现有候选子域的公共 DNS 查询为 NXDOMAIN。未发现需要租 GPU 的证据。最近距离连接线坐标系及道路类别的工程约束见[本批报告](codex_reports/N02_quick_tunnel_and_measurements.md)。

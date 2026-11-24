@@ -1300,3 +1300,68 @@ def vec_clip(vector_path: str, roi_vector_path: str) -> str:
         "input_vector": vector_path,
         "roi_vector": roi_vector_path
     }
+
+
+# Source: dora/tools/analysis.py L2850–L2877 (0463254, Apache-2.0).
+@_tool_guard("vec.length")
+def vec_length(vector_path: str, pixel_size_m: float = None) -> str:
+    _require_geo_deps("vec.length")
+    gdf = _read_vector_no_default_crs(vector_path)
+    if gdf.empty:
+        return {"tool": "vec.length", "total_length_m": 0.0, "count": 0,
+                "vector_path": vector_path, "note": "Empty input; no features to measure."}
+    if gdf.geometry.geom_type.isin(["Polygon", "MultiPolygon"]).any():
+        raise ValueError("vec.length measures LineString features, but this layer has polygons: use "
+                         "vec.perimeter for their outlines, or vec.road_centerline_extraction for road lengths.")
+    if "id" not in gdf.columns:
+        gdf["id"] = list(range(1, len(gdf) + 1))
+
+    metric, scale = _metric_frame(gdf, pixel_size_m)
+    if scale is None:
+        raise ValueError("Need pixel_size_m for pixel-space vectors.")
+    gdf["length_m"] = (metric.geometry.length * scale).values
+
+    total_len = float(gdf["length_m"].sum())
+    _h = hashlib.md5(vector_path.encode("utf-8")).hexdigest()[:6]
+    table_path = OUTPUT_DIR.get() / f"vec_length_table_{_h}.csv"
+    _safe_output(table_path)
+    if not SUPPRESS_OUTPUT.get():
+        gdf.drop(columns=["geometry"]).to_csv(table_path, index=False)
+
+    return {
+        "tool": "vec.length",
+        "total_length_m": total_len,
+        "table_path": str(table_path),
+        "input_vector": vector_path
+    }
+
+
+# Source: dora/tools/analysis.py L2895–L2919 (0463254, Apache-2.0).
+@_tool_guard("vec.perimeter")
+def vec_perimeter(vector_path: str, pixel_size_m: float = None) -> str:
+    _require_geo_deps("vec.perimeter")
+    gdf = _read_vector_no_default_crs(vector_path)
+    if gdf.empty:
+        return {"tool": "vec.perimeter", "total_perimeter_m": 0.0, "count": 0,
+                "vector_path": vector_path, "note": "Empty input; no features to measure."}
+    if "id" not in gdf.columns:
+        gdf["id"] = list(range(1, len(gdf) + 1))
+
+    metric, scale = _metric_frame(gdf, pixel_size_m)
+    if scale is None:
+        raise ValueError("vec.perimeter: pixel-space vectors require pixel_size_m.")
+    gdf["perimeter_m"] = (metric.geometry.length * scale).values
+
+    total_p = float(gdf["perimeter_m"].sum())
+    _h = hashlib.md5(vector_path.encode("utf-8")).hexdigest()[:6]
+    table_path = OUTPUT_DIR.get() / f"vec_perimeter_table_{_h}.csv"
+    _safe_output(table_path)
+    if not SUPPRESS_OUTPUT.get():
+        gdf.drop(columns=["geometry"]).to_csv(table_path, index=False)
+
+    return {
+        "tool": "vec.perimeter",
+        "total_perimeter_m": total_p,
+        "table_path": str(table_path),
+        "input_vector": vector_path
+    }

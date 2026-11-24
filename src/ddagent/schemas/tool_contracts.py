@@ -151,6 +151,7 @@ class ToolSemantics(ContractModel):
         default=None, exclude_if=lambda value: value is None)
     vector_result: Literal["centroid", "filter_by_area", "clip"] | None = Field(
         default=None, exclude_if=lambda value: value is None)
+    measurement: Literal["length", "perimeter"] | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class ToolOverride(ToolSemantics):
@@ -162,7 +163,7 @@ class ToolContract(StaticTool, ToolSemantics):
 
 
 def _extended(tool: ToolOverride | ToolContract) -> bool:
-    return bool(tool.scalar_flow is not None or tool.scalar_quantities or tool.coordinate_result or tool.vector_result or any(
+    return bool(tool.scalar_flow is not None or tool.scalar_quantities or tool.coordinate_result or tool.vector_result or tool.measurement or any(
         p.kind in {"field_path", "label_template", "raster_source", "pixel_index"} or p.require_bound_gsd
         or p.pixel_axis or p.require_georeferenced for p in tool.params.values()))
 
@@ -218,6 +219,20 @@ def is_path_param(name: str, param: StaticParam) -> bool:
 
 def validate_semantics(name: str, signature: StaticTool, semantics: ToolOverride | ToolContract) -> None:
     """Validate every parameter reference, not only keys under params."""
+    if semantics.measurement or name in {"vec.length", "vec.perimeter"}:
+        mode = semantics.measurement
+        vector = semantics.params.get("vector_path")
+        gsd = semantics.params.get("pixel_size_m")
+        if (mode is None or name != f"vec.{mode}" or set(signature.params) != {"vector_path", "pixel_size_m"}
+                or semantics.category != "stat" or semantics.cacheable or semantics.gpu
+                or vector is None or vector.kind != "vector_in" or vector.accepts != ["vector"]
+                or gsd is None or gsd.kind != "gsd" or gsd.bind_from != "vector_path"
+                or gsd.only_if_frame != "pixel" or not gsd.require_bound_gsd
+                or semantics.outputs != {"table_path": OutputSpec(kind="table")}
+                or semantics.value_outputs != [f"total_{mode}_m"] or semantics.empty_notes
+                or semantics.output_exceptions or semantics.scalar_flow or semantics.scalar_quantities
+                or semantics.coordinate_result or semantics.vector_result):
+            raise ValueError(f"{name}: incomplete measurement table semantics")
     allowed_exceptions = {"ras.vectorize": {"total_area_m2": "vectorize_empty_area"},
                           "vec.intersect": {"intersection_area_m2": "intersect_uncomputable_area"},
                           "vec.buffer": {"distance_input_m": "buffer_empty_distance"}}

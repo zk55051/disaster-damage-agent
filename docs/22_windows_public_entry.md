@@ -1,5 +1,7 @@
 # 22 Windows 回环与临时 HTTPS 接入验证
 
+最新平台状态见[正式部署与网页验证](codex_reports/N02_agentarts_published_validation.md)：已正式部署，云内合成统计隔离版的已发布网页响应成功；当前应用暂未绑定项目MCP。网页额度0，本机入口已关闭。下文保留临时入口及草稿项目链的历史证据。
+
 2026-11-23，W；基线 4e7d3256f0351ec9ed74386614a6817d5e7f9878。用户已授权本机项目公网映射。本轮实际验证现有网关和 deploy/Caddyfile.windows-tunnel.example，未另建业务 API。范围为合成 fixtures + FakeBridge，默认 8 个 DORA 工具加 3 个已启用网关工具；不是 DORA 真实感知或 AgentArts 影像链。
 
 ## 1. 程序与回环验证

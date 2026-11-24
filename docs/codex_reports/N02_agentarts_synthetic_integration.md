@@ -1,5 +1,7 @@
 # N02 AgentArts 项目MCP合成接入
 
+后续状态：原应用已正式部署，已发布网页的云内合成统计隔离版实际响应成功；项目 MCP 的已发布业务链仍未通过。网页额度已设0、本机入口已关闭；最新状态见[正式部署与网页验证](N02_agentarts_published_validation.md)。下文保留此前草稿预览的历史证据。
+
 2026-11-24 UTC（美国东部11月23日至24日），W / Windows；实现基线 `7383ec023db8781f3bff16b8e4b1f59a98de6419`，分支 `task/N02-agentarts-real-chain-preparation`。本轮未改实现、实验协议或环境，未merge/push。用户另明确要求新开 `gpt-6-astra` / `xhigh` 对话观察本次入口可疑活动，已创建；它只读观察、不并行写仓库，没有子代理或worktree。
 
 ## 实际结果

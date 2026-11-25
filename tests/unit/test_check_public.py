@@ -23,18 +23,21 @@ def tls_ok(host, port, context, timeout):
 
 
 class Service:
-    def __init__(self, *, admin=403, health=True, names=None, redirect=False):
+    def __init__(self, *, admin=404, health=True, names=None, redirect=False, unauthenticated=401):
         self.admin, self.health, self.names = admin, health, NAMES if names is None else names
         self.redirect = redirect
         self.requests = []
+        self.unauthenticated = unauthenticated
 
     def __call__(self, request):
         self.requests.append(request)
         assert request.url.host == "gateway.invalid"
         if request.url.path != "/mcp":
             assert "Authorization" not in request.headers and "Cookie" not in request.headers
-        else:
+        elif "Authorization" in request.headers:
             assert request.headers["Authorization"] == "Bearer " + TOKEN
+        else:
+            return httpx.Response(self.unauthenticated)
         if self.redirect:
             return httpx.Response(307, headers={"location": "https://elsewhere.invalid/?token=" + TOKEN})
         if request.url.path == "/healthz":
@@ -69,12 +72,13 @@ async def test_real_sdk_initialize_list_and_credentialless_admin(tmp_path):
     result = await probe(tmp_path, service)
     assert result["ok"] and result["checks"]["mcp"]["initialized"]
     assert result["checks"]["admin"]["credentials_sent"] is False
+    assert result["checks"]["unauthenticated_mcp"]["ok"] is True
     assert TOKEN not in (tmp_path / "result.json").read_text()
     assert {r.url.path for r in service.requests} == {"/healthz", "/mcp", "/admin/sessions"}
 
 
 @pytest.mark.parametrize("kwargs,key", [({"admin": 200}, "admin"), ({"admin": 401}, "admin"),
-    ({"admin": 404}, "admin"), ({"health": "yes"}, "health"), ({"health": False}, "health"),
+    ({"admin": 403}, "admin"), ({"health": "yes"}, "health"), ({"health": False}, "health"),
     ({"names": [*NAMES, "unknown"]}, "mcp"), ({"names": NAMES * 2}, "mcp"),
     ({"names": []}, "mcp"), ({"redirect": True}, "admin")])
 async def test_fail_closed_status_health_and_whitelist(tmp_path, kwargs, key):
@@ -82,6 +86,17 @@ async def test_fail_closed_status_health_and_whitelist(tmp_path, kwargs, key):
     result = await probe(tmp_path, service)
     assert result["ok"] is False and result["checks"][key]["ok"] is False
     assert all(r.url.host == "gateway.invalid" for r in service.requests)
+
+
+async def test_explicit_legacy_caddy_status(tmp_path):
+    result = await probe(tmp_path, Service(admin=403), admin_status=403)
+    assert result["ok"] and result["checks"]["admin"]["expected_status"] == 403
+
+
+@pytest.mark.parametrize("status", [200, 202, 307, 403, 404, 500])
+async def test_unauthenticated_mcp_must_be_401(tmp_path, status):
+    result = await probe(tmp_path, Service(unauthenticated=status))
+    assert not result["ok"] and not result["checks"]["unauthenticated_mcp"]["ok"]
 
 
 @pytest.mark.parametrize("url", ["http://gateway.invalid", "https://other.invalid", "https://gateway.invalid:0",

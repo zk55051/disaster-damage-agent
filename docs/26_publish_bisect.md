@@ -1,0 +1,126 @@
+# N03 固定入口与正式渠道单变量排查
+
+2026-11-25；执行机 W / Windows，推理在本机 RTX 4060。N03 暂停 49/62 工具扩展和云端迁移，固定入口为 `https://mcp.zk55051.xyz`。正式渠道结果及本轮状态以 [N03 报告](codex_reports/N03.md) 和工作区 `prep/N03/` 的实际证据为准。
+
+固定入口公网验收通过。正式网页恢复后，步骤 1 公共 Echo、步骤 2 项目单工具 compat 成功，步骤 3 单工具 strict 报错。三次限额 100 的获准对照均已执行，最后一次握手通过，至页面报错仍未收到工具发现请求。测试网页已恢复当前租户每日 0 次，关窗复核通过。[逐次证据](../../prep/N03/publish_bisect.json) · [关窗证据](../../prep/N03/quota_window_03/rebind/public_shutdown_check.json)
+
+## 前置与当前准备
+
+用户已确认完成新域名接入、登录、创建 `dda-mcp` 和 DNS 绑定。只核对本地状态，不代操作 Cloudflare 账号或 DNS。`D:\Programs\cloudflared\cloudflared.exe` 实测版本为 2026.11.2；登录证书与唯一隧道凭据在 `%USERPROFILE%\.cloudflared\`，凭据正文未读取或复制。真实 `config.yml` 已写入该用户目录，仓库仅保留 [模板](../deploy/cloudflared/config.example.yml)。`ingress validate` 通过；`/admin/sessions` 命中最后的 `http_status:404`。
+
+如需重新完成用户前置：在 Cloudflare 为新域名选择 Free 计划，在注册商替换该域的 NS 并等待 Active；安装 cloudflared 后执行 `tunnel login`，选择该新域，再执行 `tunnel create dda-mcp`、`tunnel route dns dda-mcp mcp.zk55051.xyz`。不更改团队旧域、MX/TXT 或邮箱配置。
+
+网关真实配置为忽略提交的 `configs/gateway.yaml`：只监听 `127.0.0.1:8080`，public origin 为固定域名，`bridge.warmup: true`，`demo.enabled: true`，白名单只有已批准的 `santa_rosa_demo_task0`。公开任务仅复用旧工作区的这一份 dev 演示清单；没有创建 test 清单或读取真实金标准。演示的 GSD 为既有输入声明的 0.8 m，并非独立测量。诊断期间关闭感知缓存，避免把命中缓存误作热推理。
+
+### 路径与 TLS
+
+命名隧道直接回源网关，不启动 Caddy。Cloudflare 在边缘签发并终止 HTTPS，本机回源 HTTP；客户端仍必须验证系统 CA 和主机名。允许的路径是 `^/(mcp|healthz|evidence|artifacts)(/.*)?$`，其余一律 404。该规则比旧 Caddy 多允许这些路径的根和子路径；网关不存在的路由继续 404。旧 Caddy 对 admin 返回 403，N03 的隧道返回 404；不把原应用的 localhost admin 鉴权响应当作外层隔离证据。旧 Caddy 的请求体/头限制和转发头删除也不会由这一 ingress 正则自动继承，网关原有鉴权、参数大小、Guard、签名和隔离仍按原实现执行。
+
+## Schema 与工具子集
+
+`mcp.expose_tools: null` 表示全部已启用工具，空列表表示不暴露工具；非空列表使用 MCP 下划线别名。未知、重复或未启用的名字使配置失败。隐藏工具调用返回 E-01，已有活动会话中的拒绝也进入账本。`mcp.schema_profile` 默认为 `strict`，原 Schema 保持；`compat` 仅改变对外列表和对应 JSON 文本解码，P1、S0、P2–P8、Q/A 与 Observation 格式保持。
+
+compat 删除可选参数的 null 分支及 default:null，保留其非 required 属性；Any、异构 object/array 联合以 string 暴露并注明“传 JSON 文本”，入口先尝试 JSON 解码，再执行原参数校验。只有被转换的参数解码，session 和普通 string 不解码。开放 object 补 `properties: {}` 与 `additionalProperties: true`，顶层未知参数仍由 `additionalProperties: false` 和 P1 拒绝。pattern 移到描述，服务端仍验证。原始请求的大小限制也保留。
+
+在仓库目录逐行执行：
+
+```powershell
+& 'D:\anaconda3\envs\ict\python.exe' -m ddagent mcp lint-schemas --local --out ../prep/N03/schema_lint.json
+& 'D:\anaconda3\envs\ict\python.exe' -m ddagent mcp lint-schemas --local --config ../prep/N03/gateway.compat.yaml --out ../prep/N03/schema_lint_compat.json
+& 'D:\anaconda3\envs\ict\python.exe' -m ddagent mcp lint-schemas --url https://mcp.zk55051.xyz/mcp --out ../prep/N03/schema_lint_remote.json
+```
+
+`--local` 使用与网关同一 listing handler，经真实 SDK initialize/tools/list，不启动模型。`--url` 从真实 HTTPS MCP 列表读取，鉴权只来自配置指定的 agent token 环境变量；不要把项目 token 发给 Echo 或其他服务。默认输出是当前目录下的 `prep/N03/schema_lint.json`，上面的显式路径将证据集中到工作区的 `prep/N03/`。
+
+## 启停窗口
+
+隧道须在用户批准的具体时间窗口运行。先通过本地回归和热运行，再批准开窗；本文件不构成一个已经开放的窗口。每次开窗重新生成 agent token，并同步 AgentArts 这个 MCP 的 Authorization 头；不复用旧临时 token。凭据只留进程环境及获准的平台鉴权配置，不写命令行、文件、截图或日志。admin/signing 凭据也只从环境变量读取。若终端尚无本轮凭据，可在准备开窗的 PowerShell 中生成，不打印：
+
+```powershell
+$env:DDA_AGENT_TOKEN = & 'D:\anaconda3\envs\ict\python.exe' -c 'import secrets; print(secrets.token_urlsafe(48))'
+$env:DDA_ADMIN_TOKEN = & 'D:\anaconda3\envs\ict\python.exe' -c 'import secrets; print(secrets.token_urlsafe(48))'
+$env:DDA_SIGNING_SECRET = & 'D:\anaconda3\envs\ict\python.exe' -c 'import secrets; print(secrets.token_urlsafe(48))'
+& 'D:\Programs\cloudflared\cloudflared.exe' tunnel --config "$env:USERPROFILE\.cloudflared\config.yml" ingress validate
+& 'D:\Programs\cloudflared\cloudflared.exe' tunnel --config "$env:USERPROFILE\.cloudflared\config.yml" ingress rule https://mcp.zk55051.xyz/admin/sessions
+& 'D:\anaconda3\envs\ict\python.exe' -m ddagent gateway serve --config configs/gateway.yaml
+```
+
+网关在前台运行，先确认 healthz 的 warmup=succeeded。另一个受控窗口启动隧道，保存这个窗口及进程所有权：
+
+```powershell
+& 'D:\Programs\cloudflared\cloudflared.exe' tunnel --config "$env:USERPROFILE\.cloudflared\config.yml" run dda-mcp
+```
+
+本轮配置变化通过停网关、换 `--config`、重新启动、刷新平台 MCP 发现并核对列表完成。不能仅在本地改 YAML 后沿用平台缓存。平台鉴权传递由用户操作或已授权的受保护流程完成，不在聊天中粘贴 token。开窗后，在持有同一 agent token 的终端执行：
+
+```powershell
+& 'D:\anaconda3\envs\ict\python.exe' -m ddagent gateway check-public --url https://mcp.zk55051.xyz --out ../prep/N03/check_public.json
+```
+
+退出码 0 且 TLS、health、精确工具清单、无 token MCP=401、admin=404 全部通过，才进入正式网页测试。旧 Caddy 方案单独使用 `--admin-status 403`；N03 默认要求 404。每次换工具子集后按相应 `--config` 重新检查，保留每步 JSON，不覆盖失败证据。
+
+到批准的截止时间或首个有效失败后，先在隧道窗口 Ctrl+C，再关闭网关窗口 Ctrl+C。只终止本轮持有的进程，不按名字批量杀其他服务；核对已退出及 `Get-NetTCPConnection -LocalPort 8080 -State Listen` 无结果。再用以下命令确认外侧 health 不再成功；Cloudflare 可能返回隧道错误页，不能把错误页的 HTTP 响应误作网关仍在线：
+
+```powershell
+curl.exe --connect-timeout 10 --max-time 15 -i https://mcp.zk55051.xyz/healthz
+Remove-Item Env:DDA_AGENT_TOKEN,Env:DDA_ADMIN_TOKEN,Env:DDA_SIGNING_SECRET
+```
+
+在 AgentArts 将本次测试网页每日额度恢复 0，保持当前租户分享范围。保存脱敏关停结果，不取消用户原应用或删除历史资产。
+
+## 正式发布顺序与记录
+
+使用独立的 N03 测试应用。模型与运行时取用户已有获准配置，观测付费开关保持原状态；每步只发 1 次正式网页请求，日额度不足时等待后续批准窗口，不消耗额外调试调用。保留新应用，原正式应用在用户确认诊断结论后才修改。
+
+统一测试消息：`不要调用任何工具，只回复 N03_MCP_OK。` 这是验证正式发布时加载 MCP 配置的最小请求，成功本身不证明实际 tools/call。发布后核对网页实际绑定的版本与链接有效期；有版本变化时同步网页并核实，必要时重新生成链接。仅当前租户、每个测试步骤一次调用。每步开始前保存配置和列表，记录实际版本与网页原文。对于需要本地 MCP 的步骤，先确认入口仍在线和鉴权有效。
+
+|步骤|挂载 MCP 与精确工具面|Schema|目的|本轮证据状态|
+|---|---|---|---|---|
+|1|公共 Echo，平台仅绑定 `echo`|服务原样|验证正式发布基线|限额 7，新链接返回 N03_MCP_OK。公共端实际列 4 工具|
+|2|项目，仅 `meta_inspect_scene`|compat|最小项目工具面|限额 8，N03_MCP_OK。网关 list 1 次，call 0 次|
+|3|项目，仅 `meta_inspect_scene`|strict|核实切换后的表现|限额 9，页面显示“系统出现故障或错误，请重新输入。”。网关 list 1 次，call 0 次|
+|4|原 8 个 DORA + 4 网关，共 12|compat|常用工具面|步骤 3 失败后停止|
+|5|既有工具中的 16 个 DORA + 4 网关，共 20|compat|核实 20 工具边界|未执行|
+|6|已有 20 个 DORA + 4 网关，共 24|compat|核实数量上限|未执行|
+
+### 2026-11-25 正式复现记录
+
+步骤 1 网页版本号为 `1795607077875`，步骤 2 与步骤 3 为同一版本 `1795608249426`。三个步骤各发一次统一请求。步骤 2 到 3 还调整了每日额度并各自更新了链接。工具输入 Schema 一致。截图依次为工作区 `prep/N03/step1_echo_regenerated.jpg`、`step2_meta_compat.jpg` 和 `step3_meta_strict.jpg`。[正式记录与截图索引](../../prep/N03/publish_bisect.json)
+
+用户要求单独检验每日限额，在 strict 首次失败关窗后批准最多 40 分钟，范围限现有体验额度。下表三次复核的每日限额均为 100，每种条件一次，分享范围为当前租户。网关访问与发出请求的时段对齐，安装资产、绑定工具及本地 CLI 的访问单独计算。
+
+|发送时间 UTC|链接及版本|页面原文|该时段网关记录|截图（prep/N03）|
+|---|---|---|---|---|
+|12:30:10.598|保留原链接，1795608249426|AgentArts.11010304|0 个 MCP 请求|step3_strict_quota100.jpg|
+|12:32:07.381|新链接，同一版本|系统出现故障或错误，请重新输入。|POST /mcp 401，list 0，call 0|project_quota100_second.jpg|
+|12:53:22.286|同步当次鉴权，重新绑定、部署到既有实例，更新网页版本至 1795611007134 后再生成新链接|系统出现故障或错误，请重新输入。|POST 200、POST 202、GET 200，list 0，call 0|web_quota100.jpg|
+
+控制台重新安装时能取得 1 项工具。最新正式网页请求的 401 已消失，仍缺平台侧握手后至工具发现或生成回复之间的详细错误。华为云文档给出的网页单用户每日上限为 100，还受应用设置的限额约束。测试网页已归零，2026-11-25T12:58:00Z 外部复核关窗完成。[官方网页版本与限额说明](https://support.huaweicloud.com/lowcode-agentarts/agentarts_05_0032.html) · [复现报告](codex_reports/N03.md)
+
+步骤4的 DORA 别名为：`calc_div`、`ras_area`、`ras_vectorize`、`seg_building_damage`、`seg_building_damage_opt_sar`、`vec_buffer`、`vec_connected_components`、`vec_intersect`；网关为 `meta_inspect_scene`、`ledger_list_artifacts`、`task_submit_answer`、`task_open`。步骤5/6必须复用已有经核对的 v2 契约、按此顺序保留前步全部工具再增加；在步骤4前不启动这两个后续诊断面。
+
+### 步骤1首轮历史记录（2026-11-25 UTC）
+
+用户完成登录后，全程通过 ChatGPT 的 Edge 扩展操作独立应用 `N03-MCP-正式排查`。使用控制台显示的 `DeepSeek-V4.1-Flash-1017`，新 MCP 资产 `N03-Echo-Public` 已部署成功，工具选择器确认只选 `echo`。公共端点实际列出 `echo`、`add`、`whoami`、`headers` 四项；“平台仅绑定一项”与“端点只有一项”须分别记录。初次发现文件 `echo_discovery.json` 的 `ok:false` 来自旧探针对数量必须为1的断言，initialize/tools/list 实际成功，不是离线证据。
+
+正式网页实际版本为 `n03_s1_echo_20261125` / `1795596309566`。为恢复控制台禁用页签后的分享入口，另提交了相同配置 `n03_s1_echo_r1_20261125`，但没有同步该版本到网页；它不是本次被测版本。两次提交都取消了同步部署至实例。原正式应用未修改。
+
+网页首次发布直接采用平台默认“所有租户可用、每日100次”，未先展示设置。发请求前已改为“当前租户可用、每日1次”；资源图标因窄表格被压成0宽度，使用临时宽屏布局后通过正常设置控件修改，未改DOM或绕过禁用控件。已恢复浏览器布局。该默认暴露经过应保留记录，不能写成从未对所有租户发布。
+
+`2026-11-25T09:12:26.809Z` 仅发送统一请求一次，页面原文为 `AgentArts.11010304`，没有 `N03_MCP_OK`，未点击重试。失败截图为工作区 `prep/N03/step1_formal_error.jpg`，结果/资源限制摘录与状态在 `formal_web_result.json`、`publish_bisect.json`。结束后已保存“当前租户可用、每日0次”。公开报告不记录测试网页的能力链接。
+
+本机网关/隧道未启动，项目侧没有本次请求；公共 Echo 的服务端访问日志无法取得，所以其 tools/list、tools/call 次数均为未知，不能写成0。失败后仅做了无凭据 SDK initialize/tools/list 复核，`2026-11-25T09:29:49.437120+00:00` 成功，仍为相同四项；这不消耗正式网页调用，也不证明平台运行时在失败瞬间成功访问了上游。受限网络中的失败尝试与随后正常网络成功结果分别保留。
+
+此次失败令首轮排查停在步骤 1。正式网页当时只显示数字码，未显示详细报错或请求标识。已有公开错误表没有说明该数字码与历史 `Plugin parameter validation failed` 的关系。用户确认继续后，重新生成链接的 Echo 对照成功，后续步骤和最新失败见上表。
+
+第一步有效失败即停止，不继续消耗调用。只有在线、鉴权、实际发现列表和版本同步均有效，失败才可用于比较；地址离线、发现失败或过期链接属于无效实验。步骤1失败指向发布/公共 MCP 基线，不能归责项目 Schema；步骤2失败定位到最小项目 MCP 接入，仍需数字码/详细响应，不能单凭英文页面认定某字段；步骤2成功而3失败才支持严格 Schema 兼容性；后续数量增加后的失败支持该集合/数量边界，仍需排除新增工具特有 Schema。各步不是逻辑上充分的唯一根因证明，应明确还缺哪一项证据。
+
+步骤 2、3 的 `meta_inspect_scene` 输入 Schema 完全相同。该工具只有一个必填字符串 session，未涉及可空类型、Any 或 pattern。因此这对结果不足以定位 Schema 关键字。后续若需比较 Schema，须用工具数量相等、输入 Schema 确实不同的同一工具，待用户确认后开展。[Schema 比较](../../prep/N03/minimal_schema_comparison.json)
+
+每步在 `prep/N03/publish_bisect.json` 记录：开始/结束 UTC、实际版本、精确工具清单与列表哈希、Schema 模式、相同请求、页面完整原文及实际数字码（若有）、脱敏请求标识、tools/list 和 tools/call 次数、业务会话数、截图实际路径、是否有效。网关日志用 `mcp_request method=tools/list` / `mcp_request method=tools/call` 汇总，SDK 内部缓存刷新不计入前者。不记录凭据、请求正文、签名 query；截图前关闭鉴权编辑控件。尚未执行的字段写 null/status=pending。
+
+## 正式闭环与超时
+
+正式 MCP 配置通过后，再另开获准窗口/额度，用批准的 Santa Rosa 演示执行 `task_open → seg_building_damage → ras_area / ras_vectorize → vec_connected_components → task_submit_answer(accepted) → evidence_url`。核对正式网页响应、真实账本、模型身份、输入回执、证据页及派生下载互相对应；不能以本地 accepted 代替正式闭环。
+
+Cloudflare [524 官方说明](https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-524/)本轮读取时写默认 Proxy Read Timeout 为125秒、Proxy Write Timeout 为30秒；N03 中约100秒是估计。本轮仍采用更保守的**任一热工具超过80秒即停并询问用户**，不修改 DORA、推理参数、会话预算或改成异步轮询。热运行实测值及未测工具见 [N03 报告](codex_reports/N03.md)。官方 [AgentArts 错误表](https://support.huaweicloud.com/lowcode-agentarts/agentarts_05_0228.html)列单智能体最多20工具；这是文档约束，租户正式渠道结论仍由上述有效对照证据支持。

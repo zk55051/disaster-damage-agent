@@ -16,6 +16,10 @@ paths_config: configs/paths.yaml
 contracts: configs/tool_contracts.json
 whitelist: configs/tool_whitelist.json
 
+mcp:
+  expose_tools: null          # null = 全部已启用工具；子集填写 MCP 别名，未列出调用返回 E-01
+  schema_profile: strict      # strict | compat；仅改变平台 Schema/JSON 文本解码，P1 仍用严格契约
+
 bridge:
   mode: persistent            # persistent | per_call（03 §8）
   servers: [perception, analysis, calculate]

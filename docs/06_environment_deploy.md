@@ -1,5 +1,7 @@
 # 06 环境搭建与部署（W：本地 Windows；L：华为云 Linux；A：AgentArts）
 
+2026-11-24 产品部署要求已更新。用户要求云端独立运行并排除 AutoDL，实际选型先核已有 AgentArts 资源、ARM64 依赖、原生 CPU 推理与持久化。最新实施见 [25](25_cloud_product_delivery.md)。本文件下方 W/L 配置同时承担研究环境复现用途，产品 CPU 部署通过后，原 GPU/Linux 研究门槛仍须分别验收。
+
 > 两台机器必须安装**相同的依赖版本**（与 `third_party/DORA/requirements.txt` 一致）。装好后各跑一次 `python -m ddagent doctor --json`，把结果存为 `artifacts/doctor_<host>.json` 并比对。
 
 ---

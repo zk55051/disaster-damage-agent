@@ -93,7 +93,7 @@ async def mcp_probe(http: httpx.AsyncClient, url: str, timeout_s: float) -> dict
 
 async def check_public(url: str, *, expected_url: str, agent_token: str, expected_tools: list[str],
                        output, timeout_s: float = 30, tls_checker=tls_probe, transport=None,
-                       mcp_checker=mcp_probe) -> dict:
+                       mcp_checker=mcp_probe, admin_status: int = 404) -> dict:
     """TLS/MCP seams are injectable for offline tests; CLI has no bypass option."""
     result = {"at": utc_now_iso(), "ok": False, "checks": {}}
     checks = result["checks"]
@@ -102,7 +102,7 @@ async def check_public(url: str, *, expected_url: str, agent_token: str, expecte
         if target != origin(expected_url):
             raise ValueError("probe origin differs from configured public origin")
         if (not math.isfinite(timeout_s) or timeout_s <= 0 or len(agent_token.encode()) < 32
-                or not expected_tools or len(expected_tools) != len(set(expected_tools))):
+                or not expected_tools or len(expected_tools) != len(set(expected_tools)) or admin_status not in (403, 404)):
             raise ValueError("missing probe credential or whitelist")
         scheme, host, port = target
         host_part = f"[{host}]" if ":" in host else host
@@ -111,7 +111,8 @@ async def check_public(url: str, *, expected_url: str, agent_token: str, expecte
         context = ssl.create_default_context()  # system trust, hostname verification, CERT_REQUIRED
         checks["tls"] = await anyio.to_thread.run_sync(partial(tls_checker, host, port, context, timeout_s))
         if checks["tls"].get("ok") is not True:
-            checks["health"] = checks["mcp"] = checks["admin"] = {"ok": False, "skipped": "tls_failed"}
+            for name in ("health", "mcp", "unauthenticated_mcp", "admin"):
+                checks[name] = {"ok": False, "skipped": "tls_failed"}
         else:
             async def bound_request(request):
                 # No redirection (including same-origin) and no ambient auth,
@@ -120,7 +121,7 @@ async def check_public(url: str, *, expected_url: str, agent_token: str, expecte
                 if (parsed.scheme, parsed.host.lower(), 443 if parsed.port is None else parsed.port) != target:
                     raise ValueError("request escaped configured origin")
                 request.headers.pop("Cookie", None)
-                if parsed.path == "/mcp":
+                if parsed.path == "/mcp" and not request.extensions.get("ddagent_no_auth"):
                     request.headers["Authorization"] = "Bearer " + agent_token
                 else:
                     request.headers.pop("Authorization", None)
@@ -147,11 +148,21 @@ async def check_public(url: str, *, expected_url: str, agent_token: str, expecte
                 except Exception as exc:
                     checks["mcp"] = {"ok": False, "error_type": type(exc).__name__}
                 try:
+                    response = await http.post(base + "/mcp", extensions={"ddagent_no_auth": True},
+                        headers={"Accept": "application/json, text/event-stream"}, json={
+                            "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+                                "protocolVersion": "2025-11-25", "capabilities": {},
+                                "clientInfo": {"name": "ddagent-public-probe", "version": "1.0"}}})
+                    checks["unauthenticated_mcp"] = {"ok": response.status_code == 401,
+                        "http_status": response.status_code, "credentials_sent": False}
+                except Exception as exc:
+                    checks["unauthenticated_mcp"] = {"ok": False, "error_type": type(exc).__name__}
+                try:
                     # Credentialless probe: the reverse proxy must deny the
                     # path before forwarding to the application's auth layer.
                     response = await http.get(base + "/admin/sessions")
-                    checks["admin"] = {"ok": response.status_code == 403, "http_status": response.status_code,
-                                       "credentials_sent": False}
+                    checks["admin"] = {"ok": response.status_code == admin_status, "http_status": response.status_code,
+                                       "expected_status": admin_status, "credentials_sent": False}
                 except Exception as exc:
                     checks["admin"] = {"ok": False, "error_type": type(exc).__name__}
             result["ok"] = all(check.get("ok") is True for check in checks.values())

@@ -1,14 +1,117 @@
-{# Evidence viewer template (T10). #}
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>历史影像核查证据</title>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>灾后建筑损毁核查 · {{ bundle.event_id or bundle.scope.task_id }}</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#eef2f5;color:#172b38;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}main{max-width:1120px;margin:auto;padding:36px 28px}header{border-top:5px solid #16756c;padding:20px 0}h1{margin:4px 0 12px;font-size:30px}h2{font-size:21px;margin:24px 0 12px}.label{letter-spacing:.12em;color:#16756c;font-size:12px;font-weight:700}.badge{display:inline-block;border:1px solid #16756c;background:#e1f1eb;padding:4px 12px;border-radius:4px}section{background:white;padding:20px 24px;margin:18px 0;border:1px solid #d4dee4;border-radius:6px}.notice{border-left:4px solid #d28b32}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px}figure{margin:0}figure img{display:block;width:100%;max-height:580px;object-fit:contain;background:#102b38;image-rendering:auto}figcaption{padding:8px 0;color:#475c6a;font-size:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f5f7;padding:14px;font-size:14px}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;border-bottom:1px solid #dce5ea;padding:10px;vertical-align:top;overflow-wrap:anywhere}code{overflow-wrap:anywhere}a{color:#116d78}footer{color:#546b78;font-size:14px;padding:20px 0}.scroll{overflow-x:auto}.key{font-weight:600}@media(max-width:640px){main{padding:18px 12px}section{padding:16px}h1{font-size:25px}}
-</style></head><body><main><header><div class="label">HISTORICAL IMAGERY · EVIDENCE RECORD</div><h1>历史影像核查证据</h1><p>{{ bundle.question }}</p><span class="badge">{{ bundle.verdict }}</span> <code>{{ bundle.session }}</code></header>
-<section class="notice">{{ bundle.notice }}。展示字段口径：<code>damaged_component_count</code> / <code>estimated_damaged_area_m2</code>；以下保留题目原字段用于复核。</section>
-<section><h2>最终答案与证据来源</h2>{% if bundle.answer.get('damaged_component_count') is number and bundle.answer.get('estimated_damaged_area_m2') is number %}<p class="key">本次影像分析得到损毁连通区域 {{ bundle.answer.damaged_component_count }} 个，像元估算面积 {{ '{:,.2f}'.format(bundle.answer.estimated_damaged_area_m2) }} m²。相邻建筑可能合并为同一区域，结论需人工复核。</p>{% endif %}<pre>{{ answer_json }}</pre><pre>{{ evidence_json }}</pre>{% for event in bundle.events %}<p>{{ event.check }} · {{ event.message }}</p>{% endfor %}</section>
-{% if bundle.scenes %}<section><h2>灾前与灾后影像</h2><p>以下为输入影像的 RGB 展示副本，最长边不超过 1024 像素；统计使用原分析网格。</p><div class="grid">{% for scene in bundle.scenes %}<figure><img src="{{ scene.url }}" alt="{{ '灾前影像' if scene.role == 'pre_image' else '灾后影像' }}"><figcaption>{{ '灾前影像' if scene.role == 'pre_image' else '灾后影像' }} · {{ scene.handle }}<br><code>{{ scene.sha256 }}</code></figcaption></figure>{% endfor %}</div></section>{% endif %}
-<section><h2>输入与尺度来源</h2><p>元数据声明的像元尺寸与文件地理参考分别列出；声明值不表示经过独立测量。无可信尺度时应拒绝面积计算。</p><div class="scroll"><table><thead><tr><th>输入</th><th>像元尺寸声明</th><th>文件地理参考</th></tr></thead><tbody>{% for input in bundle.inputs %}<tr><td>{{ input.handle }} · {{ input.declared.modality }}</td><td>{{ input.declared.pixel_size_m if input.declared.pixel_size_m is not none else '未知' }}{% if input.declared.pixel_size_m is not none %} m{% endif %}</td><td>{{ input.file.crs if input.file.crs else '无 CRS' }}</td></tr>{% endfor %}</tbody></table></div></section>
-{% if bundle.overlays %}<section><h2>损毁掩膜叠加</h2><p>类别 1 绿色 · 类别 2 橙色 · 类别 3 红色；透明度 0.45。</p><div class="grid">{% for overlay in bundle.overlays %}<figure><img src="{{ overlay.url }}" alt="Damage overlay {{ overlay.handle }}"><figcaption>{{ overlay.handle }} · 灾前影像与损毁掩膜</figcaption></figure>{% endfor %}</div></section>{% endif %}
-<section><h2>调用链与检查记录</h2><div class="scroll"><table><thead><tr><th>步骤</th><th>工具 / 状态</th><th>参数 / 检查</th></tr></thead><tbody>{% for call in bundle.calls %}<tr><td>{{ call.step }}</td><td><strong>{{ call.tool }}</strong><br>{{ call.status }}</td><td><pre>{{ call.args }}</pre>{% for event in call.events %}<p>{{ event.check }} · {{ event.message }}</p>{% endfor %}{% for event in call.shadow_events %}<p>shadow · {{ event.check }} · {{ event.message }}</p>{% endfor %}</td></tr>{% endfor %}</tbody></table></div></section>
-<section><h2>产物回执</h2>{% for artifact in bundle.artifacts %}<p><a href="{{ artifact.url }}">{{ artifact.handle }}</a> · {{ artifact.kind }}<br><code>{{ artifact.sha256 }}</code></p>{% endfor %}</section>
-<footer>{% for text in bundle.attribution %}<div>{{ text }}</div>{% endfor %}<div>仅供非商业研究与竞赛展示 · 结论需人工复核</div></footer></main></body></html>
+:root{color-scheme:light;--ink:#172e33;--muted:#4d676c;--line:#c3d0cc;--teal:#075c52;--paper:#f6f7f2;--warn:#83400b}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.6 "Source Sans 3","Microsoft YaHei",sans-serif}
+main{width:min(1180px,100%);margin:auto;padding:18px clamp(16px,4vw,48px) 36px}
+header{border-top:4px solid var(--teal);border-bottom:1px solid var(--line);padding:18px 0 13px}
+h1,h2,h3,p,figure{margin:0}h1{font:650 clamp(26px,4.2vw,42px)/1.25 "Microsoft YaHei",sans-serif}h2{font-size:20px}h3{font-size:16px}
+.meta,figcaption,small,footer{font-size:13px;color:var(--muted)}.meta{margin-bottom:6px}
+.question{margin-top:8px}.scope-note{margin-top:8px;color:var(--warn);font-size:14px}
+.workspace{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(290px,1fr);align-items:start;gap:clamp(18px,3vw,38px);margin:20px 0}
+.workspace>*,.grid>*{min-width:0}.group{padding:16px 0;border-top:1px solid var(--line)}.workspace .group:first-child{padding-top:0;border:0}
+.viewer{display:flex;flex-wrap:wrap;margin-top:8px;align-items:flex-end}
+.viewer input{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.viewer label{padding:7px 13px;border:1px solid var(--line);background:white;font-size:14px;cursor:pointer}
+.viewer input:checked+label{background:var(--teal);border-color:var(--teal);color:white}
+.viewer input:focus-visible+label,summary:focus-visible{outline:3px solid #ce792b;outline-offset:2px}
+.viewer figure{display:none;order:2;flex:1 0 100%;margin-top:7px}
+.viewer input:checked+label+figure{display:block}figure img{display:block;width:100%;height:auto;background:#142b2d}
+figcaption{padding-top:6px}code,pre,.value{font-family:"IBM Plex Mono",Consolas,"Microsoft YaHei",monospace;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;margin:6px 0;padding:9px;background:#eef1ec;font-size:13px}.metric{border-left:3px solid var(--teal);padding:2px 0 2px 13px;margin:12px 0}.value{font-size:clamp(23px,3vw,33px);line-height:1.2;font-variant-numeric:tabular-nums}.unit{font-size:15px}
+details{padding:7px 0}summary{cursor:pointer;color:var(--teal);font-weight:600}
+.reason,.decision{padding:8px 12px;margin:7px 0;border-left:3px solid var(--line);background:#eef2ee}.warn{color:var(--warn);border-left-color:#c78139;background:#fbf1e2}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:10px 22px}
+td,th{vertical-align:top;text-align:left;border-bottom:1px solid var(--line);padding:8px 12px 8px 0;overflow-wrap:anywhere}table{width:100%;border-collapse:collapse;font-size:14px}
+a{color:var(--teal)}section,aside,summary,p,td,figcaption{overflow-wrap:anywhere}.item{padding:7px 0}.limits{color:var(--muted);font-size:14px}footer{padding:16px 0}
+@media(max-width:740px){main{padding:12px 14px 24px}.workspace{grid-template-columns:1fr;gap:18px}.viewer label{padding:7px 11px}.group{padding:12px 0}}
+</style>
+</head>
+<body>
+{% set verdicts = {'accepted':'已接收','accepted_unverified':'已接收，证据待核实','rejected':'已拒收'} %}
+{% set fields = {'damaged_component_count':'损毁连通区域','estimated_damaged_area_m2':'像元估算面积'} %}
+{% macro field_name(name) %}{{ fields.get(name,name) }}{% endmacro %}
+{% macro visual(item, name, descr, index, active) %}
+<input class="layer" type="radio" name="image-layer" id="layer-{{ index }}"{% if active %} checked{% endif %}>
+<label for="layer-{{ index }}">{{ name }}</label>
+<figure><img src="{{ item.url }}" alt="{{ name }} · {{ item.handle }}"><figcaption>{{ descr }} · <code>{{ item.handle }}</code></figcaption></figure>
+{% endmacro %}
+<main>
+<header>
+<p class="meta">历史灾害影像 / {{ bundle.event_id or bundle.scope.task_id }}</p>
+<h1>灾后建筑损毁核查</h1>
+<p class="question">{{ bundle.question }}</p>
+{% if bundle.review_note %}<p class="scope-note">{{ bundle.review_note }}</p>{% endif %}
+</header>
+<div class="workspace">
+{% if bundle.scenes or bundle.overlays %}
+<section aria-label="影像复核">
+<h2>灾前与灾后影像</h2>
+<div class="viewer" role="group" aria-label="影像图层">
+{% for scene in bundle.scenes %}
+{{ visual(scene, '灾前影像' if scene.role == 'pre_image' else '灾后影像', '原始输入的 RGB 预览', loop.index, not bundle.overlays and loop.first) }}
+{% endfor %}
+{% for overlay in bundle.overlays %}
+{{ visual(overlay, '损毁叠加' if bundle.overlays|length == 1 else '损毁叠加 ' ~ loop.index, '掩膜叠加于来源网格影像', bundle.scenes|length + loop.index, loop.first) }}
+{% endfor %}
+</div>
+{% if bundle.overlays %}<p class="limits">掩膜图例　绿色 1　橙色 2　红色 3。统计类别见量测回执。</p>{% endif %}
+</section>
+{% endif %}
+<aside aria-label="核查结论">
+<section class="group"><h2>核查结论</h2><p class="{{ 'scope-note' if bundle.verdict != 'accepted' else 'meta' }}">提交{{ verdicts[bundle.verdict] }}</p>
+{% for row in bundle.measurements %}
+<div class="metric"><h3>{{ field_name(row.field) }}</h3>
+<div class="value">{% if row.value is none %}未给出数值{% elif row.field == 'estimated_damaged_area_m2' and row.value is number %}{{ '{:,.2f}'.format(row.value) }} <span class="unit">m²</span>{% else %}{{ row.value }}{% if row.field == 'damaged_component_count' %} <span class="unit">个</span>{% endif %}{% endif %}</div>
+{% if row.step is not none %}
+<details><summary>量测回执 · 步骤 {{ row.step }}</summary>
+<p><code>{{ row.tool }}</code> 返回 <code>{{ row.ref }} = {{ row.receipt_value }}</code></p>
+{% for call in bundle.calls if call.step == row.step %}
+{% if call.tool == 'ras.area' and call.result and call.result.get('pixel_count') is number %}
+<p>选中 {{ '{:,}'.format(call.result.pixel_count) }} 个像元{% if call.args.get('pixel_size_m') is number %}，每边 {{ call.args.pixel_size_m }} m{% endif %}。</p>
+{% endif %}
+<pre>{{ call.args|tojson(indent=2) }}</pre>
+{% endfor %}
+</details>
+{% else %}<p class="limits">{{ row.ref if row.ref else '缺少可复核的数值引用' }}</p>{% endif %}
+</div>{% endfor %}
+<p class="limits">{{ bundle.notice }}</p></section>
+<section class="group"><h2>核查过程</h2>
+{% for call in bundle.calls %}{% for event in call.events if event.enforced and event.check == 'P6' and event.action == 'rewrite' %}
+<div class="reason warn"><strong>像元尺寸已校正</strong><p>步骤 {{ call.step }} · 请求 {{ event.detail.llm_value if event.detail.llm_value is not none else '未提供' }}{% if event.detail.llm_value is not none %} m{% endif %}，绑定 {{ event.detail.bound_value }} m。</p><small>尺度来源　{{ event.detail.source }}</small></div>
+{% endfor %}{% endfor %}
+{% for artifact in bundle.artifacts if artifact.kind == 'raster_mask' and artifact.shape %}
+<details><summary>掩膜产物回执 · {{ artifact.shape|join(' × ') }} 像元</summary>
+<p>步骤 {{ artifact.step }} · {{ artifact.tool }} 生成 <code>{{ artifact.handle }}</code>。文件读取到的类别值为 {{ (artifact.value_set or [])|join('、') }}。</p>
+<small>来源网格　{{ artifact.grid_source or '未记录' }}<br>SHA-256　{{ artifact.sha256 }}</small></details>
+{% endfor %}
+{% for attempt in bundle.submissions %}
+<div class="decision {{ 'warn' if attempt.verdict != 'accepted' else '' }}"><strong>第 {{ attempt.seq + 1 }} 次提交{{ verdicts[attempt.verdict] }}</strong>
+{% for event in attempt.events %}<p>{{ field_name(event.detail.get('field','')) }} · {{ event.check }}
+{% if event.check == 'A1' and 'use a value_ref' in event.message %}缺少本次工具回执引用。{% else %}{{ event.message }}{% endif %}</p>{% endfor %}
+{% if attempt.verdict == 'rejected' %}<small>剩余修订次数 {{ attempt.retries_left_after }}</small>{% endif %}</div>
+{% endfor %}
+</section></aside></div>
+<section class="group"><h2>证据明细</h2>
+<details><summary>输入影像与尺度来源</summary><p class="limits">像元尺寸来自输入元数据，声明值不表示经过独立测量。</p>
+<table><thead><tr><th>输入</th><th>声明尺寸</th><th>文件坐标系</th></tr></thead><tbody>{% for input in bundle.inputs %}<tr><td>{{ input.handle }}<br>{{ input.declared.modality }}</td><td>{{ input.declared.pixel_size_m ~ ' m' if input.declared.pixel_size_m is not none else '未知' }}</td><td>{{ input.file.crs or '无 CRS' }}</td></tr>{% endfor %}</tbody></table>
+{% for input in bundle.inputs %}<p class="item"><code>{{ input.handle }} · SHA-256 {{ input.sha256 }}</code></p>{% endfor %}</details>
+<details><summary>调用链与检查记录</summary>
+{% for call in bundle.calls %}
+<details><summary>步骤 {{ call.step }} · {{ call.tool }} · {% if call.tool == 'gateway.task_submit_answer' and call.result and call.result.get('verdict') %}提交{{ verdicts[call.result.verdict] }}{% elif call.cache_hit %}使用缓存{% else %}{{ {'SUCCEEDED':'已返回','FAILED':'失败','REJECTED':'已拒绝','REPLAYED':'复用回执'}.get(call.status,call.status) }}{% endif %}</summary>
+<div class="grid"><div>请求参数<pre>{{ call.requested_args|tojson(indent=2) }}</pre></div><div>执行参数{% if call.executed and call.resolved_args is not none %}<pre>{{ call.resolved_args|tojson(indent=2) }}</pre>{% else %}<p class="limits">本步无底层工具执行参数记录。</p>{% endif %}</div></div>
+{% if call.error %}<pre>{{ call.error|tojson(indent=2) }}</pre>{% endif %}
+{% for event in call.events %}<p>{{ event.check }} · {{ event.message }}</p>{% endfor %}{% for event in call.shadow_events %}<p>仅记录 · {{ event.check }} · {{ event.message }}</p>{% endfor %}
+</details>{% endfor %}</details>
+<details><summary>掩膜、矢量及其他产物下载（{{ bundle.artifacts|length }}）</summary>
+{% for artifact in bundle.artifacts %}<div class="item"><a href="{{ artifact.url }}">{{ artifact.handle }}</a> · {{ artifact.kind }}{% if artifact.valid_empty %} · 合法空产物{% endif %}<p>步骤 {{ artifact.step }} · {{ artifact.tool }} · 输入 {{ artifact.inputs|join('、') }}</p><small>SHA-256　<code>{{ artifact.sha256 }}</code></small></div>{% endfor %}</details>
+<details><summary>原始答案与提交回执</summary><pre>{{ answer_json }}</pre><pre>{{ evidence_json }}</pre>
+{% for attempt in bundle.submissions %}<pre>{{ attempt|tojson(indent=2) }}</pre>{% endfor %}</details>
+</section>
+<footer>{{ bundle.attribution|join(' · ') }}<br>会话 <code>{{ bundle.session }}</code> · {{ bundle.scope.task_id }}</footer>
+</main></body></html>

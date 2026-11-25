@@ -1,0 +1,9 @@
+# Real config: %USERPROFILE%\.cloudflared\config.yml (never commit credentials).
+# TLS terminates at Cloudflare; the origin remains loopback HTTP.
+tunnel: <UUID>
+credentials-file: C:\Users\<user>\.cloudflared\<UUID>.json
+ingress:
+  - hostname: mcp.zk55051.xyz
+    path: ^/(mcp|healthz|evidence|artifacts)(/.*)?$
+    service: http://127.0.0.1:8080
+  - service: http_status:404

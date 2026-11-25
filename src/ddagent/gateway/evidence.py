@@ -16,7 +16,15 @@ from starlette.routing import Route
 
 from ddagent.config import GatewayConfig
 from ddagent.data.io import read_json
-from ddagent.guards.answer import REF, AnswerLedger, effective_args, resolve_value, stat_sources
+from ddagent.guards.answer import (
+    NUMERIC,
+    REF,
+    AnswerLedger,
+    effective_args,
+    is_number,
+    resolve_value,
+    stat_sources,
+)
 from ddagent.hashing import canonical_json, sha256_file_uncached
 from ddagent.ledger import store as disk
 from ddagent.ledger.handles import HandleRegistry
@@ -90,6 +98,16 @@ def build(store: "SessionStore", session: Session, task: PublicTask, submission:
     directory = disk.child(store.directory(session), "evidence")
     directory.mkdir(exist_ok=False)
     registry, calls = store.artifacts[session.session], store.calls[session.session]
+    # On live submission the current receipt is still in the transaction. A
+    # replay may already contain its call, plus requests after closure.
+    history = [r for r in store.submits[session.session] if r.seq < submission.seq]
+    agent_receipts = sum(r.submitted_by == "agent" for r in history)
+    for index, call in enumerate(calls):
+        if call.tool == "gateway.task_submit_answer" and (call.observation.get("result") or {}).get("verdict"):
+            if agent_receipts == 0:
+                calls = calls[:index]
+                break
+            agent_receipts -= 1
     ledger = AnswerLedger(HandleRegistry(store.inputs[session.session], registry), store.contracts.tools,
                           scope_of(session), task.metadata)
     by_id = {c.call_id: c for c in calls if c.status == "SUCCEEDED" and c.scope == scope_of(session)}
@@ -142,6 +160,26 @@ def build(store: "SessionStore", session: Session, task: PublicTask, submission:
                 pass
     refs(submission.evidence)
     refs(submission.answer)
+    measurements = []
+
+    def add_measurement(name, value, ref):
+        if isinstance(value, dict):
+            for key, item in value.items():
+                add_measurement(f"{name}.{key}", item, ref.get(key) if isinstance(ref, dict) else None)
+            return
+        row = {"field": name, "value": value, "ref": ref, "step": None, "tool": None, "receipt_value": None}
+        if isinstance(ref, str) and REF.fullmatch(ref):
+            try:
+                actual, origin = resolve_value(ref, calls, ledger.scope)
+                if is_number(actual):
+                    row.update(step=origin.step_idx, tool=origin.tool, receipt_value=actual)
+            except ValueError:
+                pass
+        measurements.append(row)
+
+    for name, kind in task.answer_fields.items():
+        if kind in NUMERIC:
+            add_measurement(name, submission.answer.get(name), (submission.evidence or {}).get(name))
     overlays, scenes, downloads = [], [], {}
     exp = int(time.time()) + store.gateway.auth.signed_url_ttl_s
     for source in sorted(store.inputs[session.session], key=lambda item: (item.role != "pre_image", item.handle)):
@@ -176,18 +214,27 @@ def build(store: "SessionStore", session: Session, task: PublicTask, submission:
     disk.write_json(disk.child(directory, "downloads.json"), downloads)
     bundle = {"session": session.session, "scope": scope_of(session).model_dump(),
         "group": session.group, "profile": session.profile, "question": task.question,
+        "event_id": task.event_id, "review_note": task.metadata.get("review_note"), "measurements": measurements,
+        "submissions": [{key: value for key, value in r.model_dump(mode="json", by_alias=True).items()
+                         if key != "evidence_url"} for r in [*history, submission]],
         "inputs": [{"handle": r.handle, "role": r.role, "sha256": r.sha256,
                     "declared": r.declared.model_dump(mode="json"), "file": r.file.model_dump(mode="json")}
                    for r in store.inputs[session.session]],
         "calls": [{"step": c.step_idx, "tool": c.tool, "status": c.status,
                    "args": {**(c.resolved_args or c.llm_raw_args)},
+                   "requested_args": c.llm_raw_args, "resolved_args": c.resolved_args,
+                   "executed": c.executed, "cache_hit": c.metrics.cache_hit,
+                   "error": c.observation.get("error"),
                    **({"scalar_bindings": [b.model_dump(mode="json") for b in c.bindings]}
                       if store.contracts.tools.get(c.tool) and store.contracts.tools[c.tool].scalar_flow else {}),
                    "events": [e.model_dump(mode="json") for e in c.guard_events],
                    "shadow_events": [e.model_dump(mode="json") for e in c.shadow_events],
                    "result": c.observation.get("result")} for c in calls],
         "artifacts": [{"handle": a.handle, "sha256": a.sha256, "kind": a.kind,
-                       "class_schema": a.class_schema,
+                       "class_schema": a.class_schema, "step": a.producer.step_idx,
+                       "tool": a.producer.tool, "valid_empty": a.valid_empty,
+                       "inputs": [e.handle for e in a.inputs], "shape": a.shape,
+                       "value_set": a.value_set, "grid_source": a.grid_source,
                        "url": signed_url(store.gateway, f"/artifacts/{session.session}/{quote(a.handle, safe='@.')}", exp)}
                       for a in registry.values()],
         **({"scalar_constants": task.metadata.get("scalar_constants", {})}

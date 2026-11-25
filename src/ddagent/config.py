@@ -109,6 +109,19 @@ class LoggingConfig(ConfigModel):
     level: str
 
 
+class MCPConfig(ConfigModel):
+    expose_tools: list[str] | None = None
+    schema_profile: Literal["strict", "compat"] = "strict"
+
+    @model_validator(mode="after")
+    def unique_aliases(self):
+        if self.expose_tools is not None and (
+                len(self.expose_tools) != len(set(self.expose_tools)) or
+                any(not re.fullmatch(r"[A-Za-z0-9_]{1,128}", name) for name in self.expose_tools)):
+            raise ValueError("expose_tools requires unique MCP aliases")
+        return self
+
+
 class GatewayConfig(ConfigModel):
     server: ServerConfig
     auth: AuthConfig
@@ -123,6 +136,7 @@ class GatewayConfig(ConfigModel):
     demo: DemoConfig
     monitor: MonitorConfig
     logging: LoggingConfig
+    mcp: MCPConfig = Field(default_factory=MCPConfig)
 
 
 class PricingConfig(ConfigModel):

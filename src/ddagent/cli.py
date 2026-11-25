@@ -39,6 +39,7 @@ COMMAND_TASKS: dict[str, str] = {
     "faults run": "T17",
     "gateway check-public": "T18",
     "runs pack": "T18",
+    "mcp lint-schemas": "N03",
 }
 
 
@@ -109,6 +110,15 @@ def _register_arguments(parser: argparse.ArgumentParser, command: str) -> None:
     if command == "gateway check-public":
         options.update({"--url": {"required": True}, "--config": {"default": "configs/gateway.yaml"},
                         "--out": {"default": "artifacts/check_public.json"}, "--timeout": {"type": float, "default": 30}})
+        options["--admin-status"] = {"type": int, "choices": (403, 404), "default": 404,
+                                     "help": "公网 admin 预期状态：命名隧道 404；旧 Caddy 403"}
+    if command == "mcp lint-schemas":
+        source = parser.add_mutually_exclusive_group(required=True)
+        source.add_argument("--local", action="store_true", help="通过本地 SDK tools/list 检查，无需启动模型")
+        source.add_argument("--url", help="HTTPS MCP 地址；鉴权从配置指定的 agent token 环境变量读取")
+        options.update({"--config": {"default": "configs/gateway.yaml"},
+                        "--out": {"default": "prep/N03/schema_lint.json"},
+                        "--timeout": {"type": float, "default": 30}})
     if command == "admin new-session":
         for option in ("--run-id", "--task-id", "--group"):
             options[option] = {}
@@ -201,6 +211,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
     args = build_parser().parse_args(argv)
+    if args.group == "mcp":
+        return _mcp_lint(args)
     if getattr(args, "task", None) == "T03":
         return _t03(args)
     if getattr(args, "task", None) == "T04":
@@ -275,6 +287,7 @@ def _t18(args: argparse.Namespace) -> int:
     from ddagent.config import load_gateway
     from ddagent.contracts.loader import load_contracts
     from ddagent.contracts.merge import load_whitelist
+    from ddagent.gateway.schema_profiles import exposed_names
     from ddagent.ops.check_public import check_public
     from ddagent.ops.runpack import pack_run
     from ddagent.prereg.snapshot import project_paths
@@ -302,12 +315,34 @@ def _t18(args: argparse.Namespace) -> int:
                           secret_envs=(config.auth.agent_token_env, config.auth.admin_token_env,
                                        config.auth.signing_secret_env))
         result = anyio.run(partial(check_public, args.url, expected_url=config.server.public_base_url,
-            agent_token=token, expected_tools=sorted([*contracts.alias_to_dotted, *contracts.gateway_tools]),
-            output=Path(args.out), timeout_s=args.timeout))
+            agent_token=token, expected_tools=sorted(exposed_names(config, contracts)),
+            output=Path(args.out).resolve(), timeout_s=args.timeout, admin_status=args.admin_status))
         print(canonical_json(result))
         return 0 if result["ok"] else 1
     except Exception:
         print("deployment command failed: check configuration, safe paths and retained diagnostics", file=sys.stderr)
+        return 1
+
+
+def _mcp_lint(args: argparse.Namespace) -> int:
+    from functools import partial
+    from pathlib import Path
+
+    import anyio
+
+    from ddagent.config import load_gateway
+    from ddagent.contracts.loader import load_contracts
+    from ddagent.ops.schema_lint import lint_schemas
+
+    try:
+        config = load_gateway(args.config)
+        contracts = load_contracts(Path.cwd() / config.contracts)
+        report = anyio.run(partial(lint_schemas, config=config, contracts=contracts, output=Path(args.out).resolve(),
+                                  url=args.url, timeout_s=args.timeout))
+        print(canonical_json(report))
+        return 0
+    except Exception:
+        print("schema lint failed: check configuration, HTTPS endpoint and agent credentials", file=sys.stderr)
         return 1
 
 

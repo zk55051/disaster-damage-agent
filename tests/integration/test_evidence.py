@@ -89,3 +89,45 @@ async def test_div_literal_evidence_generates_upstream_overlay(answer_gateway):
     assert result["result"]["verdict"] == "accepted"
     bundle = json.loads((c.store.directory(s) / "evidence/bundle.json").read_text(encoding="utf-8"))
     assert [o["handle"] for o in bundle["overlays"]] == ["@s0.mask_path"]
+
+
+async def test_requested_scale_and_rejected_submission_survive_acceptance(answer_gateway):
+    c = answer_gateway
+    s = await c.create()
+    seg = await c.call(s, "seg_building_damage", pre_image_path="@in.pre_image.image_path",
+                       post_image_path="@in.post_image.image_path")
+    area = await c.call(s, "ras_area", mask_path=seg["result"]["mask_path"], classes=[3], pixel_size_m=.7)
+    answer = {"area": area["result"]["area_m2"]}
+    first = await c.call(s, "task_submit_answer", answer=answer, evidence={})
+    assert first["result"]["verdict"] == "rejected"
+    ref = f"@s{area['step']}.area_m2"
+    final = await c.call(s, "task_submit_answer", answer=answer, evidence={"area": ref})
+    assert final["result"]["verdict"] == "accepted"
+    directory = c.store.directory(s) / "evidence"
+    bundle = json.loads((directory / "bundle.json").read_text(encoding="utf-8"))
+    assert [(r["seq"], r["verdict"]) for r in bundle["submissions"]] == [(0, "rejected"), (1, "accepted")]
+    assert all("evidence_url" not in r for r in bundle["submissions"])
+    assert bundle["calls"][1]["requested_args"]["pixel_size_m"] == .7
+    assert bundle["calls"][1]["resolved_args"]["pixel_size_m"] == .3
+    assert bundle["measurements"] == [{"field": "area", "value": answer["area"], "ref": ref,
+                                       "step": area["step"], "tool": "ras.area", "receipt_value": answer["area"]}]
+    page = (directory / "index.html").read_text(encoding="utf-8")
+    assert "请求 0.7 m，绑定 0.3 m" in page and "缺少本次工具回执引用" in page
+    assert page.index("第 1 次提交已拒收") < page.index("第 2 次提交已接收")
+    assert "gateway.task_submit_answer · 提交已拒收" in page
+
+
+async def test_unverified_submission_does_not_gain_a_numeric_receipt(answer_gateway):
+    c = answer_gateway
+    s = await c.create()
+    attempts = s.answer_retries_left + 1
+    for _ in range(attempts):
+        result = await c.call(s, "task_submit_answer", answer={"area": 14}, evidence={})
+    assert result["result"]["verdict"] == "accepted_unverified"
+    directory = c.store.directory(s) / "evidence"
+    bundle = json.loads((directory / "bundle.json").read_text(encoding="utf-8"))
+    assert len(bundle["submissions"]) == attempts and not bundle["overlays"]
+    assert bundle["measurements"][0]["receipt_value"] is None
+    page = (directory / "index.html").read_text(encoding="utf-8")
+    assert "提交已接收，证据待核实" in page and "缺少可复核的数值引用" in page
+    assert "量测回执 · 步骤" not in page and "像元尺寸已校正" not in page

@@ -21,12 +21,13 @@ from ddagent.gateway.cache import PerceptionCache, metadata
 from ddagent.gateway.idempotency import idempotency_key, lookup
 from ddagent.gateway.monitor import ResourceSampler
 from ddagent.gateway.parameters import validate_args
+from ddagent.gateway.schema_profiles import exposed_names, strict_schemas
 from ddagent.gateway.sessions import NewSession, SessionConflict, SessionStore, public_context
 from ddagent.gateway.transactions import begin as begin_transaction
 from ddagent.gateway.transactions import failed_record
 from ddagent.guards.fields import valid_field
 from ddagent.guards.post import check_outputs, event
-from ddagent.guards.pre import PreContext, resolve_records, run_pre_guard, schema_for
+from ddagent.guards.pre import PreContext, resolve_records, run_pre_guard
 from ddagent.guards.profiles import load_profile
 from ddagent.hashing import canonical_json, sha256_file_uncached, sha256_text
 from ddagent.ids import call_id, looks_like_raw_path, session_dir_id
@@ -82,15 +83,8 @@ class Executor:
         self.profiles = {name: load_profile(config, name, internal_replay=internal_replay)
                          for name in ("base", "bind", "full", "replay")}
         self.cache = PerceptionCache(sessions.paths, contracts, dora_root=sessions.project_root / "third_party/DORA")
-        self.schemas = {tool.alias: schema_for(tool) for tool in contracts.tools.values()}
-        self.gateway_schemas = {
-            "meta_inspect_scene": {"type": "object", "properties": {}, "required": []},
-            "ledger_list_artifacts": {"type": "object", "properties": {}, "required": []},
-            "task_submit_answer": {"type": "object", "properties": {"answer": {"type": "object"},
-                                   "evidence": {"type": "object"}}, "required": ["answer", "evidence"]}}
-        if config.demo.enabled:
-            self.gateway_schemas["task_open"] = {"type": "object", "properties": {"task_id": {"type": "string"}},
-                                                  "required": ["task_id"]}
+        self.schemas, self.gateway_schemas = strict_schemas(contracts, config.demo.enabled)
+        self.exposed = frozenset(exposed_names(config, contracts))
         self.secrets = [os.environ.get(name, "") for name in
                         (config.auth.agent_token_env, config.auth.admin_token_env, config.auth.signing_secret_env)]
 
@@ -142,7 +136,7 @@ class Executor:
         public_alias = self.redact_secrets(alias) if re.fullmatch(r"[A-Za-z0-9_]{1,128}", alias) else "unknown"
         if alias == "task_open":
             schema = self.gateway_schemas.get(alias)
-            if schema is None or not validate_args(arguments, schema):
+            if alias not in self.exposed or schema is None or not validate_args(arguments, schema):
                 return observation_error(public_alias, 0, make_error("E-01", "demo tool is disabled or arguments are invalid"))
             if arguments["task_id"] not in self.config.demo.task_ids:
                 return observation_error(public_alias, 0, make_error("E-05", "task is not in the demo whitelist"))
@@ -157,6 +151,8 @@ class Executor:
                 return observation_error(public_alias, 0, make_error("E-16", "demo task cannot be opened"), failed=True)
         session = self.sessions.get(arguments.get("session"))
         if session is None:
+            if self.config.mcp.expose_tools is not None and alias not in self.exposed:
+                return observation_error(public_alias, 0, make_error("E-01", "tool is not exposed"))
             return observation_error(public_alias, 0, make_error("E-05", "unknown session"))
         # Shield the transaction from MCP disconnect cancellation. Work is
         # bounded by the Bridge timeout/deadline and shutdown drains it.
@@ -181,6 +177,8 @@ class Executor:
             if await anyio.to_thread.run_sync(self.sessions.expire, session):
                 raise CallFailure("E-11", "session already submitted" if session.state == "submitted" else
                                   "session is expired or not open")
+            if self.config.mcp.expose_tools is not None and alias not in self.exposed:
+                raise CallFailure("E-01", "tool is not exposed", check="P1")
             try:
                 # Check the original payload too, before recursive normalization.
                 if len(canonical_json(arguments).encode("utf-8")) > self.config.budgets.max_args_bytes:

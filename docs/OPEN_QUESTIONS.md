@@ -4,7 +4,7 @@ Codex 遇到实质规格歧义、错误或缺少外部信息时，在这里记�
 
 N04（2026-11-25）：N03 运行时首个会话在打开独立 GET SSE 流后不再发 tools/list；这两种单工具 Schema 完全相同，不能把其结果作为 strict/compat 的差异证据。本机单连接池可复现该传输特征；网关改为 GET 返回 405，并加传输追踪与 `probe-runtime`。Windows 回归及真实配置本机对比、正式开窗状态见 [N04 报告](codex_reports/N04.md)。AgentArts 正式复测、平台客户端 User-Agent、最终工具数量/profile 和正式 Santa Rosa 闭环仍待获批窗口，平台内部具体原因尚未证实。下一段为 N03 当时的记录。
 
-N04 本机验收已完成：Windows 默认 1908 passed、Ruff 通过；真实配置的旧 GET 长流复现 PoolTimeout，关闭 GET 后 stateful 78 ms / stateless 110 ms 通过。网关及子进程已退出、8080 关闭，未开隧道。下一步只等待用户确认正式窗口的时间/上限、当日 token 策略和受保护鉴权同步方式；正式步骤及平台 User-Agent 仍为未执行/未知。
+N04 本机验收已完成：Windows 默认 1908 passed、Ruff 通过；真实配置的旧 GET 长流复现 PoolTimeout，关闭 GET 后 stateful 78 ms / stateless 110 ms 通过，实现提交 `b352e66`。用户随后已确认 40 分钟窗口、当日固定 token 和受保护同步。准备阶段网关预热通过，但沙箱阻止隧道外连；可联网重试被自动审批拒绝，理由是需要明确凭据载荷及目标地址授权，已向用户补问。原网关/隧道进程已退出，8080 无监听；实测测试网页仍为当前租户、每日 0 次。独立测试 MCP 资产因网络安装失败需恢复，A1–S5 和平台 User-Agent 尚未取得；本次不是有效正式实验。保守截止 2026-11-25T17:12:00Z，不因重试延长。详情见 [N04 报告](codex_reports/N04.md)。
 
 N03 固定入口及正式步骤 1–3 已实测。待核实的问题是项目单工具 strict 在正式网页的运行时错误。网页限额提高到 100 并重新绑定后，网关握手通过，直到网页报错仍未收到 tools/list。正式 Santa Rosa 闭环与工具数上限等待这条链路恢复。[N03 报告](codex_reports/N03.md)
 

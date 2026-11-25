@@ -43,4 +43,9 @@ def build_server(executor: Executor) -> tuple[Server, StreamableHTTPSessionManag
         result = await executor.handle_call(name, arguments)
         return [types.TextContent(type="text", text=canonical_json(result))]
 
-    return server, StreamableHTTPSessionManager(server, json_response=True, stateless=False)
+    transport = executor.config.mcp.transport
+    # json_response=True: every POST is answered with one JSON body, never a
+    # held-open SSE stream. GET /mcp is gated in app.MCPTransport (N04).
+    return server, StreamableHTTPSessionManager(
+        server, json_response=True, stateless=transport.stateless,
+        session_idle_timeout=None if transport.stateless else transport.session_idle_timeout_s)

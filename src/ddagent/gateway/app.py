@@ -22,16 +22,31 @@ from ddagent.gateway.evidence import signing_secret
 from ddagent.gateway.executor import Executor
 from ddagent.gateway.health import snapshot
 from ddagent.gateway.mcp_server import build_server
+from ddagent.gateway.mcp_trace import MCPTrace
 from ddagent.gateway.selfcheck import selfcheck
 from ddagent.gateway.sessions import SessionStore
 from ddagent.gateway.warmup import warmup
 
 
 class MCPTransport:
-    def __init__(self, manager):
+    """Streamable HTTP endpoint. N04: no standalone GET SSE stream by default.
+
+    The MCP spec lets a server answer GET with 405 when it offers no
+    server-initiated stream. The gateway never pushes requests/notifications,
+    and a held-open GET left the AgentArts runtime unable to send tools/list.
+    """
+
+    def __init__(self, manager, transport=None):
         self.manager = manager
+        self.get_stream = bool(getattr(transport, "get_stream", True))
+        self.allow = "POST" if getattr(transport, "stateless", False) else "POST, DELETE"
 
     async def __call__(self, scope, receive, send):
+        if scope["method"] == "GET" and not self.get_stream:
+            await JSONResponse({"jsonrpc": "2.0", "id": None, "error": {
+                "code": -32000, "message": "Method Not Allowed: standalone SSE stream not offered"}},
+                status_code=405, headers={"Allow": self.allow})(scope, receive, send)
+            return
         await self.manager.handle_request(scope, receive, send)
 
 
@@ -86,8 +101,11 @@ def create_app(gateway_cfg: GatewayConfig, paths_cfg: PathsConfig, contracts: Co
                              "uptime_s": time.monotonic() - started})
 
     app = Starlette(routes=[Route("/healthz", health),
-                            Route("/mcp", MCPTransport(manager), methods=["GET", "POST", "DELETE"]),
-                            *routes(store), *evidence_routes(store)], middleware=[Middleware(AuthMiddleware, config=gateway_cfg.auth)],
+                            Route("/mcp", MCPTransport(manager, gateway_cfg.mcp.transport),
+                                  methods=["GET", "POST", "DELETE"]),
+                            *routes(store), *evidence_routes(store)],
+                    # Trace is outermost so rejected (401) exchanges are recorded too.
+                    middleware=[Middleware(MCPTrace), Middleware(AuthMiddleware, config=gateway_cfg.auth)],
                     lifespan=lifespan)
     app.router.redirect_slashes = False
     app.state.sessions, app.state.executor = store, executor

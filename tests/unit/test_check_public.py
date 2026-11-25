@@ -23,8 +23,11 @@ def tls_ok(host, port, context, timeout):
 
 
 class Service:
-    def __init__(self, *, admin=404, health=True, names=None, redirect=False, unauthenticated=401):
+    def __init__(self, *, admin=404, health=True, names=None, redirect=False, unauthenticated=401, get=405,
+                 allow="POST, DELETE"):
         self.admin, self.health, self.names = admin, health, NAMES if names is None else names
+        self.get = get
+        self.allow = allow
         self.redirect = redirect
         self.requests = []
         self.unauthenticated = unauthenticated
@@ -44,7 +47,12 @@ class Service:
             return httpx.Response(200, json={"ok": self.health, "secret": TOKEN})
         if request.url.path == "/admin/sessions":
             return httpx.Response(self.admin, json={"secret": TOKEN})
-        if request.method in {"DELETE", "GET"}:
+        if request.method == "GET":
+            assert request.headers["Accept"] == "text/event-stream"
+            if self.get == 200:
+                return httpx.Response(200, headers={"content-type": "text/event-stream"}, content=b": ping\n\n")
+            return httpx.Response(self.get, headers={} if self.allow is None else {"allow": self.allow})
+        if request.method == "DELETE":
             return httpx.Response(405)
         body = json.loads(request.content)
         if "id" not in body:
@@ -179,3 +187,28 @@ async def test_local_http_service_via_injected_test_transport(tmp_path):
         server.shutdown()
         server.server_close()
         thread.join(timeout=5)
+
+
+async def test_get_stream_must_be_refused_by_default(tmp_path):
+    result = await probe(tmp_path, Service())
+    assert result["ok"] and result["checks"]["mcp_get_stream"] == {
+        "ok": True, "http_status": 405, "expected_status": 405, "allow": "POST, DELETE"}
+
+
+@pytest.mark.parametrize("status", [200, 400, 404])
+async def test_offered_or_broken_get_stream_fails(tmp_path, status):
+    result = await probe(tmp_path, Service(get=status))
+    assert result["ok"] is False and result["checks"]["mcp_get_stream"]["http_status"] == status
+
+
+@pytest.mark.parametrize("allow", [None, "", "   "])
+async def test_get_405_requires_allow_header(tmp_path, allow):
+    result = await probe(tmp_path, Service(allow=allow))
+    assert result["ok"] is False and result["checks"]["mcp_get_stream"]["ok"] is False
+
+
+async def test_get_stream_check_skipped_when_configured(tmp_path):
+    service = Service(get=200)
+    result = await probe(tmp_path, service, get_stream=True)
+    assert result["ok"] and result["checks"]["mcp_get_stream"]["skipped"] == "get_stream_enabled"
+    assert not any(r.method == "GET" and r.url.path == "/mcp" for r in service.requests)

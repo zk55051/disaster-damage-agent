@@ -40,6 +40,7 @@ COMMAND_TASKS: dict[str, str] = {
     "gateway check-public": "T18",
     "runs pack": "T18",
     "mcp lint-schemas": "N03",
+    "mcp probe-runtime": "N04",
 }
 
 
@@ -119,6 +120,14 @@ def _register_arguments(parser: argparse.ArgumentParser, command: str) -> None:
         options.update({"--config": {"default": "configs/gateway.yaml"},
                         "--out": {"default": "prep/N03/schema_lint.json"},
                         "--timeout": {"type": float, "default": 30}})
+    if command == "mcp probe-runtime":
+        options.update({"--url": {"required": True, "help": "公网 https://<public_base_url>/mcp 或本机 http://127.0.0.1:<port>/mcp"},
+                        "--config": {"default": "configs/gateway.yaml"},
+                        "--out": {"default": "prep/N04/probe_runtime.json"},
+                        "--pool": {"type": int, "default": 1, "help": "客户端连接池上限；1 模拟最严格的平台客户端"},
+                        "--get-wait-s": {"type": float, "default": 10, "dest": "get_wait", "help": "GET 响应头等待秒数"},
+                        "--timeout": {"type": float, "default": 15, "help": "tools/list 等待秒数（含连接池等待）"},
+                        "--max-total": {"type": float, "default": 10, "help": "通过所需的总耗时上限（秒）"}})
     if command == "admin new-session":
         for option in ("--run-id", "--task-id", "--group"):
             options[option] = {}
@@ -212,7 +221,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             stream.reconfigure(encoding="utf-8")
     args = build_parser().parse_args(argv)
     if args.group == "mcp":
-        return _mcp_lint(args)
+        return _mcp_probe(args) if args.command == "probe-runtime" else _mcp_lint(args)
     if getattr(args, "task", None) == "T03":
         return _t03(args)
     if getattr(args, "task", None) == "T04":
@@ -316,7 +325,8 @@ def _t18(args: argparse.Namespace) -> int:
                                        config.auth.signing_secret_env))
         result = anyio.run(partial(check_public, args.url, expected_url=config.server.public_base_url,
             agent_token=token, expected_tools=sorted(exposed_names(config, contracts)),
-            output=Path(args.out).resolve(), timeout_s=args.timeout, admin_status=args.admin_status))
+            output=Path(args.out).resolve(), timeout_s=args.timeout, admin_status=args.admin_status,
+            get_stream=config.mcp.transport.get_stream))
         print(canonical_json(result))
         return 0 if result["ok"] else 1
     except Exception:
@@ -343,6 +353,33 @@ def _mcp_lint(args: argparse.Namespace) -> int:
         return 0
     except Exception:
         print("schema lint failed: check configuration, HTTPS endpoint and agent credentials", file=sys.stderr)
+        return 1
+
+
+def _mcp_probe(args: argparse.Namespace) -> int:
+    import os
+    from functools import partial
+    from pathlib import Path
+
+    import anyio
+
+    from ddagent.config import load_gateway
+    from ddagent.contracts.loader import load_contracts
+    from ddagent.gateway.schema_profiles import exposed_names
+    from ddagent.ops.probe_runtime import probe_runtime
+
+    try:
+        config = load_gateway(args.config)
+        contracts = load_contracts(Path.cwd() / config.contracts)
+        report = anyio.run(partial(
+            probe_runtime, args.url, public_base_url=config.server.public_base_url,
+            token=os.environ.get(config.auth.agent_token_env, ""),
+            expected_tools=sorted(exposed_names(config, contracts)), output=Path(args.out).resolve(),
+            pool=args.pool, get_wait_s=args.get_wait, list_timeout_s=args.timeout, max_total_s=args.max_total))
+        print(canonical_json(report))
+        return 0 if report["ok"] else 1
+    except Exception:
+        print("runtime probe failed: check URL, configuration and agent credentials", file=sys.stderr)
         return 1
 
 

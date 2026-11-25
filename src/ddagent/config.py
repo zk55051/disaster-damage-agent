@@ -1,5 +1,6 @@
 """读取 YAML 配置，展开 `${ENV}`，校验为 pydantic 模型。"""
 
+import math
 import os
 import re
 from pathlib import Path
@@ -109,9 +110,32 @@ class LoggingConfig(ConfigModel):
     level: str
 
 
+class MCPTransportConfig(ConfigModel):
+    """N04: the platform runtime stalled behind a held-open standalone GET SSE stream.
+
+    get_stream=false answers GET /mcp with 405 (allowed by the MCP Streamable
+    HTTP spec), so every exchange is a short JSON request/response. Business
+    sessions use the tool-level ``session`` argument, never the MCP transport id.
+    """
+
+    get_stream: StrictBool = False
+    stateless: StrictBool = False
+    session_idle_timeout_s: float | None = 1800
+
+    @model_validator(mode="after")
+    def idle_timeout_requires_sessions(self):
+        if self.stateless and self.session_idle_timeout_s is not None:
+            raise ValueError("stateless MCP transport requires session_idle_timeout_s: null")
+        if self.session_idle_timeout_s is not None and not (
+                math.isfinite(self.session_idle_timeout_s) and self.session_idle_timeout_s > 0):
+            raise ValueError("session_idle_timeout_s must be a positive number of seconds")
+        return self
+
+
 class MCPConfig(ConfigModel):
     expose_tools: list[str] | None = None
     schema_profile: Literal["strict", "compat"] = "strict"
+    transport: MCPTransportConfig = Field(default_factory=MCPTransportConfig)
 
     @model_validator(mode="after")
     def unique_aliases(self):

@@ -1,5 +1,50 @@
 # N03 固定入口与正式渠道单变量排查
 
+## N04 诊断更正与传输修复（2026-11-25，先读）
+
+按网关与隧道日志重排 N03 三次挂项目 MCP 的正式网页请求，规律与 Schema 无关：
+
+|请求|运行时第 1 个 MCP 会话|该会话 GET 流的结局|第 2 个会话|页面|
+|---|---|---|---|---|
+|12:07:23 compat|initialize 200 → initialized 202 → GET 200 后没有 tools/list|12:07:46 被远端取消（隧道 `stream 105 canceled by remote`）|12:08:31 建立，未先开 GET，12:08:41 tools/list 200|N03_MCP_OK|
+|12:11:31 strict|同上|一直开到 12:13:40 关隧道|12:12:29 建立，GET 后 12:12:34 tools/list 200|12:12:45 前报错|
+|12:53:22 strict 重绑|同上|一直开到 12:55:28 才被远端取消|无|12:54:43 前报错|
+
+- 每次运行时的第 1 个会话一旦打开独立 GET SSE 流，就不再发出 tools/list。两次失败都在该会话 initialize 后约 70–77 秒、GET 仍开着时报错。唯一的成功，是 GET 在 12 秒后被远端掐断。
+- 控制台安装或刷新走另一条路径，tools/list 在 GET 后 1–3 秒到达并以 DELETE 结束，从未卡住。
+- `meta_inspect_scene` 两种 Schema 完全相同，步骤 3 不再作为 strict Schema 不兼容的证据。
+- 本地复现（mcp 1.27.0，与网关相同的 `json_response=True` 管理器）：连接池上限为 1 的客户端按平台顺序请求，GET 200 保持打开后 tools/list 卡到 PoolTimeout，与正式渠道日志特征一致。GET 返回 405 后，stateful 与 stateless 都立即拿到列表。证据见工作区 `prep/N04/repro_pool1/`。
+- AgentArts 客户端内部机制（连接池上限还是同步等待 GET）看不到。MCP Streamable HTTP 规范允许服务端对 GET 返回 405 表示不提供独立流；网关从不主动推送消息，关闭后不损失功能。
+- `AgentArts.11010304` 出现时网关 0 请求，是旧链接/额度层面的拒绝，属无效实验；12:32 的 401 是轮换 token 后平台未同步。
+
+修复（N04）：
+- 默认 `mcp.transport.get_stream: false`：GET /mcp 在鉴权后返回 405 和 `Allow` 头，所有交换都是短 JSON 请求/响应。
+- 可选 `stateless: true`：不签发 Mcp-Session-Id；业务会话仍靠工具的 `session` 参数。
+- 新增 /mcp 传输追踪日志 `mcp_http`：方法、JSON-RPC method、耗时、User-Agent、cf-ray、会话头哈希；不记凭据、参数和响应体。
+- `gateway check-public` 新增 `mcp_get_stream` 检查；新增 `ddagent mcp probe-runtime --pool 1`，按平台顺序在公网或本机复测，不耗网页额度。
+- 正式复测步骤与记录见 [N04 提示](../prompts/codex/N04_mcp_transport_fix.md) 与 [N04 报告](codex_reports/N04.md)。
+
+### N04 执行顺序与当前状态
+
+Windows 默认回归已完成：1908 passed，Ruff 通过。真实本机配置中，旧 GET 长流在单连接池下复现 tools/list PoolTimeout（15,125 ms）；GET 关闭后的 stateful / stateless 分别 78 / 110 ms 通过，均发现精确 12 工具。全部本轮服务已关闭，真实配置未变；见 [N04 报告](codex_reports/N04.md) 和工作区 `prep/N04/local_transport_validation.json`。
+
+先单独提交 N04，再向用户确认正式窗口的开始时间、时长上限、当日 token 策略和鉴权同步方式。以下正式步骤目前均待批准执行，不能把本机探针成功写成 AgentArts 正式成功。
+
+|步骤|工具面与传输|要求|
+|---|---|---|
+|A1、A2|仅 `meta_inspect_scene`，strict，stateful，GET=405|各发一次，均须回复 N03_MCP_OK；运行时 GET 405 后约 5 秒内出现 tools/list 200|
+|B1（条件分支）|仅 A1 的 GET 405 后仍无 tools/list 时，改 stateless|重新做预检，无 Mcp-Session-Id|
+|S4|原 8 个 DORA 加 4 个网关工具，共 12，strict|tools/list 数量 12，页面成功|
+|S4c（条件分支）|S4 失败时，同 12 工具，compat|此时才比较实际不同的 Schema|
+|S5|已启用工具中选 20 个，沿用通过的 profile|tools/list 数量 20，页面成功|
+|正式闭环|S5 通过后另开获批窗口|Santa Rosa accepted，打开对应证据页；任一热工具超过 80 秒即停并询问|
+
+S4 的精确别名为 `seg_building_damage`、`seg_building_damage_opt_sar`、`ras_area`、`ras_vectorize`、`vec_connected_components`、`vec_intersect`、`vec_buffer`、`calc_div`、`meta_inspect_scene`、`ledger_list_artifacts`、`task_submit_answer`、`task_open`。S5 只从已实现并已启用的工具中选择，具体清单随正式记录保存；不新增工具。S6（24 工具）按已核对的官方 20 工具限制不测，除非用户另行要求。
+
+每次正式请求前必须通过当前配置的 `check-public`（GET=405 且非空 Allow）、公网 `probe-runtime --pool 1`，以及控制台刷新工具后的鉴权预检：最近一分钟有 tools/list 200、无 401。工具面变更须重启网关、刷新发现、更新平台勾选、提交版本、同步网页并重新生成链接；额度、版本或分享范围变化也必须重生成链接。
+
+每次请求后在工作区 `prep/N04/publish_n04.json` 保存 UTC、实际版本、链接状态、页面原文、有效性、截图路径和运行时各会话的 `mcp_http` 序列，含 User-Agent、cf-ray、状态及耗时，不保存凭据或参数。按 N04 续接要求，第一次有效失败即停窗并报告。B1 仅适用于 A1 的 GET 405 后仍无 tools/list，S4c 仅适用于 S4 失败；这两个分支在停窗汇报、获得后续窗口确认后执行。4xx 或 tools/list 成功后页面仍报错时，不继续消耗请求。
+
 2026-11-25；执行机 W / Windows，推理在本机 RTX 4060。N03 暂停 49/62 工具扩展和云端迁移，固定入口为 `https://mcp.zk55051.xyz`。正式渠道结果及本轮状态以 [N03 报告](codex_reports/N03.md) 和工作区 `prep/N03/` 的实际证据为准。
 
 固定入口公网验收通过。正式网页恢复后，步骤 1 公共 Echo、步骤 2 项目单工具 compat 成功，步骤 3 单工具 strict 报错。三次限额 100 的获准对照均已执行，最后一次握手通过，至页面报错仍未收到工具发现请求。测试网页已恢复当前租户每日 0 次，关窗复核通过。[逐次证据](../../prep/N03/publish_bisect.json) · [关窗证据](../../prep/N03/quota_window_03/rebind/public_shutdown_check.json)
@@ -34,7 +79,7 @@ compat 删除可选参数的 null 分支及 default:null，保留其非 required
 
 ## 启停窗口
 
-隧道须在用户批准的具体时间窗口运行。先通过本地回归和热运行，再批准开窗；本文件不构成一个已经开放的窗口。每次开窗重新生成 agent token，并同步 AgentArts 这个 MCP 的 Authorization 头；不复用旧临时 token。凭据只留进程环境及获准的平台鉴权配置，不写命令行、文件、截图或日志。admin/signing 凭据也只从环境变量读取。若终端尚无本轮凭据，可在准备开窗的 PowerShell 中生成，不打印：
+隧道须在用户批准的具体时间窗口运行。本文件不构成已经开放的窗口。N04 替代 N03 的每窗轮换策略：开窗前先向用户确认，默认同一测试日 agent token 固定，只在当天第一次开窗前生成一次；当天的网关重启使用同一个专用 PowerShell 进程环境，平台 MCP 鉴权头同步一次。若用户不同意，则每窗轮换；每次轮换后必须重新完成上述控制台鉴权预检。当天最后一次关窗后清理变量，次日重新生成。凭据只留进程环境及获准的平台鉴权配置，不写命令行、文件、截图或日志。admin/signing 凭据也只从环境变量读取。仅在当天首次开窗、该终端尚无凭据时执行以下赋值，不在每次重启时重复生成：
 
 ```powershell
 $env:DDA_AGENT_TOKEN = & 'D:\anaconda3\envs\ict\python.exe' -c 'import secrets; print(secrets.token_urlsafe(48))'
@@ -63,12 +108,15 @@ $env:DDA_SIGNING_SECRET = & 'D:\anaconda3\envs\ict\python.exe' -c 'import secret
 
 ```powershell
 curl.exe --connect-timeout 10 --max-time 15 -i https://mcp.zk55051.xyz/healthz
+# 按天固定策略下，仅当天最后一次关窗执行；每窗轮换策略下每次执行。
 Remove-Item Env:DDA_AGENT_TOKEN,Env:DDA_ADMIN_TOKEN,Env:DDA_SIGNING_SECRET
 ```
 
 在 AgentArts 将本次测试网页每日额度恢复 0，保持当前租户分享范围。保存脱敏关停结果，不取消用户原应用或删除历史资产。
 
 ## 正式发布顺序与记录
+
+本节以下是 N03 的历史步骤与实测记录；新一轮按文首 N04 顺序执行。历史的逐窗 token 轮换与默认 24 工具试验均已被 N04 替代。
 
 使用独立的 N03 测试应用。模型与运行时取用户已有获准配置，观测付费开关保持原状态；每步只发 1 次正式网页请求，日额度不足时等待后续批准窗口，不消耗额外调试调用。保留新应用，原正式应用在用户确认诊断结论后才修改。
 

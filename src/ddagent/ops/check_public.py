@@ -93,7 +93,7 @@ async def mcp_probe(http: httpx.AsyncClient, url: str, timeout_s: float) -> dict
 
 async def check_public(url: str, *, expected_url: str, agent_token: str, expected_tools: list[str],
                        output, timeout_s: float = 30, tls_checker=tls_probe, transport=None,
-                       mcp_checker=mcp_probe, admin_status: int = 404) -> dict:
+                       mcp_checker=mcp_probe, admin_status: int = 404, get_stream: bool = False) -> dict:
     """TLS/MCP seams are injectable for offline tests; CLI has no bypass option."""
     result = {"at": utc_now_iso(), "ok": False, "checks": {}}
     checks = result["checks"]
@@ -111,7 +111,7 @@ async def check_public(url: str, *, expected_url: str, agent_token: str, expecte
         context = ssl.create_default_context()  # system trust, hostname verification, CERT_REQUIRED
         checks["tls"] = await anyio.to_thread.run_sync(partial(tls_checker, host, port, context, timeout_s))
         if checks["tls"].get("ok") is not True:
-            for name in ("health", "mcp", "unauthenticated_mcp", "admin"):
+            for name in ("health", "mcp", "mcp_get_stream", "unauthenticated_mcp", "admin"):
                 checks[name] = {"ok": False, "skipped": "tls_failed"}
         else:
             async def bound_request(request):
@@ -147,6 +147,20 @@ async def check_public(url: str, *, expected_url: str, agent_token: str, expecte
                                       "tool_count": len(actual)}
                 except Exception as exc:
                     checks["mcp"] = {"ok": False, "error_type": type(exc).__name__}
+                if get_stream:
+                    checks["mcp_get_stream"] = {"ok": True, "skipped": "get_stream_enabled"}
+                else:
+                    try:
+                        # N04: authenticated GET must be refused (405) instead of
+                        # holding an SSE stream open; read status only, never a body.
+                        with anyio.fail_after(min(timeout_s, 10)):
+                            async with http.stream("GET", base + "/mcp",
+                                                   headers={"Accept": "text/event-stream"}) as response:
+                                status, allow = response.status_code, response.headers.get("allow")
+                        checks["mcp_get_stream"] = {"ok": status == 405 and bool(allow and allow.strip()), "http_status": status,
+                                                    "expected_status": 405, "allow": allow}
+                    except Exception as exc:
+                        checks["mcp_get_stream"] = {"ok": False, "error_type": type(exc).__name__}
                 try:
                     response = await http.post(base + "/mcp", extensions={"ddagent_no_auth": True},
                         headers={"Accept": "application/json, text/event-stream"}, json={

@@ -73,6 +73,8 @@ def gateway_process(tmp_path, request):
             raw["budgets"]["session_deadline_s"] = request.param["deadline"]
         if request.param.get("demo"):
             raw["demo"].update(enabled=True, task_ids=["synthetic_0_task0"])
+        if "mcp" in request.param:
+            raw.setdefault("mcp", {}).update(request.param["mcp"])
         config.write_text(yaml.safe_dump(raw), encoding="utf-8")
     env = {**os.environ, "DDA_AGENT_TOKEN": secrets.token_urlsafe(48),
            "DDA_ADMIN_TOKEN": secrets.token_urlsafe(48), "DDA_SIGNING_SECRET": secrets.token_urlsafe(48),

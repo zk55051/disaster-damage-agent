@@ -19,6 +19,10 @@ whitelist: configs/tool_whitelist.json
 mcp:
   expose_tools: null          # null = 全部已启用工具；子集填写 MCP 别名，未列出调用返回 E-01
   schema_profile: strict      # strict | compat；仅改变平台 Schema/JSON 文本解码，P1 仍用严格契约
+  transport:                  # N04：平台运行时会被长时间打开的 GET SSE 流卡住
+    get_stream: false         # false：GET /mcp 返回 405（MCP 规范允许），不提供独立 SSE 流
+    stateless: false          # true：不签发 Mcp-Session-Id，每个 POST 独立；业务会话仍靠 session 参数
+    session_idle_timeout_s: 1800  # 仅 stateful；stateless 时必须写 null
 
 bridge:
   mode: persistent            # persistent | per_call（03 §8）

@@ -109,6 +109,12 @@ PyPI 下载慢时可配置国内镜像；torch 的 cu128 轮子只从 PyTorch �
 4. 最后验证：`python -m ddagent gateway check-public --url https://<域名> --config configs/gateway.yaml`。URL 必须与该配置的 `server.public_base_url` 是同一 HTTPS origin（含端口）；检查系统 CA TLS、`/healthz`、带 agent token 的 MCP initialize/list_tools 精确白名单和无凭据 admin 403。默认结果 `artifacts/check_public.json`，退出 0 才合格，禁止 `verify=False` 或重定向绕过。TLS 失败保留同一次校验握手的错误码/可取得的链指纹；平台取不到链时明确写 unavailable，不重新建无校验连接。真实公网验收由人执行。
 5. 日志与每日流程见 [08 运行手册](08_runbook.md)。Caddy 模板的 `format filter` 只移除日志中的 URI/头（含 Referer 签名链接），不改写真实签名请求。过滤及 UTC 零点轮转/14 份、336h 保留语法来自 [Caddy 官方 log 文档](https://caddyserver.com/docs/caddyfile/directives/log)（2026-11-22 核对）；部署人须对已安装版本运行 `caddy validate`，本机未执行该校验。
 
+### 4.5 MCP 传输（N04）
+- `mcp.transport.get_stream` 默认 false：GET /mcp 在鉴权后返回 405 和 `Allow` 头，不提供独立 SSE 流。AgentArts 正式运行时曾被开着的 GET 流卡住，见 [26 的 N04 一节](26_publish_bisect.md)。
+- `mcp.transport.stateless` 默认 false，stateful 的 `session_idle_timeout_s` 默认 1800 秒；改为 true 时须同时写 `session_idle_timeout_s: null`。业务会话只认工具参数 `session`，不依赖 Mcp-Session-Id。
+- 每个 /mcp 交换写一行 `mcp_http` 日志（logger `ddagent.gateway.mcp_trace`），含 JSON-RPC method、状态、耗时、User-Agent、cf-ray 与会话头哈希；不含 Authorization、Cookie、参数或响应体。
+- 上线前：`check-public` 的 `mcp_get_stream` 必须为 405 且带非空 `Allow` 头；再执行 `python -m ddagent mcp probe-runtime --url https://<域名>/mcp --config configs/gateway.yaml --pool 1 --get-wait-s 10 --out <路径>`，退出 0 才发正式请求。探针总耗时必须小于 10 秒，每步分别记录耗时。
+
 ## 5. 本地联调（W 或 L）
 
 2026-11-23 用户后续已授权 Windows 本机单服务公网映射；实际回环/临时HTTPS合成验证和关停见 [22](22_windows_public_entry.md)。这是对本页早期“真实公网由人执行”范围的明确接续，不改变正式Linux/真实影像/实验门槛；继续搭建不重复询问是否开始。

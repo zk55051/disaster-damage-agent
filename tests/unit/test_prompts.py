@@ -56,3 +56,24 @@ def test_demo_rules_match_exactly():
     for number in range(1, 9):
         assert [line for line in rule_lines if line.startswith(f"R{number}.")] == [
             line for line in demo_lines if line.startswith(f"R{number}.")]
+
+
+def test_n05_rules_are_identical_in_each_rendered_group():
+    context = {"question": "Count synthetic damage.", "metadata": {},
+               "answer_fields": {"count": "scalar_count"}, "answer_format": {}}
+    blocks = []
+    for group in ("G1", "G2", "G3"):
+        message = render_user_message({**context, "group": group}, "s-0123456789abcdef")
+        blocks.append(message.split("\nRULES:\n", 1)[1].split("\nANSWER FORMAT:\n", 1)[0].strip())
+    assert blocks == [(RUNTIME / "rules_block.md").read_text(encoding="utf-8").strip()] * 3
+    rules = blocks[0]
+    assert 'Report the count as "损毁连通区域（矢量要素）个数"' in rules
+    assert "In vector mode, vec_connected_components returns the number of vector features." in rules
+    assert "do not describe polygon merging, exact building counts, or algorithms beyond the tool output" in rules
+    assert '{"<answer_field>": "@s2.count"}' in rules
+    assert "must not be an object, list, or number" in rules
+    assert 'never wrap a reference in {"value_ref": "..."}' in rules
+    assert "For a scalar_dict answer, preserve its key structure" in rules
+    assert 'For a field or leaf you leave null, write "reason:<short reason>".' in rules
+    demo = (RUNTIME / "agentarts_demo_agent_system.md").read_text(encoding="utf-8")
+    assert "数量为类别3矢量化后的连通区域（要素）个数，不是精确建筑栋数；面积为按像元估算的面积。" in demo

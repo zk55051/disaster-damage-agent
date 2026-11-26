@@ -109,7 +109,7 @@ a{color:var(--teal)}section,aside,summary,p,td,figcaption{overflow-wrap:anywhere
 {% for event in call.events %}<p>{{ event.check }} · {{ event.message }}</p>{% endfor %}{% for event in call.shadow_events %}<p>仅记录 · {{ event.check }} · {{ event.message }}</p>{% endfor %}
 </details>{% endfor %}</details>
 <details><summary>掩膜、矢量及其他产物下载（{{ bundle.artifacts|length }}）</summary>
-{% for artifact in bundle.artifacts %}<div class="item"><a href="{{ artifact.url }}">{{ artifact.handle }}</a> · {{ artifact.kind }}{% if artifact.valid_empty %} · 合法空产物{% endif %}<p>步骤 {{ artifact.step }} · {{ artifact.tool }} · 输入 {{ artifact.inputs|join('、') }}</p><small>SHA-256　<code>{{ artifact.sha256 }}</code></small></div>{% endfor %}</details>
+{% for artifact in bundle.artifacts %}<div class="item"><a href="{{ artifact.url }}" download>{{ artifact.handle }}</a> · {{ artifact.kind }}{% if artifact.valid_empty %} · 合法空产物{% endif %}<p>步骤 {{ artifact.step }} · {{ artifact.tool }} · 输入 {{ artifact.inputs|join('、') }}</p><small>SHA-256　<code>{{ artifact.sha256 }}</code></small></div>{% endfor %}</details>
 <details><summary>原始答案与提交回执</summary><pre>{{ answer_json }}</pre><pre>{{ evidence_json }}</pre>
 {% for attempt in bundle.submissions %}<pre>{{ attempt|tojson(indent=2) }}</pre>{% endfor %}</details>
 </section>

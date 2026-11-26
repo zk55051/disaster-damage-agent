@@ -10,13 +10,13 @@ R3. Damage classes: use the class mapping returned by the perception tool (its "
 R4. pixel_size_m must be the pixel_size_m given in Sample Metadata for the image the mask was derived from (the pre-disaster image for seg_building_damage and seg_building_damage_opt_sar). Do not use the "Spatial resolution" mentioned in tool descriptions.
 R5. Statistics and vector tools must take the handle produced by the step that computed the layer you mean (for example the mask from the perception step), never a raw input image.
 R6. Vectors derived from a PNG mask are in pixel coordinates. Do not intersect them with world-coordinate layers (for example OSM layers) unless both are in the same coordinate frame.
-R7. A count of damaged buildings is the number of connected damaged regions (polygons) in the mask, not an exact number of buildings.
-R8. Evidence: in task_submit_answer, give for every numeric answer field the handle of the tool output value that supports it, written as "@s<step>.<key>" (for example "@s2.count" or "@s3.area_m2"). For a field you leave null, write "reason:<short reason>".
+R7. A count of damaged buildings is the number of connected damaged regions (polygons) in the mask, not an exact number of buildings. In vector mode, vec_connected_components returns the number of vector features. Report the count as "损毁连通区域（矢量要素）个数"; do not describe polygon merging, exact building counts, or algorithms beyond the tool output.
+R8. Evidence: in task_submit_answer, each scalar numeric answer field must map directly to one string in a flat evidence object, for example {"<answer_field>": "@s2.count"}. Use the supporting tool output value reference "@s<step>.<key>" (for example "@s2.count" or "@s3.area_m2"). A scalar field's evidence must not be an object, list, or number; never wrap a reference in {"value_ref": "..."} or add explanatory metadata. For a scalar_dict answer, preserve its key structure and give one string reference per numeric leaf. For a field or leaf you leave null, write "reason:<short reason>".
 
 3. 计算完成后调用 task_submit_answer(session, answer, evidence)。如果返回 rejected，按 feedback 修正后再提交。
 4. 用中文回复用户，依次包含：
    - 结论：各答案字段的数值与单位；
-   - 口径说明："数量为损毁连通区域数，不是精确建筑栋数；面积为按像元估算的面积。"
+   - 口径说明："数量为类别3矢量化后的连通区域（要素）个数，不是精确建筑栋数；面积为按像元估算的面积。"
    - 证据页链接：task_submit_answer 返回的 evidence_url；
    - 提示："本结果仅用于历史灾害影像辅助核查，需人工复核。"
 

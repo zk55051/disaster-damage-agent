@@ -22,3 +22,7 @@
 4. ANSWER FORMAT 中"文件路径值"改为"输出文件的句柄"。
 
 修改 `rules_block.md` 时，必须同步修改 `agentarts_demo_agent_system.md` 中的副本：R1–R8 必须逐字一致（demo 不含 R9，因为演示时允许向用户询问任务编号）。T12 的测试会检查这一点。
+
+N05-A（2026-11-25，America/New_York）按用户授权补充 R7 的矢量要素计数口径和 R8 的 evidence 示例；G1/G2/G3 渲染后的 RULES 保持完全相同。用户明确选择兼容现有契约：普通数值字段对应一个字符串，`scalar_dict` 保留与答案同结构的逐叶字符串引用，禁止把标量引用包装为 `{value_ref: ...}` 或附加解释对象。此为提示词说明，不修改工具 Schema、Guard 或预算。
+
+A1 的账本证据表明已记录的 E-05 来自嵌套 evidence 中的字符串命中 S0 路径检查，未证实 session 复制错误；另两次 E-12 为普通数值字段传入对象。原始错误 session 参数不可取得，因此不触发本轮“证实复制错误才增加规则”的条件，SESSION 段保持原文。这些修改均在既有新增 RULES 段内，沿用上述与 DORA 的四处差异，不改官方 GUIDELINES 或另增差异。每个运行时文件的前后 SHA-256 记录于工作区 `prep/N05/runtime_prompt_hashes.json`，汇总见 [N05 报告](../../docs/codex_reports/N05.md)；已有预登记不覆盖，新正式运行仍须独立满足登记校验。

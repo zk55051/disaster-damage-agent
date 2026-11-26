@@ -41,6 +41,24 @@ if TYPE_CHECKING:
 NOTICE = "数量为损毁连通区域数（非精确栋数）；面积为像元估算；仅供历史影像辅助核查，需人工复核"
 
 
+def download_filename(task_id: str, key: str, suffix: str, step: int | None = None) -> str:
+    """Name a download without exposing paths or copying unsafe receipt text."""
+    def component(value: str, limit: int, fallback: str) -> str:
+        return re.sub(r"[^A-Za-z0-9_-]+", "_", value)[:limit].strip("_") or fallback
+
+    task = component(task_id, 120, "task")
+    output = component(key, 80, "artifact")
+    extension = suffix.lower() if suffix.lower() in {
+        ".png", ".jpg", ".jpeg", ".tif", ".tiff", ".geojson", ".json", ".csv", ".txt",
+        ".gpkg", ".shp", ".zip", ".pdf", ".svg", ".html",
+    } else ".bin"
+    producer = f"_s{step}" if step is not None else ""
+    filename = f"{task}{producer}_{output}{extension}"
+    if len(filename) > 240:
+        raise ValueError("download filename exceeds safe length")
+    return filename
+
+
 def scope_of(session: Session) -> Scope:
     return Scope(**{key: getattr(session, key) for key in Scope.model_fields})
 
@@ -285,25 +303,37 @@ def routes(store: "SessionStore") -> list[Route]:
                             s.verdict != "rejected" for s in store.submits[session.session]):
                         raise ValueError("uncommitted evidence")
                     if "handle" not in request.path_params:
-                        return disk.child(directory, "evidence", "index.html").read_bytes(), "text/html; charset=utf-8"
+                        return (disk.child(directory, "evidence", "index.html").read_bytes(),
+                                "text/html; charset=utf-8", None)
                     handle = request.path_params["handle"]
                     artifact = store.artifacts[session.session].get(handle)
                     if artifact:
                         path = disk.child(directory, *Path(artifact.path).relative_to(directory).parts)
                         digest = artifact.sha256
-                        media = "image/png" if path.suffix.lower() == ".png" else "application/octet-stream"
+                        media = {".png": "image/png", ".geojson": "application/geo+json"}.get(
+                            path.suffix.lower(), "application/octet-stream")
+                        filename = download_filename(session.task_id, artifact.output_key, path.suffix,
+                                                     artifact.producer.step_idx)
                     else:
                         item = read_json(disk.child(directory, "evidence", "downloads.json"))[handle]
                         path = disk.child(directory, "evidence", item["filename"])
                         digest, media = item["sha256"], "image/png"
+                        overlay = re.fullmatch(r"overlay-s([0-9]+)-([A-Za-z0-9_-]+)", handle)
+                        filename = download_filename(session.task_id, overlay[2] + "_overlay", path.suffix,
+                                                     int(overlay[1])) if overlay else download_filename(
+                                                         session.task_id, handle.replace("-", "_"), path.suffix)
                     payload = path.read_bytes()
                     from ddagent.hashing import sha256_bytes
                     if sha256_bytes(payload) != digest:
                         raise ValueError("download differs from receipt")
-                    return payload, media
-                payload, media = await anyio.to_thread.run_sync(read)
+                    return payload, media, filename
+                payload, media, filename = await anyio.to_thread.run_sync(read)
                 headers = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
                            "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; frame-ancestors 'none'"}
+                if filename is not None:
+                    disposition = "inline" if media == "image/png" else "attachment"
+                    headers["Content-Disposition"] = (
+                        f'{disposition}; filename="{filename}"; filename*=UTF-8\'\'{quote(filename, safe="")}')
                 return HTMLResponse(payload, headers=headers) if media.startswith("text/html") else Response(
                     payload, media_type=media, headers=headers)
         except (OSError, ValueError, KeyError, TypeError):

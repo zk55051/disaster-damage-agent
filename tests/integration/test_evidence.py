@@ -23,6 +23,8 @@ async def test_signed_page_and_real_image_download(answer_gateway):
     # Question and numeric-ignored free text remain untrusted Jinja text.
     c.store.task(s).question = "<script>alert('synthetic')</script> Historical image?"
     value, ref = await c.chain(s)
+    vector = await c.call(s, "ras_vectorize", mask_path="@s0.mask_path", classes=[3])
+    assert vector["status"] == "ok", vector
     result = await c.call(s, "task_submit_answer", answer={"area": value, "note": "<img onerror=alert(1)>"},
                           evidence={"area": ref})
     assert result["status"] == "ok", result
@@ -40,13 +42,21 @@ async def test_signed_page_and_real_image_download(answer_gateway):
             image_url = html.unescape(image_url)
             image = await client.get(image_url)
             assert image.status_code == 200 and image.headers["content-type"] == "image/png"
+            name = assert_download_name(image, "inline")
+            assert name in {f"{s.task_id}_scene_pre_image.png", f"{s.task_id}_scene_post_image.png",
+                            f"{s.task_id}_s0_mask_path_overlay.png"}
             with Image.open(io.BytesIO(image.content)) as png:
                 assert png.size == (64, 64) and png.getextrema() != ((0, 0),) * 3
             assert (await client.get(image_url.replace("sig=", "sig=0"))).status_code == 403
-        links = re.findall(r'<a href="([^"]+)"', page.text)
-        assert links
-        for link in links:
-            assert (await client.get(html.unescape(link))).status_code == 200
+        links = re.findall(r'<a href="([^"]+)" download>', page.text)
+        assert len(links) == 2 and len(re.findall(r'<a href=', page.text)) == 2
+        for link, name, media in zip(links, (f"{s.task_id}_s0_mask_path.tif", f"{s.task_id}_s2_vector_path.geojson"),
+                                     ("application/octet-stream", "application/geo+json"), strict=True):
+            downloaded = await client.get(html.unescape(link))
+            assert downloaded.status_code == 200 and downloaded.headers["content-type"] == media
+            assert assert_download_name(downloaded, "attachment") == name
+            if media == "application/geo+json":
+                assert downloaded.json()["type"] == "FeatureCollection"
         assert (await client.get(url.replace("sig=", "sig=0"))).status_code == 403
         expired = signed_url(c.config, f"/evidence/{s.session}", int(time.time()) - 1)
         assert (await client.get(expired)).status_code == 403
@@ -77,6 +87,35 @@ async def test_signed_page_and_real_image_download(answer_gateway):
     text = json.dumps(bundle)
     assert str(c.paths.runs_root) not in text and str(c.paths.data_public) not in text and "c" * 48 not in text
     assert public_tree({"untrusted": "/artifacts/anything?exp=123&sig=abc"}, c.store, s)["untrusted"] == "[redacted path]"
+
+
+def assert_download_name(response, disposition):
+    header = response.headers["content-disposition"]
+    match = re.fullmatch(rf'{disposition}; filename="([A-Za-z0-9_-]+\.[a-z]+)"; filename\*=UTF-8\'\'(.+)', header)
+    assert match and match[1] == match[2]
+    assert all(value not in match[1] for value in ("@", "..", "/", "\\", "\r", "\n", "\x00"))
+    return match[1]
+
+
+async def test_registered_png_download_stays_inline(answer_gateway):
+    c = answer_gateway
+    s = await c.create()
+    next(r for r in c.store.inputs[s.session] if r.role == "post_image").declared.modality = "sar"
+    seg = await c.call(s, "seg_building_damage_opt_sar", pre_image_path="@in.pre_image.image_path",
+                       post_image_path="@in.post_image.image_path")
+    assert seg["status"] == "ok", seg
+    area = await c.call(s, "ras_area", mask_path=seg["result"]["mask_path"], classes=[3], pixel_size_m=.3)
+    result = await c.call(s, "task_submit_answer", answer={"area": area["result"]["area_m2"]},
+                          evidence={"area": f"@s{area['step']}.area_m2"})
+    assert result["result"]["verdict"] == "accepted"
+    app = Starlette(routes=routes(c.store))
+    url = signed_url(c.config, f"/artifacts/{s.session}/{seg['result']['mask_path']}", int(time.time()) + 60)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://127.0.0.1:0") as client:
+        image = await client.get(url)
+    assert image.status_code == 200 and image.headers["content-type"] == "image/png"
+    assert assert_download_name(image, "inline") == f"{s.task_id}_s0_mask_path.png"
+    with Image.open(io.BytesIO(image.content)) as png:
+        assert png.size == (64, 64)
 
 
 async def test_div_literal_evidence_generates_upstream_overlay(answer_gateway):

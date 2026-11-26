@@ -1,0 +1,57 @@
+{
+  "generated_at": "2026-11-26T22:45:22.858963Z",
+  "scope": "N05 development pilot only; not preregistered main results",
+  "questions": 117,
+  "event_groups": 10,
+  "repetitions": 3,
+  "planned_units": 702,
+  "actual_attempts": 702,
+  "source_metrics_sha256": "db4b245f153f841370cd98d5a47af615445d2bc71bcbe591d78485a51a7c5519",
+  "source_receipt_sha256": "8d67fdd19bf765985895aa6f5a7c29449877ea9a081576e3c6920dd12505dd5d",
+  "production_source_identity_sha256": "795d03c7f510666ca72303d6e9761f36443093650a2b289c42e80dd0092fa0fc",
+  "runtime_git_head": "942edd1b13311531efa184302cb4170d3b1cad7b",
+  "original_pilot_plan_sha256": "73a183c0d0cafdade508b54e739b03dd5fd6a90d8ec312ea85836a956a1d2469",
+  "summary_sha256": "f1224ba73e718384937565087e980022e4ae5dcb0295419ca276558d8a0f22ec",
+  "files": {
+    "aggregate.json": "8f87087a44f069bc5c7acb18b38998b2dc2a4664052e6a72cb1715878e1664a9",
+    "final_verdicts_rep3.png": "8d6610d607abe3b39a1a64b38d8d02bc10261e84c39de5b207e6f97146ec95f8",
+    "final_verdicts_rep3.svg": "cc025439d6c0ff7223f40a2bc7d90c790d215d1a7265ff00d01a4e7a0cf2dc94",
+    "group_differences_rep3.png": "a006900fccd1781d744af33bba4fcb70a2c2f07a894cd1ed7df440ce4d50fb97",
+    "group_differences_rep3.svg": "73be98fcbe3c62001a489b3186de7826215ed442319bbe1c54b428fb21a6873d",
+    "group_summary_rep3.csv": "457822043d34da2b91a1ed72710e93225c7de8991314862354db9b37d4f49bdd",
+    "guard_rejections_rep3.png": "b99f86e429be8a188c0a80f2d68faae8b0cda1c923695d90329ece6e1423f985",
+    "guard_rejections_rep3.svg": "9a99cf30d1fd9734170144e2d79f82166ea2146fb3e50c1e0b7e9d017fd00fe4",
+    "official_fields_rep3.csv": "612e7e223976a3ef1ff406a3d6acbc93288c9f7bcbaf1dab5e16ae0ae3ad9ebd",
+    "strict_metrics_rep3.csv": "a53f40560ab3e28bd9aaeaebf8682ed58cbbf2150ff89c9d79d10c38a9d3fe4f"
+  },
+  "question_level_details_included": false,
+  "actual_bill_usd": null,
+  "independent_GPU_kernel_seconds": null,
+  "summary_editorial_changes": "Clarified approved event groups and stated the observed negative accuracy result; numeric results copied from final metrics",
+  "public_SVG_text_normalization": {
+    "change": "CRLF to LF and trailing horizontal whitespace removal in public SVG copies only; normalized XML attributes, text and geometry unchanged; private source SVG and PNG bytes preserved",
+    "files": {
+      "final_verdicts_rep3.svg": {
+        "private_source_sha256": "c57e1e4e0092f3a638215fa127c67e764276a054c110acfadfc50eefee914627",
+        "public_before_sha256": "c57e1e4e0092f3a638215fa127c67e764276a054c110acfadfc50eefee914627",
+        "public_LF_sha256": "e75325cdff6ea7f8b08e39e6021a2b4453632c13b506e1de213f1beb3edb0c1a",
+        "public_LF_trimmed_sha256": "cc025439d6c0ff7223f40a2bc7d90c790d215d1a7265ff00d01a4e7a0cf2dc94",
+        "XML_geometry_and_text_unchanged": true
+      },
+      "group_differences_rep3.svg": {
+        "private_source_sha256": "9333a474b42f86a77738ebd861c5d5d3c3a056fbd14987e1a457bd1cde0d6da0",
+        "public_before_sha256": "9333a474b42f86a77738ebd861c5d5d3c3a056fbd14987e1a457bd1cde0d6da0",
+        "public_LF_sha256": "fd47efe431975281ba1549340893e9c3f814203aa7ff6841d946190965ffdd54",
+        "public_LF_trimmed_sha256": "73be98fcbe3c62001a489b3186de7826215ed442319bbe1c54b428fb21a6873d",
+        "XML_geometry_and_text_unchanged": true
+      },
+      "guard_rejections_rep3.svg": {
+        "private_source_sha256": "8701489a3697673d870d56061bdd023dcdee6e2441ae7cba3fce0f9f5cfd8329",
+        "public_before_sha256": "8701489a3697673d870d56061bdd023dcdee6e2441ae7cba3fce0f9f5cfd8329",
+        "public_LF_sha256": "3805391fb50159dae50dc299eb6e4162ae22637b38a8e2ca09e6dc6def9e6787",
+        "public_LF_trimmed_sha256": "9a99cf30d1fd9734170144e2d79f82166ea2146fb3e50c1e0b7e9d017fd00fe4",
+        "XML_geometry_and_text_unchanged": true
+      }
+    }
+  }
+}

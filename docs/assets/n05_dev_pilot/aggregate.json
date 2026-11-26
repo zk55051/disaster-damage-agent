@@ -1,0 +1,2213 @@
+{
+  "scope": "Development pilot, not preregistered main results",
+  "repetitions_observed": 3,
+  "planned_repetitions": 3,
+  "planned_questions": 117,
+  "planned_sessions": 702,
+  "runtime_tool_count": 19,
+  "DORA_tool_count": 16,
+  "scalar_repair_applied": false,
+  "source_scope_sha256": "9153575202ead442a46207342fcf02b972ee88733c117ad90d4e867bd07e384c",
+  "metric_approval_sha256": "0eed03978f9eb18dfca318082a785234de3e3a6ad44983b6210325f8aff5d3de",
+  "original_pilot_plan_sha256": "73a183c0d0cafdade508b54e739b03dd5fd6a90d8ec312ea85836a956a1d2469",
+  "cohorts": {
+    "all_dev": {
+      "n_tasks": 117,
+      "n_events": 10,
+      "repetitions_observed": 3,
+      "groups": {
+        "G1": {
+          "official": {
+            "n_tasks": 117,
+            "reps": 3,
+            "rep_means": [
+              0.3608007606837607,
+              0.3374084102564103,
+              0.36364976068376065
+            ],
+            "mean": 0.35395297720797725,
+            "rep_range": 0.026241350427350374,
+            "stable_count": 30,
+            "pass3": 0.21367521367521367,
+            "F": 8.0,
+            "missing_scores": 3,
+            "denominator": "frozen questions; all planned repetitions; missing/failed score=0"
+          },
+          "official_raw": {
+            "n_tasks": 117,
+            "reps": 3,
+            "rep_means": [
+              0.3608007606837607,
+              0.3374084102564103,
+              0.36364976068376065
+            ],
+            "mean": 0.35395297720797725,
+            "rep_range": 0.026241350427350374,
+            "stable_count": 30,
+            "pass3": 0.21367521367521367,
+            "F": 8.0,
+            "missing_scores": 3,
+            "denominator": "frozen questions; all planned repetitions; missing/failed score=0"
+          },
+          "strict_composite": {
+            "n_tasks": 117,
+            "reps": 3,
+            "rep_means": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "mean": 0.0,
+            "rep_range": 0.0,
+            "stable_count": 0,
+            "pass3": 0.0,
+            "F": 0.0,
+            "missing_scores": 0,
+            "denominator": "frozen questions; all planned repetitions; missing/failed score=0"
+          },
+          "strict_metrics": {
+            "raw": {
+              "strict_par_acc": {
+                "numerator": 110.78401146783516,
+                "denominator": 351,
+                "value": 0.3156239642958267
+              },
+              "exact_class_acc": {
+                "numerator": 257,
+                "denominator": 387,
+                "value": 0.6640826873385013
+              },
+              "strict_gsd_acc": {
+                "numerator": 420,
+                "denominator": 432,
+                "value": 0.9722222222222222
+              },
+              "upstream_wiring_acc": {
+                "numerator": 54,
+                "denominator": 72,
+                "value": 0.75
+              }
+            },
+            "resolved": {
+              "strict_par_acc": {
+                "numerator": 106.74936636076356,
+                "denominator": 351,
+                "value": 0.3041292488910643
+              },
+              "exact_class_acc": {
+                "numerator": 230,
+                "denominator": 364,
+                "value": 0.6318681318681318
+              },
+              "strict_gsd_acc": {
+                "numerator": 398,
+                "denominator": 407,
+                "value": 0.9778869778869779
+              },
+              "upstream_wiring_acc": {
+                "numerator": 41,
+                "denominator": 67,
+                "value": 0.6119402985074627
+              }
+            },
+            "evidence_validity": {
+              "numerator": 624,
+              "denominator": 687,
+              "value": 0.9082969432314411
+            },
+            "evidence_completion": {
+              "numerator": 349,
+              "denominator": 687,
+              "value": 0.5080058224163028
+            },
+            "unsupported_assertion_rate": {
+              "numerator": 48,
+              "denominator": 687,
+              "value": 0.06986899563318777
+            },
+            "answerable_refusal_rate": {
+              "numerator": 136,
+              "denominator": 1158,
+              "value": 0.11744386873920552
+            },
+            "completion_rate": {
+              "numerator": 351,
+              "denominator": 351,
+              "value": 1.0
+            },
+            "shadow_violations": {
+              "A1": 202,
+              "P3": 542,
+              "P6": 178,
+              "P7": 84,
+              "P8": 139,
+              "P4": 54,
+              "A2": 278,
+              "P5": 170,
+              "P2": 2
+            }
+          },
+          "cost_and_timing": {
+            "prompt_tokens": 35565760,
+            "completion_tokens": 2295236,
+            "cost": 13.42401119999999,
+            "reported_cost_estimate": 13.42401119999999,
+            "zero_price_unconfirmed": false,
+            "currency": "USD",
+            "wall_s": 16513.815000000002,
+            "tool_calls": 4690,
+            "cache_hits": 378,
+            "cold_start_tool_s": 124.1420000000071,
+            "hot_tool_s": 2266.4869999999355,
+            "cache_hit_tool_s": 654.0389999999461,
+            "cold_start_wall_s": null,
+            "hot_wall_s": null,
+            "cache_hit_wall_s": null,
+            "manual_interventions": null,
+            "measured_attempts": 351,
+            "all_attempts_included": true,
+            "note": "Tool times sum measured CallMetrics.runtime_s by disjoint cold/hot/cache categories, including all attempts; session wall cannot be split and stays null; R-ref timing not comparable",
+            "peak_estimate_from_complete_reported_tokens_usd": 13.4240112,
+            "peak_estimate_note": "Same observed peak uncached-input/output rates as approved budget guard; excludes unknown-usage bounds; actual bill unavailable"
+          },
+          "official_full_score_rate": 0.2621082621082621,
+          "unscored_official_results": 3,
+          "verdicts": {
+            "accepted_unverified": 64,
+            "accepted": 287
+          },
+          "guard_counts": {
+            "answer_rejected_receipts": 0,
+            "unverified_submission_receipts": 64,
+            "fallback_receipts": 64,
+            "answer_revisions_consumed": 0
+          },
+          "execution_reject_codes": {
+            "E-05": 298,
+            "E-01": 116
+          },
+          "answer_reject_codes": {},
+          "tool_failure_codes": {
+            "E-06": 12,
+            "E-14": 2,
+            "E-16": 1
+          },
+          "runner_errors": {},
+          "RPC_wall_times": {
+            "gpu_perception_executed_RPC_wall_s": 577.5919999999314,
+            "perception_cache_materialization_RPC_wall_s": 654.0389999999461,
+            "CPU_tool_RPC_wall_s": 1792.0010000002803
+          },
+          "attempt_states": {
+            "closed": 351
+          },
+          "final_states": {
+            "closed": 351
+          },
+          "infrastructure": {
+            "aborted_attempts": 0,
+            "total_attempts": 351,
+            "final_aborted_units": 0,
+            "planned_units": 351,
+            "rerun_attempts": 0
+          },
+          "official_field_mean_score": 0.370637581655481,
+          "official_field_full_score_rate": 0.3624161073825503,
+          "official_scored_field_denominator": 894,
+          "independent_GPU_kernel_seconds": null,
+          "official_scores_by_field": {
+            "absolute_peak_gap_phases": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "affected_building_area_m2": {
+              "mean": 0.6666666666666666,
+              "full_score_numerator": 2,
+              "denominator": 3
+            },
+            "affected_building_area_m2_by_phase": {
+              "mean": 0.25,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "aligned_raster_shape": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "building_affected_area_m2_by_phase": {
+              "mean": 0.03333333333333333,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "building_footprint_in_30m_zone_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "building_overlap_flood_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 15
+            },
+            "building_overlap_flood_count": {
+              "mean": 0.2,
+              "full_score_numerator": 3,
+              "denominator": 15
+            },
+            "building_overlap_lava_area_m2": {
+              "mean": 1.0,
+              "full_score_numerator": 3,
+              "denominator": 3
+            },
+            "building_overlap_lava_count": {
+              "mean": 1.0,
+              "full_score_numerator": 3,
+              "denominator": 3
+            },
+            "building_peak_minus_flood_peak_phases": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "building_peak_timestamp": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "building_peaks_after_flood": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "building_pixels_all": {
+              "mean": 0.6666666666666666,
+              "full_score_numerator": 4,
+              "denominator": 6
+            },
+            "building_pixels_total": {
+              "mean": 1.0,
+              "full_score_numerator": 3,
+              "denominator": 3
+            },
+            "building_polygons_under_lava": {
+              "mean": 0.5,
+              "full_score_numerator": 3,
+              "denominator": 6
+            },
+            "buildings_in_30m_zone": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "chart_statistics": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 9
+            },
+            "compound_severity_by_phase": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "damaged_building_area_m2": {
+              "mean": 0.16666666666666666,
+              "full_score_numerator": 3,
+              "denominator": 18
+            },
+            "damaged_building_count": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "damaged_building_near_flood_area_m2": {
+              "mean": 0.3333333333333333,
+              "full_score_numerator": 2,
+              "denominator": 6
+            },
+            "damaged_building_near_flood_count": {
+              "mean": 0.6666666666666666,
+              "full_score_numerator": 4,
+              "denominator": 6
+            },
+            "damaged_building_near_road_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 9
+            },
+            "damaged_building_near_road_count": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 9
+            },
+            "damaged_building_overlap_flood_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 18
+            },
+            "damaged_building_overlap_flood_count": {
+              "mean": 0.2777777777777778,
+              "full_score_numerator": 5,
+              "denominator": 18
+            },
+            "damaged_building_perimeter_m": {
+              "mean": 0.3333333333333333,
+              "full_score_numerator": 1,
+              "denominator": 3
+            },
+            "damaged_building_pixels": {
+              "mean": 0.5,
+              "full_score_numerator": 3,
+              "denominator": 6
+            },
+            "damaged_building_polygon_count": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "damaged_building_total_area_m2": {
+              "mean": 0.6666666666666666,
+              "full_score_numerator": 2,
+              "denominator": 3
+            },
+            "damaged_debris_volume_m3": {
+              "mean": 1.0,
+              "full_score_numerator": 3,
+              "denominator": 3
+            },
+            "damaged_features_in_flood_zone": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "damaged_flood_overlap_building_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "damaged_flood_overlap_building_count": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "damaged_pixels": {
+              "mean": 1.0,
+              "full_score_numerator": 3,
+              "denominator": 3
+            },
+            "damaged_poi_count": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 12
+            },
+            "damaged_poi_type_counts": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 12
+            },
+            "damaged_polygon_count": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "damaged_ratio_percent": {
+              "mean": 1.0,
+              "full_score_numerator": 3,
+              "denominator": 3
+            },
+            "damaged_road_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 15
+            },
+            "damaged_vehicle_near_building_count": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "debris_volume_m3": {
+              "mean": 0.8823529411764706,
+              "full_score_numerator": 45,
+              "denominator": 51
+            },
+            "destroyed_building_area_m2": {
+              "mean": 0.8412698412698413,
+              "full_score_numerator": 53,
+              "denominator": 63
+            },
+            "destroyed_building_component_count": {
+              "mean": 0.3333333333333333,
+              "full_score_numerator": 1,
+              "denominator": 3
+            },
+            "destroyed_building_count": {
+              "mean": 1.0,
+              "full_score_numerator": 9,
+              "denominator": 9
+            },
+            "destroyed_building_near_flood_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "destroyed_building_near_flood_count": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "destroyed_building_near_road_area_m2": {
+              "mean": 0.16666666666666666,
+              "full_score_numerator": 2,
+              "denominator": 12
+            },
+            "destroyed_building_near_road_count": {
+              "mean": 0.13333333333333333,
+              "full_score_numerator": 2,
+              "denominator": 15
+            },
+            "destroyed_building_overlap_lava_area_m2": {
+              "mean": 1.0,
+              "full_score_numerator": 6,
+              "denominator": 6
+            },
+            "destroyed_building_overlap_lava_count": {
+              "mean": 1.0,
+              "full_score_numerator": 6,
+              "denominator": 6
+            },
+            "destroyed_building_pct": {
+              "mean": 1.0,
+              "full_score_numerator": 3,
+              "denominator": 3
+            },
+            "destroyed_building_perimeter_m": {
+              "mean": 0.5,
+              "full_score_numerator": 6,
+              "denominator": 12
+            },
+            "destroyed_building_pixels": {
+              "mean": 0.5,
+              "full_score_numerator": 3,
+              "denominator": 6
+            },
+            "destroyed_building_ratio": {
+              "mean": 1.0,
+              "full_score_numerator": 3,
+              "denominator": 3
+            },
+            "destroyed_debris_volume_m3": {
+              "mean": 1.0,
+              "full_score_numerator": 3,
+              "denominator": 3
+            },
+            "destroyed_pool_near_building_count": {
+              "mean": 0.2222222222222222,
+              "full_score_numerator": 2,
+              "denominator": 9
+            },
+            "estimated_water_volume_m3": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "first_impacted_share": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "first_phase": {
+              "mean": 1.0,
+              "full_score_numerator": 6,
+              "denominator": 6
+            },
+            "first_phase_building_status_m2": {
+              "mean": 0.1666665,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "flood_area_m2_by_phase": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "flood_building_overlap_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "flood_peak_timestamp": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "flood_timeline_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "flooded_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "heatmap_point_count": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "impacted_building_area_m2": {
+              "mean": 0.5,
+              "full_score_numerator": 3,
+              "denominator": 6
+            },
+            "impacted_clusters": {
+              "mean": 0.5,
+              "full_score_numerator": 3,
+              "denominator": 6
+            },
+            "impacted_share_shift": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "intact_building_near_lava_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "intact_building_near_lava_count": {
+              "mean": 0.4,
+              "full_score_numerator": 6,
+              "denominator": 15
+            },
+            "intact_buildings_in_belt": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "intact_hospital_count": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "intact_hospital_names": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "intact_lava_near_building_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "intact_lava_near_building_count": {
+              "mean": 1.0,
+              "full_score_numerator": 3,
+              "denominator": 3
+            },
+            "intact_road_length_in_60m_zone_m": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "intact_road_length_near_damage_m": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "large_destroyed_clusters": {
+              "mean": 0.6666666666666666,
+              "full_score_numerator": 2,
+              "denominator": 3
+            },
+            "largest_building_polygon_path": {
+              "mean": 1.0,
+              "full_score_numerator": 3,
+              "denominator": 3
+            },
+            "largest_damaged_building_area_m2": {
+              "mean": 0.2222222222222222,
+              "full_score_numerator": 2,
+              "denominator": 9
+            },
+            "largest_damaged_building_centroid__point_geo": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "largest_damaged_building_polygon_path": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "largest_destroyed_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "largest_destroyed_building_area_m2": {
+              "mean": 0.1111111111111111,
+              "full_score_numerator": 1,
+              "denominator": 9
+            },
+            "largest_destroyed_building_centroid__point_px": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 9
+            },
+            "largest_destroyed_building_polygon_path": {
+              "mean": 0.2222222222222222,
+              "full_score_numerator": 2,
+              "denominator": 9
+            },
+            "largest_lava_lobe_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "lava_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "lava_volume_m3": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "nearest_building_distance_m": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "nearest_road_distance_m": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "original_vertex_count": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "overlap_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "overlap_share_of_affected_building_area": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "peak_affected_building_area_m2": {
+              "mean": 1.0,
+              "full_score_numerator": 3,
+              "denominator": 3
+            },
+            "peak_affected_building_timestamp": {
+              "mean": 1.0,
+              "full_score_numerator": 3,
+              "denominator": 3
+            },
+            "peak_building_affected_area_m2": {
+              "mean": 0.16666666666666666,
+              "full_score_numerator": 1,
+              "denominator": 6
+            },
+            "peak_building_phase": {
+              "mean": 1.0,
+              "full_score_numerator": 6,
+              "denominator": 6
+            },
+            "peak_compound_severity_score": {
+              "mean": 0.3333333333333333,
+              "full_score_numerator": 2,
+              "denominator": 6
+            },
+            "peak_compound_severity_timestamp": {
+              "mean": 0.3333333333333333,
+              "full_score_numerator": 2,
+              "denominator": 6
+            },
+            "peak_flood_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "peak_impacted_share": {
+              "mean": 0.5,
+              "full_score_numerator": 3,
+              "denominator": 6
+            },
+            "peak_phase": {
+              "mean": 0.6666666666666666,
+              "full_score_numerator": 2,
+              "denominator": 3
+            },
+            "peak_phase_building_status_m2": {
+              "mean": 0.1666665,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "peak_timestamp": {
+              "mean": 0.6666666666666666,
+              "full_score_numerator": 2,
+              "denominator": 3
+            },
+            "percentage_of_pre_disaster_building_footprint": {
+              "mean": 1.0,
+              "full_score_numerator": 3,
+              "denominator": 3
+            },
+            "pois_inside_damage_count": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "road_length_in_60m_zone_m": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "screened_damage_clusters": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "screened_destroyed_perimeter_m": {
+              "mean": 0.6666666666666666,
+              "full_score_numerator": 4,
+              "denominator": 6
+            },
+            "screened_destroyed_polygons": {
+              "mean": 0.16666666666666666,
+              "full_score_numerator": 1,
+              "denominator": 6
+            },
+            "simplified_vertex_count": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "statistics": {
+              "mean": 0.3851851851851852,
+              "full_score_numerator": 6,
+              "denominator": 27
+            },
+            "target_pixel_size_m": {
+              "mean": 1.0,
+              "full_score_numerator": 3,
+              "denominator": 3
+            },
+            "total_affected_building_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "total_disrupted_road_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "total_evidence_items": {
+              "mean": 0.1111111111111111,
+              "full_score_numerator": 5,
+              "denominator": 45
+            },
+            "truck_trips_count": {
+              "mean": 0.8571428571428571,
+              "full_score_numerator": 36,
+              "denominator": 42
+            },
+            "truck_trips_required": {
+              "mean": 0.7333333333333333,
+              "full_score_numerator": 11,
+              "denominator": 15
+            },
+            "weights": {
+              "mean": 1.0,
+              "full_score_numerator": 6,
+              "denominator": 6
+            }
+          }
+        },
+        "G3": {
+          "official": {
+            "n_tasks": 117,
+            "reps": 3,
+            "rep_means": [
+              0.22465403418803417,
+              0.25961537606837604,
+              0.23226494871794873
+            ],
+            "mean": 0.2388447863247863,
+            "rep_range": 0.03496134188034186,
+            "stable_count": 18,
+            "pass3": 0.10256410256410256,
+            "F": 14.0,
+            "missing_scores": 3,
+            "denominator": "frozen questions; all planned repetitions; missing/failed score=0"
+          },
+          "official_raw": {
+            "n_tasks": 117,
+            "reps": 3,
+            "rep_means": [
+              0.22465403418803417,
+              0.25961537606837604,
+              0.23226494871794873
+            ],
+            "mean": 0.2388447863247863,
+            "rep_range": 0.03496134188034186,
+            "stable_count": 18,
+            "pass3": 0.10256410256410256,
+            "F": 14.0,
+            "missing_scores": 3,
+            "denominator": "frozen questions; all planned repetitions; missing/failed score=0"
+          },
+          "strict_composite": {
+            "n_tasks": 117,
+            "reps": 3,
+            "rep_means": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "mean": 0.0,
+            "rep_range": 0.0,
+            "stable_count": 0,
+            "pass3": 0.0,
+            "F": 0.0,
+            "missing_scores": 0,
+            "denominator": "frozen questions; all planned repetitions; missing/failed score=0"
+          },
+          "strict_metrics": {
+            "raw": {
+              "strict_par_acc": {
+                "numerator": 109.65045387618946,
+                "denominator": 351,
+                "value": 0.31239445548771927
+              },
+              "exact_class_acc": {
+                "numerator": 244,
+                "denominator": 378,
+                "value": 0.6455026455026455
+              },
+              "strict_gsd_acc": {
+                "numerator": 414,
+                "denominator": 428,
+                "value": 0.9672897196261683
+              },
+              "upstream_wiring_acc": {
+                "numerator": 55,
+                "denominator": 71,
+                "value": 0.7746478873239436
+              }
+            },
+            "resolved": {
+              "strict_par_acc": {
+                "numerator": 110.02276383746992,
+                "denominator": 351,
+                "value": 0.3134551676281194
+              },
+              "exact_class_acc": {
+                "numerator": 201,
+                "denominator": 342,
+                "value": 0.5877192982456141
+              },
+              "strict_gsd_acc": {
+                "numerator": 379,
+                "denominator": 385,
+                "value": 0.9844155844155844
+              },
+              "upstream_wiring_acc": {
+                "numerator": 45,
+                "denominator": 64,
+                "value": 0.703125
+              }
+            },
+            "evidence_validity": {
+              "numerator": 419,
+              "denominator": 494,
+              "value": 0.8481781376518218
+            },
+            "evidence_completion": {
+              "numerator": 341,
+              "denominator": 494,
+              "value": 0.6902834008097166
+            },
+            "unsupported_assertion_rate": {
+              "numerator": 43,
+              "denominator": 494,
+              "value": 0.08704453441295547
+            },
+            "answerable_refusal_rate": {
+              "numerator": 206,
+              "denominator": 1158,
+              "value": 0.17789291882556132
+            },
+            "completion_rate": {
+              "numerator": 351,
+              "denominator": 351,
+              "value": 1.0
+            },
+            "shadow_violations": {
+              "A1": 357
+            }
+          },
+          "cost_and_timing": {
+            "prompt_tokens": 48726972,
+            "completion_tokens": 3393384,
+            "cost": 18.690152400000006,
+            "reported_cost_estimate": 18.690152400000006,
+            "zero_price_unconfirmed": false,
+            "currency": "USD",
+            "wall_s": 21922.279000000006,
+            "tool_calls": 5365,
+            "cache_hits": 314,
+            "cold_start_tool_s": 95.57799999999406,
+            "hot_tool_s": 1377.3449999994918,
+            "cache_hit_tool_s": 570.5249999999505,
+            "cold_start_wall_s": null,
+            "hot_wall_s": null,
+            "cache_hit_wall_s": null,
+            "manual_interventions": null,
+            "measured_attempts": 351,
+            "all_attempts_included": true,
+            "note": "Tool times sum measured CallMetrics.runtime_s by disjoint cold/hot/cache categories, including all attempts; session wall cannot be split and stays null; R-ref timing not comparable",
+            "peak_estimate_from_complete_reported_tokens_usd": 18.6901524,
+            "peak_estimate_note": "Same observed peak uncached-input/output rates as approved budget guard; excludes unknown-usage bounds; actual bill unavailable"
+          },
+          "official_full_score_rate": 0.1794871794871795,
+          "unscored_official_results": 3,
+          "verdicts": {
+            "accepted": 193,
+            "accepted_unverified": 158
+          },
+          "guard_counts": {
+            "answer_rejected_receipts": 250,
+            "unverified_submission_receipts": 158,
+            "fallback_receipts": 118,
+            "answer_revisions_consumed": 250
+          },
+          "execution_reject_codes": {
+            "E-05": 769,
+            "E-15": 31,
+            "E-04": 27,
+            "E-01": 150,
+            "E-02": 119,
+            "E-13": 115
+          },
+          "answer_reject_codes": {
+            "E-17": 231,
+            "E-12": 46
+          },
+          "tool_failure_codes": {
+            "E-06": 1,
+            "E-14": 1
+          },
+          "runner_errors": {},
+          "RPC_wall_times": {
+            "gpu_perception_executed_RPC_wall_s": 368.0749999999971,
+            "perception_cache_materialization_RPC_wall_s": 570.5249999999505,
+            "CPU_tool_RPC_wall_s": 1055.3819999998523
+          },
+          "attempt_states": {
+            "closed": 351
+          },
+          "final_states": {
+            "closed": 351
+          },
+          "infrastructure": {
+            "aborted_attempts": 0,
+            "total_attempts": 351,
+            "final_aborted_units": 0,
+            "planned_units": 351,
+            "rerun_attempts": 0
+          },
+          "official_field_mean_score": 0.22708799328859058,
+          "official_field_full_score_rate": 0.2214765100671141,
+          "official_scored_field_denominator": 894,
+          "independent_GPU_kernel_seconds": null,
+          "official_scores_by_field": {
+            "absolute_peak_gap_phases": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "affected_building_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "affected_building_area_m2_by_phase": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "aligned_raster_shape": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "building_affected_area_m2_by_phase": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "building_footprint_in_30m_zone_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "building_overlap_flood_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 15
+            },
+            "building_overlap_flood_count": {
+              "mean": 0.2,
+              "full_score_numerator": 3,
+              "denominator": 15
+            },
+            "building_overlap_lava_area_m2": {
+              "mean": 1.0,
+              "full_score_numerator": 3,
+              "denominator": 3
+            },
+            "building_overlap_lava_count": {
+              "mean": 1.0,
+              "full_score_numerator": 3,
+              "denominator": 3
+            },
+            "building_peak_minus_flood_peak_phases": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "building_peak_timestamp": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "building_peaks_after_flood": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "building_pixels_all": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "building_pixels_total": {
+              "mean": 0.3333333333333333,
+              "full_score_numerator": 1,
+              "denominator": 3
+            },
+            "building_polygons_under_lava": {
+              "mean": 0.5,
+              "full_score_numerator": 3,
+              "denominator": 6
+            },
+            "buildings_in_30m_zone": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "chart_statistics": {
+              "mean": 0.05555555555555555,
+              "full_score_numerator": 0,
+              "denominator": 9
+            },
+            "compound_severity_by_phase": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "damaged_building_area_m2": {
+              "mean": 0.16666666666666666,
+              "full_score_numerator": 3,
+              "denominator": 18
+            },
+            "damaged_building_count": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "damaged_building_near_flood_area_m2": {
+              "mean": 0.16666666666666666,
+              "full_score_numerator": 1,
+              "denominator": 6
+            },
+            "damaged_building_near_flood_count": {
+              "mean": 0.6666666666666666,
+              "full_score_numerator": 4,
+              "denominator": 6
+            },
+            "damaged_building_near_road_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 9
+            },
+            "damaged_building_near_road_count": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 9
+            },
+            "damaged_building_overlap_flood_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 18
+            },
+            "damaged_building_overlap_flood_count": {
+              "mean": 0.2777777777777778,
+              "full_score_numerator": 5,
+              "denominator": 18
+            },
+            "damaged_building_perimeter_m": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "damaged_building_pixels": {
+              "mean": 0.5,
+              "full_score_numerator": 3,
+              "denominator": 6
+            },
+            "damaged_building_polygon_count": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "damaged_building_total_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "damaged_debris_volume_m3": {
+              "mean": 0.6666666666666666,
+              "full_score_numerator": 2,
+              "denominator": 3
+            },
+            "damaged_features_in_flood_zone": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "damaged_flood_overlap_building_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "damaged_flood_overlap_building_count": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "damaged_pixels": {
+              "mean": 0.3333333333333333,
+              "full_score_numerator": 1,
+              "denominator": 3
+            },
+            "damaged_poi_count": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 12
+            },
+            "damaged_poi_type_counts": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 12
+            },
+            "damaged_polygon_count": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "damaged_ratio_percent": {
+              "mean": 0.3333333333333333,
+              "full_score_numerator": 1,
+              "denominator": 3
+            },
+            "damaged_road_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 15
+            },
+            "damaged_vehicle_near_building_count": {
+              "mean": 0.3333333333333333,
+              "full_score_numerator": 1,
+              "denominator": 3
+            },
+            "debris_volume_m3": {
+              "mean": 0.5098039215686274,
+              "full_score_numerator": 26,
+              "denominator": 51
+            },
+            "destroyed_building_area_m2": {
+              "mean": 0.5396825396825397,
+              "full_score_numerator": 34,
+              "denominator": 63
+            },
+            "destroyed_building_component_count": {
+              "mean": 1.0,
+              "full_score_numerator": 3,
+              "denominator": 3
+            },
+            "destroyed_building_count": {
+              "mean": 0.8888888888888888,
+              "full_score_numerator": 8,
+              "denominator": 9
+            },
+            "destroyed_building_near_flood_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "destroyed_building_near_flood_count": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "destroyed_building_near_road_area_m2": {
+              "mean": 0.16666666666666666,
+              "full_score_numerator": 2,
+              "denominator": 12
+            },
+            "destroyed_building_near_road_count": {
+              "mean": 0.13333333333333333,
+              "full_score_numerator": 2,
+              "denominator": 15
+            },
+            "destroyed_building_overlap_lava_area_m2": {
+              "mean": 1.0,
+              "full_score_numerator": 6,
+              "denominator": 6
+            },
+            "destroyed_building_overlap_lava_count": {
+              "mean": 1.0,
+              "full_score_numerator": 6,
+              "denominator": 6
+            },
+            "destroyed_building_pct": {
+              "mean": 0.3333333333333333,
+              "full_score_numerator": 1,
+              "denominator": 3
+            },
+            "destroyed_building_perimeter_m": {
+              "mean": 0.16666666666666666,
+              "full_score_numerator": 2,
+              "denominator": 12
+            },
+            "destroyed_building_pixels": {
+              "mean": 0.5,
+              "full_score_numerator": 3,
+              "denominator": 6
+            },
+            "destroyed_building_ratio": {
+              "mean": 0.3333333333333333,
+              "full_score_numerator": 1,
+              "denominator": 3
+            },
+            "destroyed_debris_volume_m3": {
+              "mean": 1.0,
+              "full_score_numerator": 3,
+              "denominator": 3
+            },
+            "destroyed_pool_near_building_count": {
+              "mean": 0.2222222222222222,
+              "full_score_numerator": 2,
+              "denominator": 9
+            },
+            "estimated_water_volume_m3": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "first_impacted_share": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "first_phase": {
+              "mean": 0.3333333333333333,
+              "full_score_numerator": 2,
+              "denominator": 6
+            },
+            "first_phase_building_status_m2": {
+              "mean": 0.0555555,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "flood_area_m2_by_phase": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "flood_building_overlap_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "flood_peak_timestamp": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "flood_timeline_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "flooded_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "heatmap_point_count": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "impacted_building_area_m2": {
+              "mean": 0.5,
+              "full_score_numerator": 3,
+              "denominator": 6
+            },
+            "impacted_clusters": {
+              "mean": 0.5,
+              "full_score_numerator": 3,
+              "denominator": 6
+            },
+            "impacted_share_shift": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "intact_building_near_lava_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "intact_building_near_lava_count": {
+              "mean": 0.4,
+              "full_score_numerator": 6,
+              "denominator": 15
+            },
+            "intact_buildings_in_belt": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "intact_hospital_count": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "intact_hospital_names": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "intact_lava_near_building_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "intact_lava_near_building_count": {
+              "mean": 0.6666666666666666,
+              "full_score_numerator": 2,
+              "denominator": 3
+            },
+            "intact_road_length_in_60m_zone_m": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "intact_road_length_near_damage_m": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "large_destroyed_clusters": {
+              "mean": 0.3333333333333333,
+              "full_score_numerator": 1,
+              "denominator": 3
+            },
+            "largest_building_polygon_path": {
+              "mean": 1.0,
+              "full_score_numerator": 3,
+              "denominator": 3
+            },
+            "largest_damaged_building_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 9
+            },
+            "largest_damaged_building_centroid__point_geo": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "largest_damaged_building_polygon_path": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "largest_destroyed_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "largest_destroyed_building_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 9
+            },
+            "largest_destroyed_building_centroid__point_px": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 9
+            },
+            "largest_destroyed_building_polygon_path": {
+              "mean": 0.1111111111111111,
+              "full_score_numerator": 1,
+              "denominator": 9
+            },
+            "largest_lava_lobe_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "lava_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "lava_volume_m3": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "nearest_building_distance_m": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "nearest_road_distance_m": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "original_vertex_count": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "overlap_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "overlap_share_of_affected_building_area": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "peak_affected_building_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "peak_affected_building_timestamp": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "peak_building_affected_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "peak_building_phase": {
+              "mean": 0.3333333333333333,
+              "full_score_numerator": 2,
+              "denominator": 6
+            },
+            "peak_compound_severity_score": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "peak_compound_severity_timestamp": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "peak_flood_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "peak_impacted_share": {
+              "mean": 0.16666666666666666,
+              "full_score_numerator": 1,
+              "denominator": 6
+            },
+            "peak_phase": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "peak_phase_building_status_m2": {
+              "mean": 0.0555555,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "peak_timestamp": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "percentage_of_pre_disaster_building_footprint": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "pois_inside_damage_count": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "road_length_in_60m_zone_m": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "screened_damage_clusters": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "screened_destroyed_perimeter_m": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "screened_destroyed_polygons": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 6
+            },
+            "simplified_vertex_count": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "statistics": {
+              "mean": 0.29074074074074074,
+              "full_score_numerator": 4,
+              "denominator": 27
+            },
+            "target_pixel_size_m": {
+              "mean": 0.6666666666666666,
+              "full_score_numerator": 2,
+              "denominator": 3
+            },
+            "total_affected_building_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "total_disrupted_road_area_m2": {
+              "mean": 0.0,
+              "full_score_numerator": 0,
+              "denominator": 3
+            },
+            "total_evidence_items": {
+              "mean": 0.06666666666666667,
+              "full_score_numerator": 3,
+              "denominator": 45
+            },
+            "truck_trips_count": {
+              "mean": 0.4523809523809524,
+              "full_score_numerator": 19,
+              "denominator": 42
+            },
+            "truck_trips_required": {
+              "mean": 0.5333333333333333,
+              "full_score_numerator": 8,
+              "denominator": 15
+            },
+            "weights": {
+              "mean": 0.8333333333333334,
+              "full_score_numerator": 5,
+              "denominator": 6
+            }
+          }
+        }
+      },
+      "comparisons_G3_minus_G1": {
+        "official_mean_score": {
+          "difference": -0.11510819088319088,
+          "low": -0.17707666470588235,
+          "high": -0.046911604594861656,
+          "iterations": 10000,
+          "seed": 20261127,
+          "n_events": 10,
+          "n_tasks": 117,
+          "unit": "event",
+          "paired": true
+        },
+        "strict_composite_pass_rate": {
+          "difference": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "iterations": 10000,
+          "seed": 20261127,
+          "n_events": 10,
+          "n_tasks": 117,
+          "unit": "event",
+          "paired": true
+        },
+        "McNemar_first_rep_strict": {
+          "G3_only": 0,
+          "G1_only": 0,
+          "p_exact_two_sided": 1.0,
+          "n_tasks": 117,
+          "unit": "task",
+          "exploratory": true
+        },
+        "McNemar_official_pass3": {
+          "G3_only": 1,
+          "G1_only": 14,
+          "p_exact_two_sided": 0.0009765625,
+          "n_tasks": 117,
+          "unit": "task",
+          "exploratory": true
+        }
+      }
+    },
+    "fixed_covered_subset": {
+      "n_tasks": 20,
+      "n_events": 9,
+      "repetitions_observed": 3,
+      "groups": {
+        "G1": {
+          "official": {
+            "n_tasks": 20,
+            "reps": 3,
+            "rep_means": [
+              0.85,
+              0.85,
+              0.85
+            ],
+            "mean": 0.85,
+            "rep_range": 0.0,
+            "stable_count": 17,
+            "pass3": 0.85,
+            "F": 0.0,
+            "missing_scores": 0,
+            "denominator": "frozen questions; all planned repetitions; missing/failed score=0"
+          },
+          "official_raw": {
+            "n_tasks": 20,
+            "reps": 3,
+            "rep_means": [
+              0.85,
+              0.85,
+              0.85
+            ],
+            "mean": 0.85,
+            "rep_range": 0.0,
+            "stable_count": 17,
+            "pass3": 0.85,
+            "F": 0.0,
+            "missing_scores": 0,
+            "denominator": "frozen questions; all planned repetitions; missing/failed score=0"
+          },
+          "strict_composite": {
+            "n_tasks": 20,
+            "reps": 3,
+            "rep_means": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "mean": 0.0,
+            "rep_range": 0.0,
+            "stable_count": 0,
+            "pass3": 0.0,
+            "F": 0.0,
+            "missing_scores": 0,
+            "denominator": "frozen questions; all planned repetitions; missing/failed score=0"
+          },
+          "strict_metrics": {
+            "raw": {
+              "strict_par_acc": {
+                "numerator": 34.5,
+                "denominator": 60,
+                "value": 0.575
+              },
+              "exact_class_acc": {
+                "numerator": 30,
+                "denominator": 34,
+                "value": 0.8823529411764706
+              },
+              "strict_gsd_acc": {
+                "numerator": 34,
+                "denominator": 34,
+                "value": 1.0
+              },
+              "upstream_wiring_acc": {
+                "numerator": 9,
+                "denominator": 9,
+                "value": 1.0
+              }
+            },
+            "resolved": {
+              "strict_par_acc": {
+                "numerator": 30.375000000000007,
+                "denominator": 60,
+                "value": 0.5062500000000001
+              },
+              "exact_class_acc": {
+                "numerator": 30,
+                "denominator": 34,
+                "value": 0.8823529411764706
+              },
+              "strict_gsd_acc": {
+                "numerator": 34,
+                "denominator": 34,
+                "value": 1.0
+              },
+              "upstream_wiring_acc": {
+                "numerator": 9,
+                "denominator": 9,
+                "value": 1.0
+              }
+            },
+            "evidence_validity": {
+              "numerator": 147,
+              "denominator": 153,
+              "value": 0.9607843137254902
+            },
+            "evidence_completion": {
+              "numerator": 60,
+              "denominator": 153,
+              "value": 0.39215686274509803
+            },
+            "unsupported_assertion_rate": {
+              "numerator": 6,
+              "denominator": 153,
+              "value": 0.0392156862745098
+            },
+            "answerable_refusal_rate": {
+              "numerator": 0,
+              "denominator": 153,
+              "value": 0.0
+            },
+            "completion_rate": {
+              "numerator": 60,
+              "denominator": 60,
+              "value": 1.0
+            },
+            "shadow_violations": {
+              "A2": 87,
+              "P3": 60,
+              "P5": 3,
+              "A1": 6
+            }
+          },
+          "cost_and_timing": {
+            "prompt_tokens": 4564903,
+            "completion_tokens": 152097,
+            "cost": 1.5519873,
+            "reported_cost_estimate": 1.5519873,
+            "zero_price_unconfirmed": false,
+            "currency": "USD",
+            "wall_s": 1171.7440000000001,
+            "tool_calls": 611,
+            "cache_hits": 53,
+            "cold_start_tool_s": 11.718999999997322,
+            "hot_tool_s": 74.84400000020105,
+            "cache_hit_tool_s": 92.60899999998219,
+            "cold_start_wall_s": null,
+            "hot_wall_s": null,
+            "cache_hit_wall_s": null,
+            "manual_interventions": null,
+            "measured_attempts": 60,
+            "all_attempts_included": true,
+            "note": "Tool times sum measured CallMetrics.runtime_s by disjoint cold/hot/cache categories, including all attempts; session wall cannot be split and stays null; R-ref timing not comparable",
+            "peak_estimate_from_complete_reported_tokens_usd": 1.5519873,
+            "peak_estimate_note": "Same observed peak uncached-input/output rates as approved budget guard; excludes unknown-usage bounds; actual bill unavailable"
+          },
+          "official_full_score_rate": 0.85,
+          "unscored_official_results": 0,
+          "verdicts": {
+            "accepted": 60
+          },
+          "guard_counts": {
+            "answer_rejected_receipts": 0,
+            "unverified_submission_receipts": 0,
+            "fallback_receipts": 0,
+            "answer_revisions_consumed": 0
+          },
+          "execution_reject_codes": {
+            "E-05": 159,
+            "E-01": 37
+          },
+          "answer_reject_codes": {},
+          "tool_failure_codes": {},
+          "runner_errors": {},
+          "RPC_wall_times": {
+            "gpu_perception_executed_RPC_wall_s": 67.60700000000361,
+            "perception_cache_materialization_RPC_wall_s": 92.60899999998219,
+            "CPU_tool_RPC_wall_s": 13.017000000196276
+          },
+          "attempt_states": {
+            "closed": 60
+          },
+          "final_states": {
+            "closed": 60
+          },
+          "infrastructure": {
+            "aborted_attempts": 0,
+            "total_attempts": 60,
+            "final_aborted_units": 0,
+            "planned_units": 60,
+            "rerun_attempts": 0
+          },
+          "official_field_mean_score": 0.8627450980392157,
+          "official_field_full_score_rate": 0.8627450980392157,
+          "official_scored_field_denominator": 153,
+          "independent_GPU_kernel_seconds": null,
+          "official_scores_by_field": {
+            "damaged_debris_volume_m3": {
+              "mean": 1.0,
+              "full_score_numerator": 3,
+              "denominator": 3
+            },
+            "debris_volume_m3": {
+              "mean": 0.8571428571428571,
+              "full_score_numerator": 36,
+              "denominator": 42
+            },
+            "destroyed_building_area_m2": {
+              "mean": 0.8235294117647058,
+              "full_score_numerator": 42,
+              "denominator": 51
+            },
+            "destroyed_building_count": {
+              "mean": 1.0,
+              "full_score_numerator": 6,
+              "denominator": 6
+            },
+            "destroyed_building_pct": {
+              "mean": 1.0,
+              "full_score_numerator": 3,
+              "denominator": 3
+            },
+            "destroyed_building_ratio": {
+              "mean": 1.0,
+              "full_score_numerator": 3,
+              "denominator": 3
+            },
+            "destroyed_debris_volume_m3": {
+              "mean": 1.0,
+              "full_score_numerator": 3,
+              "denominator": 3
+            },
+            "truck_trips_count": {
+              "mean": 0.8571428571428571,
+              "full_score_numerator": 36,
+              "denominator": 42
+            }
+          }
+        },
+        "G3": {
+          "official": {
+            "n_tasks": 20,
+            "reps": 3,
+            "rep_means": [
+              0.5,
+              0.55,
+              0.51666665
+            ],
+            "mean": 0.5222222166666667,
+            "rep_range": 0.050000000000000044,
+            "stable_count": 10,
+            "pass3": 0.25,
+            "F": 7.333333333333333,
+            "missing_scores": 0,
+            "denominator": "frozen questions; all planned repetitions; missing/failed score=0"
+          },
+          "official_raw": {
+            "n_tasks": 20,
+            "reps": 3,
+            "rep_means": [
+              0.5,
+              0.55,
+              0.51666665
+            ],
+            "mean": 0.5222222166666667,
+            "rep_range": 0.050000000000000044,
+            "stable_count": 10,
+            "pass3": 0.25,
+            "F": 7.333333333333333,
+            "missing_scores": 0,
+            "denominator": "frozen questions; all planned repetitions; missing/failed score=0"
+          },
+          "strict_composite": {
+            "n_tasks": 20,
+            "reps": 3,
+            "rep_means": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "mean": 0.0,
+            "rep_range": 0.0,
+            "stable_count": 0,
+            "pass3": 0.0,
+            "F": 0.0,
+            "missing_scores": 0,
+            "denominator": "frozen questions; all planned repetitions; missing/failed score=0"
+          },
+          "strict_metrics": {
+            "raw": {
+              "strict_par_acc": {
+                "numerator": 35.81944444444445,
+                "denominator": 60,
+                "value": 0.5969907407407409
+              },
+              "exact_class_acc": {
+                "numerator": 50,
+                "denominator": 56,
+                "value": 0.8928571428571429
+              },
+              "strict_gsd_acc": {
+                "numerator": 56,
+                "denominator": 56,
+                "value": 1.0
+              },
+              "upstream_wiring_acc": {
+                "numerator": 9,
+                "denominator": 9,
+                "value": 1.0
+              }
+            },
+            "resolved": {
+              "strict_par_acc": {
+                "numerator": 34.30555555555557,
+                "denominator": 60,
+                "value": 0.5717592592592595
+              },
+              "exact_class_acc": {
+                "numerator": 29,
+                "denominator": 35,
+                "value": 0.8285714285714286
+              },
+              "strict_gsd_acc": {
+                "numerator": 35,
+                "denominator": 35,
+                "value": 1.0
+              },
+              "upstream_wiring_acc": {
+                "numerator": 9,
+                "denominator": 9,
+                "value": 1.0
+              }
+            },
+            "evidence_validity": {
+              "numerator": 76,
+              "denominator": 92,
+              "value": 0.8260869565217391
+            },
+            "evidence_completion": {
+              "numerator": 38,
+              "denominator": 92,
+              "value": 0.41304347826086957
+            },
+            "unsupported_assertion_rate": {
+              "numerator": 7,
+              "denominator": 92,
+              "value": 0.07608695652173914
+            },
+            "answerable_refusal_rate": {
+              "numerator": 0,
+              "denominator": 153,
+              "value": 0.0
+            },
+            "completion_rate": {
+              "numerator": 60,
+              "denominator": 60,
+              "value": 1.0
+            },
+            "shadow_violations": {
+              "A1": 77
+            }
+          },
+          "cost_and_timing": {
+            "prompt_tokens": 12775982,
+            "completion_tokens": 759296,
+            "cost": 4.743949799999998,
+            "reported_cost_estimate": 4.743949799999998,
+            "zero_price_unconfirmed": false,
+            "currency": "USD",
+            "wall_s": 4678.965000000001,
+            "tool_calls": 1274,
+            "cache_hits": 50,
+            "cold_start_tool_s": 13.530999999988126,
+            "hot_tool_s": 107.85899999989488,
+            "cache_hit_tool_s": 86.19800000007672,
+            "cold_start_wall_s": null,
+            "hot_wall_s": null,
+            "cache_hit_wall_s": null,
+            "manual_interventions": null,
+            "measured_attempts": 60,
+            "all_attempts_included": true,
+            "note": "Tool times sum measured CallMetrics.runtime_s by disjoint cold/hot/cache categories, including all attempts; session wall cannot be split and stays null; R-ref timing not comparable",
+            "peak_estimate_from_complete_reported_tokens_usd": 4.7439498,
+            "peak_estimate_note": "Same observed peak uncached-input/output rates as approved budget guard; excludes unknown-usage bounds; actual bill unavailable"
+          },
+          "official_full_score_rate": 0.5166666666666667,
+          "unscored_official_results": 0,
+          "verdicts": {
+            "accepted_unverified": 48,
+            "accepted": 12
+          },
+          "guard_counts": {
+            "answer_rejected_receipts": 91,
+            "unverified_submission_receipts": 48,
+            "fallback_receipts": 27,
+            "answer_revisions_consumed": 91
+          },
+          "execution_reject_codes": {
+            "E-05": 490,
+            "E-01": 62,
+            "E-02": 4
+          },
+          "answer_reject_codes": {
+            "E-17": 90,
+            "E-12": 7
+          },
+          "tool_failure_codes": {},
+          "runner_errors": {},
+          "RPC_wall_times": {
+            "gpu_perception_executed_RPC_wall_s": 84.60899999999674,
+            "perception_cache_materialization_RPC_wall_s": 86.19800000007672,
+            "CPU_tool_RPC_wall_s": 23.097999999998137
+          },
+          "attempt_states": {
+            "closed": 60
+          },
+          "final_states": {
+            "closed": 60
+          },
+          "infrastructure": {
+            "aborted_attempts": 0,
+            "total_attempts": 60,
+            "final_aborted_units": 0,
+            "planned_units": 60,
+            "rerun_attempts": 0
+          },
+          "official_field_mean_score": 0.5032679738562091,
+          "official_field_full_score_rate": 0.5032679738562091,
+          "official_scored_field_denominator": 153,
+          "independent_GPU_kernel_seconds": null,
+          "official_scores_by_field": {
+            "damaged_debris_volume_m3": {
+              "mean": 0.6666666666666666,
+              "full_score_numerator": 2,
+              "denominator": 3
+            },
+            "debris_volume_m3": {
+              "mean": 0.4523809523809524,
+              "full_score_numerator": 19,
+              "denominator": 42
+            },
+            "destroyed_building_area_m2": {
+              "mean": 0.5098039215686274,
+              "full_score_numerator": 26,
+              "denominator": 51
+            },
+            "destroyed_building_count": {
+              "mean": 1.0,
+              "full_score_numerator": 6,
+              "denominator": 6
+            },
+            "destroyed_building_pct": {
+              "mean": 0.3333333333333333,
+              "full_score_numerator": 1,
+              "denominator": 3
+            },
+            "destroyed_building_ratio": {
+              "mean": 0.3333333333333333,
+              "full_score_numerator": 1,
+              "denominator": 3
+            },
+            "destroyed_debris_volume_m3": {
+              "mean": 1.0,
+              "full_score_numerator": 3,
+              "denominator": 3
+            },
+            "truck_trips_count": {
+              "mean": 0.4523809523809524,
+              "full_score_numerator": 19,
+              "denominator": 42
+            }
+          }
+        }
+      },
+      "comparisons_G3_minus_G1": {
+        "official_mean_score": {
+          "difference": -0.32777778333333335,
+          "low": -0.484127,
+          "high": -0.15384615384615385,
+          "iterations": 10000,
+          "seed": 20261127,
+          "n_events": 9,
+          "n_tasks": 20,
+          "unit": "event",
+          "paired": true
+        },
+        "strict_composite_pass_rate": {
+          "difference": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "iterations": 10000,
+          "seed": 20261127,
+          "n_events": 9,
+          "n_tasks": 20,
+          "unit": "event",
+          "paired": true
+        },
+        "McNemar_first_rep_strict": {
+          "G3_only": 0,
+          "G1_only": 0,
+          "p_exact_two_sided": 1.0,
+          "n_tasks": 20,
+          "unit": "task",
+          "exploratory": true
+        },
+        "McNemar_official_pass3": {
+          "G3_only": 0,
+          "G1_only": 12,
+          "p_exact_two_sided": 0.00048828125,
+          "n_tasks": 20,
+          "unit": "task",
+          "exploratory": true
+        }
+      }
+    }
+  },
+  "known_ignored_official_question_count": 1,
+  "null_official_policy": "Retained null upstream; existing complete_scores maps missing/null to0 in planned117 denominator",
+  "actual_billed_cost_usd": null,
+  "independent_GPU_kernel_seconds": null,
+  "model": "deepseek-flash",
+  "account_exact_upstream_revision_verified": false
+}

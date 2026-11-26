@@ -25,11 +25,14 @@
 - `event_id` = `sample_id` 去掉末尾的 `_<数字>`（正则 `^(.*?)_\d+$`）。不符合该模式的样本，必须在 `configs/event_map.overrides.json` 中显式映射，否则报错。
 - N02 用户已批准内部题号按来源任务代码区分：新 inventory/split/public 清单使用 `tN__<原生question_id>`，不改变 source sample_id 或金标准数组位置。旧清单/登记不覆盖；存在歧义旧题号时拒绝自动迁移。真实事件映射候选尚须来源核对，不能通过改种子或分组凑足 45。
 - 盘点时输出全部样本的事件数，与 HF 卡的"45 个事件"核对；不一致时停下来，在 OPEN_QUESTIONS 中记录，不要自行猜测。
+- N05 用户于 2026-11-26 明确接受一个有条件的协议偏差，见 [Q-010-N05-20261126](OPEN_QUESTIONS.md#q-010-n05-20261126)：320个已映射样本形成40个组，239道合格题的211样本/32组均有批准映射；16个非合格样本保留未定、不参与切分，不再等作者回复。40是已映射组数，不是已核实的全体事件数，不能宣称复现官方45。原45检查仍为默认；仅显式提供审核文件、绑定来源任务SHA和事件映射规范JSON SHA、实际组数及完整未定集合，并重新证明未定样本没有任何合格题，才可保留 `event_count_matches_45=false` 以审核通过的偏差继续。未定含一条合格题、审核身份/集合/计数不符仍失败；inventory、split和后续stage1重建沿用同一记录，不能只改摘要布尔放行。
+- N05 用户同时批准显式 `--header-scope qualifying`：保留全部题目的资格与事件审计，只为合格题读真实pre/post头；非合格题头字段留空并标明范围。默认仍读全部样本的pre/post头，已确认排除的未定非合格样本不冒造头。split记录该范围，供stage1重建使用。此选项不删除题、调整种子或允许缺失的合格题影像头。
 - 合格题：金标准轨迹（含 `tool.loop` 内嵌 `args.calls`）中出现 `seg.building_damage` 或 `seg.building_damage_opt_sar` 的题。
 - 规划盘点支持固定源码的 calls 内 tool 别名；合法 values/field reduction 不要求 calls。模板按一次规划调用计数、不乘迭代次数，重复条目保留；不据此执行 loop 或选择 Q004 编号解释。固定五份来源本轮完整解析 515 题，按上条规则合格 239 题，详见轨迹盘点报告。
 - 切分：只在**含合格题的事件**中按事件随机划分，种子 `split_seed` 写入登记；开发事件 = round(0.3 × 事件数)，至少 2 个；其余为留出事件。
 - 留出集：合格留出题 ≤30 则全部使用；>30 则按（task_category_code × post 模态）分层，用 `sample_seed` 随机抽 30 题；不足 20 题时如实公布。
 - 产出 `configs/event_split.json`：`{split_seed, sample_seed, dev_events, test_events, dev_task_ids, test_task_ids_all, test_task_ids, n_by_stratum, generated_at, source_tasks_sha256}`。
+- N05显式偏差模式另传播完整审核文档/内容SHA及头扫描范围，保留原种子和题集规则。首次stage1冻结仍须用户批准；此前只发布dev，不能因批准偏差而提前生成test公开清单。
 
 ## 3. 运行顺序与并发
 - 每次重复 r：用 `order_seed + r` 打乱留出题顺序；每题内 G0–G3 的执行顺序再用同一 RNG 打乱。这样各组交错进行，抵消 API 随时间的漂移。

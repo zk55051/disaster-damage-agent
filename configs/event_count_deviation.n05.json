@@ -1,0 +1,35 @@
+{
+  "approved_by": "user: explicit decision on 2026-11-26 (America/New_York)",
+  "decision_ref": "docs/OPEN_QUESTIONS.md#q-010-n05-20261126",
+  "event_map_sha256": "450269b84c7b8d9037c62726e266c62fe71f6f67531e7ba939ea98220c0ff247",
+  "expected_event_count": 45,
+  "observed_mapped_event_count": 40,
+  "qualifying_event_count": 32,
+  "reason": "用户接受全体事件数与45不一致作为已记录的协议偏差；合格题涉及的32组全部有已批准映射。16未定样本保持未定且不参与切分，所有未定样本不得含任何合格题。维护者回复仅更新描述，不再阻塞。",
+  "source_tasks_sha256": {
+    "t1_perception_and_assessment.json": "9b94255f7ed71240f3a6451380289bb535c3e6b9f46368fc5b1c65aa7fad65ce",
+    "t2_spatial_relation_analysis.json": "cda33430661c7201adf63cb1646bbc16e47bab5e1a17f6dc8150c57222a539e2",
+    "t3_operational_planning.json": "a1806df1b3541a629dc873b9a1efe09e493a41adfbb20d3c244c9675ae4b63ac",
+    "t4_multi_temporal_reasoning.json": "961dd0eccedb56c7e3080e7f5054ca43c279e771c7ec16686c4b8d367d656145",
+    "t5_multi_modal_report_synthesis.json": "4767f405ac45d2be01488b40a317b3f0c571a4682f94bd3a923c44e0565c81f5"
+  },
+  "unresolved_sample_ids": [
+    "japan_all_00000001__landslide4sense_landslide_benchv1_executed__r004",
+    "japan_region1_landslide_ext__extension__r001",
+    "japan_region_compare_00000001__landslide4sense_landslide_benchv1_executed__r003",
+    "japan_region_ratio_compare_00000001__landslide4sense_landslide_benchv1_executed__r009",
+    "japan_reservoir_00000001__landslide4sense_landslide_benchv1_executed__r001",
+    "japan_reservoir_00000002__landslide4sense_landslide_benchv1_executed__r002",
+    "japan_reservoir_threat_compare_00000001__landslide4sense_landslide_benchv1_executed__r010",
+    "kodagu_nepal_compare_00000001__landslide4sense_landslide_benchv1_executed__r007",
+    "kodagu_nepal_sum_00000001__landslide4sense_landslide_benchv1_executed__r008",
+    "tokyo_heat_island_09LD1638__heatisland_heatisland_executed__r001",
+    "tokyo_heat_island_09LD1638__heatisland_heatisland_vis_executed__r001",
+    "tokyo_heat_island_09LD1822__heatisland_heatisland_executed__r002",
+    "tokyo_heat_island_09LD1822__heatisland_heatisland_vis_executed__r002",
+    "tokyo_heat_island_09LD1823__heatisland_heatisland_executed__r003",
+    "tokyo_heat_island_09LD1823__heatisland_heatisland_vis_executed__r003",
+    "tokyo_heat_island_09LD1823__heatisland_heatisland_vis_executed__r003__new_t5"
+  ],
+  "version": 1
+}

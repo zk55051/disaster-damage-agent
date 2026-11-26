@@ -39,8 +39,9 @@ def freeze(project_root: str | Path, *, stage: int, paths_config: str | Path = "
         if "stage1" in existing or "stage2" in existing:
             raise ValueError("stage 1 is immutable and already frozen")
         # Gold imports are deliberately local; verification is safe for gateway callers.
+        from ddagent.data.event_deviation import recorded_deviation
         from ddagent.data.gold import source_task_hashes
-        from ddagent.data.inventory import build_inventory
+        from ddagent.data.inventory import build_inventory, verify_planning_whitelist
         from ddagent.data.public_manifest import prepare_manifests
         from ddagent.data.split import split_inventory
 
@@ -55,8 +56,29 @@ def freeze(project_root: str | Path, *, stage: int, paths_config: str | Path = "
             raise ValueError("source tasks changed since splitting")
         override_file = root / "configs/event_map.overrides.json"
         overrides = read_json(override_file) if override_file.exists() else {}
-        rows, _ = build_inventory(paths.data_full, overrides)
-        expected_split = split_inventory(rows, sources, split_seed=split["split_seed"], sample_seed=split["sample_seed"])
+        audit = split.get("event_count_deviation")
+        deviation = recorded_deviation(audit)
+        rows, summary = build_inventory(paths.data_full, overrides, event_count_deviation=deviation,
+                                         header_scope=split.get("header_scope", "all"))
+        if deviation is not None and summary["event_count_deviation"] != audit:
+            raise ValueError("event-count deviation audit changed since splitting")
+        # Legacy direct-function synthetic splits predate inventory gate evidence.
+        # A CLI-produced split must retain and revalidate its inventory approval.
+        inventory_summary = paths.artifacts / "inventory" / "summary.json"
+        if "header_scope" in split and not inventory_summary.exists():
+            raise ValueError("CLI event split requires its inventory approval evidence")
+        if inventory_summary.exists():
+            prior = read_json(inventory_summary)
+            if prior.get("event_count_deviation") != audit:
+                raise ValueError("event-count deviation differs from inventory")
+            if (not summary["event_count_matches_45"] and audit is None) or not prior.get("whitelist_coverage_target_met"):
+                raise ValueError("inventory requires 45 events or an explicit deviation and >=95% coverage")
+            if prior.get("header_scope", "all") != split.get("header_scope", "all"):
+                raise ValueError("inventory header scope differs from split")
+            if verify_planning_whitelist(prior, rows) != split.get("planning_whitelist"):
+                raise ValueError("planning whitelist differs from split")
+        expected_split = split_inventory(rows, sources, split_seed=split["split_seed"], sample_seed=split["sample_seed"],
+                                         event_count_deviation=audit, header_scope=split.get("header_scope"))
         for key in ("dev_events", "test_events", "dev_task_ids", "test_task_ids_all", "test_task_ids", "n_by_stratum"):
             if split[key] != expected_split[key]:
                 raise ValueError("event split does not match preregistered selection rules")
@@ -77,6 +99,8 @@ def freeze(project_root: str | Path, *, stage: int, paths_config: str | Path = "
                             "answer_retries": 2, "session_deadline_s": 720, "max_llm_turns": 25},
                   "infra_policy": INFRA_POLICY,
                   "public_tasks_sha256": {path.name: sha256_bytes(content) for path, content in documents.items()}}
+        if audit is not None:
+            stage1["event_count_deviation"] = audit
         record = {"schema_version": "1.0", "stage1": stage1, "stage1_sha256": sha256_text(canonical_json(stage1))}
         documents[paths.preregistration] = json_bytes(record)
         publish_files(documents)

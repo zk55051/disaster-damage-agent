@@ -74,6 +74,12 @@ def _register_arguments(parser: argparse.ArgumentParser, command: str) -> None:
     if command == "data inventory":
         options["--dora-tool-limit"] = {"type": int, "choices": range(1, 63), "metavar": "N", "default": 11,
                                         "help": "规划白名单 DORA 工具数，1–62；默认保留旧 11 名额"}
+        options["--planning-tools"] = {"help": "显式规划工具 JSON（仅 tools 列表），不开放运行时工具"}
+        options["--whitelist-out"] = {"help": "独立规划白名单输出；显式工具或大于11的limit必须指定"}
+        options["--header-scope"] = {"choices": ("all", "qualifying"), "default": "all",
+                                     "help": "影像头读取范围；默认全部行，qualifying仅合格题"}
+    if command in ("data inventory", "data split"):
+        options["--event-count-deviation"] = {"help": "显式事件数偏差确认 JSON；绑定来源、映射及未定非合格样本"}
     if command == "data public" or command.startswith("run "):
         options["--split"] = {"choices": ("dev", "test")}
     if command == "prereg freeze":
@@ -753,26 +759,58 @@ def _t03(args: argparse.Namespace) -> int:
             build_public_root(paths.data_full, paths.data_public)
             print("public root built and verified")
         elif args.command == "inventory":
+            from ddagent.data.event_deviation import load_event_deviation
             from ddagent.data.inventory import build_inventory, draft_whitelist, write_inventory
             from ddagent.schemas.tool_contracts import DoraToolsSchema, Whitelist
 
-            rows, summary = build_inventory(paths.data_full, overrides)
+            default_out = (root / "configs/tool_whitelist.json").resolve()
+            whitelist_out = Path(args.whitelist_out).resolve() if args.whitelist_out else default_out
+            planning_path = Path(args.planning_tools).resolve() if args.planning_tools else None
+            if (planning_path is not None or args.dora_tool_limit > 11) and (
+                    not args.whitelist_out or whitelist_out == default_out):
+                raise ValueError("expanded planning requires an explicit independent --whitelist-out")
+            protected = [paths.data_full, paths.data_public, paths.gold_root, paths.public_tasks,
+                         paths.runs_root, paths.cache_root, paths.bridge_tmp, paths.eval_root,
+                         root / "configs", paths.artifacts / "inventory"]
+            if whitelist_out != default_out and (any(whitelist_out.is_relative_to(p.resolve()) for p in protected) or
+                                                  whitelist_out == planning_path):
+                raise ValueError("planning whitelist output cannot overwrite inputs, configurations or inventory")
+            selected = None
+            if planning_path is not None:
+                planning = read_json(planning_path)
+                if not isinstance(planning, dict) or set(planning) != {"tools"}:
+                    raise ValueError("planning tools JSON must contain only tools")
+                selected = planning["tools"]
+            deviation = load_event_deviation(args.event_count_deviation) if args.event_count_deviation else None
+            rows, summary = build_inventory(paths.data_full, overrides, event_count_deviation=deviation,
+                                             header_scope=args.header_scope)
             write_inventory(paths.artifacts / "inventory", rows, summary)
-            if not summary["event_count_matches_45"]:
+            if not summary["event_count_matches_45"] and not summary.get("event_count_deviation", {}).get("verified"):
                 raise ValueError("event count differs from 45; inspect summary and record OPEN_QUESTIONS before continuing")
             schema = DoraToolsSchema.model_validate_json((root / "configs/dora_tools_schema.json").read_text(encoding="utf-8"))
-            draft = draft_whitelist(rows, known_tools=set(schema.tools), max_dora_tools=args.dora_tool_limit)
+            draft = draft_whitelist(rows, known_tools=set(schema.tools), max_dora_tools=args.dora_tool_limit,
+                                     selected_tools=selected)
             summary["whitelist_coverage"] = draft["coverage"]
             summary["whitelist_coverage_target_met"] = draft["coverage_target_met"]
+            summary["dora_tool_limit"] = args.dora_tool_limit
+            summary["whitelist_out"] = str(whitelist_out)
+            summary["whitelist_selection"] = "explicit" if selected is not None else "frequency"
+            summary["planning_tools_sha256"] = sha256_file(planning_path) if planning_path is not None else None
             # T02's strict Whitelist accepts these four fields only. Diagnostics
             # and the four fixed gateway tools stay out of its wire contract.
             document = Whitelist.model_validate({k: draft[k] for k in ("tools", "source", "approved_by", "generated_at")})
+            content = json_bytes(document.model_dump(mode="json"))
+            from ddagent.hashing import sha256_bytes
+
+            summary["whitelist_sha256"] = sha256_bytes(content)
             write_inventory(paths.artifacts / "inventory", rows, summary)
-            publish_files({root / "configs/tool_whitelist.json": json_bytes(document.model_dump(mode="json"))})
+            publish_files({whitelist_out: content})
             if not draft["coverage_target_met"]:
-                raise ValueError("11-tool whitelist cannot reach 95% complete-question coverage; review summary")
+                raise ValueError(f"{args.dora_tool_limit}-tool whitelist cannot reach 95% complete-question coverage; review summary")
             print(f"inventory: {len(rows)} questions; draft whitelist coverage={draft['coverage']:.6f}; approval pending")
         elif args.command == "split":
+            from ddagent.data.event_deviation import load_event_deviation, recorded_deviation
+            from ddagent.data.inventory import build_inventory, verify_planning_whitelist
             from ddagent.data.public_manifest import prepare_manifests
             from ddagent.data.split import split_inventory
 
@@ -780,7 +818,11 @@ def _t03(args: argparse.Namespace) -> int:
                 raise ValueError("event split is immutable after stage 1")
             directory = paths.artifacts / "inventory"
             summary = read_json(directory / "summary.json")
-            if not summary["event_count_matches_45"] or not summary.get("whitelist_coverage_target_met"):
+            audit = summary.get("event_count_deviation")
+            deviation = load_event_deviation(args.event_count_deviation) if args.event_count_deviation else None
+            if deviation != recorded_deviation(audit):
+                raise ValueError("split requires the same explicit event-count deviation as inventory")
+            if (not summary["event_count_matches_45"] and audit is None) or not summary.get("whitelist_coverage_target_met"):
                 raise ValueError("inventory requires 45 events and >=95% whitelist coverage before splitting")
             if sha256_file(directory / "inventory.csv") != summary["inventory_sha256"]:
                 raise ValueError("inventory.csv changed since inventory generation")
@@ -794,7 +836,24 @@ def _t03(args: argparse.Namespace) -> int:
                        for p in contained_path(paths.data_full, "tasks").glob("*.json")}
             if sources != summary["source_tasks_sha256"]:
                 raise ValueError("source tasks changed since inventory")
-            split = split_inventory(rows, sources, split_seed=args.split_seed, sample_seed=args.sample_seed)
+            rebuilt, current = build_inventory(paths.data_full, overrides, event_count_deviation=deviation,
+                                                header_scope=summary.get("header_scope", "all"))
+            if current.get("event_count_deviation") != audit:
+                raise ValueError("inventory event-count deviation audit changed")
+            if not current["event_count_matches_45"] and audit is None:
+                raise ValueError("inventory requires 45 events or an explicit verified deviation before splitting")
+
+            def identity(values):
+                from ddagent.data.inventory import COLUMNS
+
+                return sorted(tuple(str(r[k]) if r[k] is not None else "" for k in COLUMNS) for r in values)
+
+            if identity(rows) != identity(rebuilt):
+                raise ValueError("inventory rows differ from source tasks and image headers")
+            planning_audit = verify_planning_whitelist(summary, rebuilt)
+            split = split_inventory(rows, sources, split_seed=args.split_seed, sample_seed=args.sample_seed,
+                                    event_count_deviation=audit, header_scope=current["header_scope"])
+            split["planning_whitelist"] = planning_audit
             # Once development questions are exposed, a new selection cannot
             # silently move them into holdout. Validate before replacing split.
             prepare_manifests(paths.data_full, paths.public_tasks, "dev", split["dev_task_ids"], overrides)

@@ -7,11 +7,14 @@ from ddagent.timeutil import utc_now_iso
 
 
 def split_inventory(rows: list[dict], source_tasks_sha256: dict, *, split_seed: int = 20261123,
-                    sample_seed: int = 20261124) -> dict:
+                    sample_seed: int = 20261124, event_count_deviation: dict | None = None,
+                    header_scope: str | None = None) -> dict:
     ids = [r["question_id"] for r in rows]
     if len(ids) != len(set(ids)):
         raise ValueError("duplicate question_id in inventory")
     qualifying = sorted((r for r in rows if r["qualifying"]), key=lambda r: r["question_id"])
+    if any(not isinstance(r.get("event_id"), str) or not r["event_id"].strip() for r in qualifying):
+        raise ValueError("qualifying questions require an assigned event_id")
     events = sorted({r["event_id"] for r in qualifying})
     if len(events) < 3:
         raise ValueError("at least three qualifying events needed for two dev events and a holdout")
@@ -34,10 +37,20 @@ def split_inventory(rows: list[dict], source_tasks_sha256: dict, *, split_seed: 
             quotas[key] += 1
     rng = random.Random(sample_seed)
     chosen = [item for key, items in strata.items() for item in rng.sample(items, quotas[key])]
-    return {"split_seed": split_seed, "sample_seed": sample_seed, "dev_events": dev, "test_events": test,
+    result = {"split_seed": split_seed, "sample_seed": sample_seed, "dev_events": dev, "test_events": test,
             "dev_task_ids": [r["question_id"] for r in qualifying if r["event_id"] in dev],
             "test_task_ids_all": sorted(r["question_id"] for r in heldout), "test_task_ids": sorted(chosen),
             "n_by_stratum": {k: {"available": len(v), "selected": quotas[k]} for k, v in strata.items()},
             "generated_at": utc_now_iso(), "source_tasks_sha256": source_tasks_sha256,
             "diagnostics": {"fewer_than_20": len(chosen) < 20, "qualifying_events": len(events),
                             "allocation": "proportional largest remainder; lexical ties"}}
+    if event_count_deviation is not None:
+        from ddagent.data.event_deviation import recorded_deviation
+
+        recorded_deviation(event_count_deviation)
+        result["event_count_deviation"] = event_count_deviation
+    if header_scope is not None:
+        if header_scope not in {"all", "qualifying"}:
+            raise ValueError("header_scope must be all or qualifying")
+        result["header_scope"] = header_scope
+    return result

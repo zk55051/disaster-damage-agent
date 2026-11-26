@@ -45,6 +45,33 @@ async def test_actual_request_normal_tools_usage(monkeypatch, parallel):
             assert request["parallel_tool_calls"] is False
 
 
+@pytest.mark.parametrize("reasoning", [None, "", "  synthetic reasoning\n保留换行  "])
+async def test_sdk_retains_optional_reasoning_content(monkeypatch, reasoning):
+    monkeypatch.setenv("SYNTHETIC_KEY", "fabricated-test-key")
+    body = fake.completion()
+    body["choices"][0]["message"]["reasoning_content"] = reasoning
+    with fake.serve([(200, body, {})]) as server:
+        async with LLMClient(config(server.url)) as client:
+            result = await client.complete(MESSAGES, TOOLS)
+    assert result.reasoning_content == reasoning
+    assert result.content == "synthetic answer" and result.usage["completion_tokens"] == 9
+    assert len(server.requests) == 1
+
+
+@pytest.mark.parametrize("reasoning", [42, [], {"secret": "fabricated-test-key"}])
+async def test_malformed_reasoning_is_safe_nonretrying_error(monkeypatch, reasoning):
+    monkeypatch.setenv("SYNTHETIC_KEY", "fabricated-test-key")
+    body = fake.completion()
+    body["choices"][0]["message"]["reasoning_content"] = reasoning
+    with fake.serve([(200, body, {})]) as server:
+        async with LLMClient(config(server.url)) as client:
+            with pytest.raises(LLMError) as caught:
+                await client.complete(MESSAGES, TOOLS)
+    assert len(server.requests) == 1 and caught.value.attempts == 1
+    assert caught.value.code == "invalid_reasoning_content"
+    assert "fabricated-test-key" not in str(caught.value)
+
+
 @pytest.mark.parametrize("statuses,header,delays", [
     ([429, 200], "1000", [30]), ([429, 200], "3", [3]),
     ([429, 200], "invalid", [2]), ([500, 503, 502, 200], None, [2, 4, 8]),

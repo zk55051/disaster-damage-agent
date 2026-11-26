@@ -3,6 +3,7 @@
 import importlib.util
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -81,6 +82,50 @@ def test_local_cli_real_sdk_to_real_mcp_fallback(gateway_process):
     assert len(request["messages"]) == 1 and request["messages"][0]["role"] == "user"
     assert "parallel_tool_calls" not in request
     assert len(request["tools"]) == 11 and all(t["type"] == "function" for t in request["tools"])
+
+
+@pytest.mark.parametrize("group", ["G1", "G2", "G3"])
+def test_thinking_history_roundtrip_actual_sdk_and_gateway(gateway_process, group):
+    g = gateway_process
+    shutil.copytree(ROOT / "prompts/runtime", g.root / "prompts/runtime")
+    reasoning = ["  synthetic plan\nfabricated-cli-key\n", "", "synthetic final reasoning"]
+
+    def action(turn):
+        def respond(payload):
+            assistants = [m for m in payload["messages"] if m["role"] == "assistant"]
+            assert [m["reasoning_content"] for m in assistants] == reasoning[:turn]
+            assert payload["thinking"] == {"type": "enabled"}
+            if turn < 2:
+                session = re.search(r'"session": "(s-[0-9a-f]{16})"', payload["messages"][0]["content"])[1]
+                calls = [{"id": f"synthetic-{turn}", "type": "function", "function": {
+                    "name": "calc_div", "arguments": json.dumps({"session": session, "a": 1, "b": 2})}}]
+                body = fake.completion(content=None, tool_calls=calls)
+            else:
+                body = fake.completion(content='<Answer>{"area":7}</Answer>')
+            body["choices"][0]["message"]["reasoning_content"] = reasoning[turn]
+            return 200, body, {}
+        return respond
+
+    with fake.serve([action(turn) for turn in range(3)]) as service:
+        config = g.root / "llm.yaml"
+        cfg = load_llm(ROOT / "configs/llm.example.yaml").model_copy(update={
+            "base_url": service.url, "model": "synthetic", "api_key_env": "SYNTHETIC_CLI_KEY",
+            "extra_body": {"thinking": {"type": "enabled"}}})
+        config.write_text(yaml.safe_dump(cfg.model_dump(mode="json")), encoding="utf-8")
+        result = command(g.root, "run", "local", "--group", group, "--split", "dev", "--run-id", "thinking",
+            "--task-ids", "synthetic_0_task0", "--gateway-url", g.url, "--gateway-config", str(g.config),
+            "--paths-config", str(g.root / "paths.yaml"), "--llm-config", str(config),
+            env={**g.env, "SYNTHETIC_CLI_KEY": "fabricated-cli-key"})
+    assert result.returncode == 0, result.stderr
+    outcome = json.loads(result.stdout)
+    assert outcome["turns"] == 3 and outcome["state"] == "closed"
+    assert len(service.requests) == 3
+    directory = g.root / "runs_root/thinking/synthetic_0_task0/a1/runner"
+    messages = json.loads((directory / "messages.json").read_text(encoding="utf-8"))
+    assert [m["reasoning_content"] for m in messages if m["role"] == "assistant"] == [
+        reasoning[0].replace("fabricated-cli-key", "[redacted]"), "", reasoning[2]]
+    assert all("reasoning_content" not in m for m in messages if m["role"] != "assistant")
+    assert all("fabricated-cli-key" not in p.read_text(encoding="utf-8") for p in directory.iterdir())
 
 
 def test_concurrency_denied_before_credentials_or_clients(tmp_path):

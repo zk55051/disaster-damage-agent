@@ -186,6 +186,11 @@ async def run_managed(task_id: str, group: str, run_id: str, split: str, llm, gw
                     row["errors"] = list(response.errors)
                     usage.add(response)
                     assistant = {"role": "assistant", "content": response.content}
+                    # With tools, DeepSeek requires every earlier assistant's
+                    # reasoning_content, including empty text and final turns.
+                    # Keep history intact; write() still redacts persisted secrets.
+                    if response.reasoning_content is not None:
+                        assistant["reasoning_content"] = response.reasoning_content
                     if response.tool_calls:
                         assistant["tool_calls"] = [{"id": call.id, "type": "function", "function": {
                             "name": call.name, "arguments": call.arguments_json}} for call in response.tool_calls]

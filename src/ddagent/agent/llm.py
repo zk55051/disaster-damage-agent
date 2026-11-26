@@ -31,6 +31,7 @@ class LLMResponse:
     raw_finish_reason: str | None = None
     attempts: int = 1
     errors: list[str] = field(default_factory=list)
+    reasoning_content: str | None = None
 
 
 class LLMError(RuntimeError):
@@ -118,12 +119,18 @@ class LLMClient:
                 with anyio.fail_after(self.cfg.request_timeout_s):
                     response = await self.client.chat.completions.create(messages=messages, **parameters)
                 choice = response.choices[0]
+                # DeepSeek's OpenAI-compatible thinking API returns this SDK
+                # extra field. Preserve its exact text for subsequent tool turns.
+                reasoning = getattr(choice.message, "reasoning_content", None)
+                if reasoning is not None and not isinstance(reasoning, str):
+                    raise LLMError("invalid_reasoning_content", latency_s=time.monotonic() - started,
+                                   attempts=attempts, errors=errors + ["invalid_reasoning_content"])
                 return LLMResponse(content=choice.message.content,
                     tool_calls=[ToolCall(call.id, call.function.name, call.function.arguments)
                                 for call in choice.message.tool_calls or []],
                     usage=response.usage.model_dump(mode="json") if response.usage else None,
                     latency_s=time.monotonic() - started, raw_finish_reason=choice.finish_reason,
-                    attempts=attempts, errors=errors)
+                    attempts=attempts, errors=errors, reasoning_content=reasoning)
             except (APIConnectionError, APIStatusError, TimeoutError) as exc:
                 code = f"http_{exc.status_code}" if isinstance(exc, APIStatusError) else (
                     "timeout" if isinstance(exc, (TimeoutError, APITimeoutError)) else "connection")

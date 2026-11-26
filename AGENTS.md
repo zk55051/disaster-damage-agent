@@ -9,9 +9,22 @@
 1. `docs/00_final_integrated.md`：红线、定位、实验设计（不可违背）
 2. `docs/01_architecture.md`：实现级框架；§12 列出相对 00 的增补
 3. 与任务相关的规格：`02_contracts`（字段）、`03_gateway_spec`（网关与检查）、`04_eval_spec`（评测）、`05_experiments`（实验）、`06_environment_deploy`（环境）、`07_structure_and_tasks`（结构与任务）
-4. 当前任务的提示词：`prompts/codex/Txx_*.md`
+4. 当前任务的提示词及其引用文件：`prompts/codex/Txx_*.md` 或 `prompts/codex/Nxx_*.md`
+5. [已踩坑与执行规则](docs/27_lessons_and_execution_rules.md)：先读索引，再完整阅读本轮涉及的章节；接续任务先核最新用户决定与报告末节，不沿用历史时点的待办。
+6. 改动 `src/ddagent/{gateway,guards,ledger,dora_bridge}/` 时，同时阅读 [网关局部规则](src/ddagent/gateway/AGENTS.md)；改动测试时阅读 [测试局部规则](tests/AGENTS.md)。
 
-规格与代码冲突时以规格为准；规格本身有歧义或错误时，**先停下来**写进 `docs/OPEN_QUESTIONS.md`，不要自行猜测。
+规格与代码冲突时以规格为准；规格本身有实质歧义或错误时，写进 `docs/OPEN_QUESTIONS.md`，**仅暂停依赖该决定的步骤，其余已获授权工作继续**，不要自行猜测。已有明确用户决定直接落实；普通“继续”不代替尚未作出的研究协议决定。
+
+## 已踩坑的高频规则
+
+- 实际 Git 根是本目录 `disaster-damage-agent`，不是父目录 `ict`。先核工作目录、分支、HEAD 和已有改动；搜索限定仓库或本轮证据目录，不无界递归整个 `prep`。PowerShell 中用 `rg -g 'N*.md' docs/codex_reports`，不把未展开的路径通配符交给 `rg`。
+- **凭据必须有持续 owner**：浏览器/REPL 重置会丢失唯一内存副本，平台脱敏回填不能恢复 token。获批的当日复用流程中，先验证可控制的 owner 及子服务重启通道；阶段关服务不提前 finalize。当天最后关窗后才清理；轮换按既有授权同步 MCP 资产和发布绑定，不能猜值或反复要求重交。
+- **先脱敏再输出**：鉴权控件打开时不截图或全量提取 DOM；下载链接的相对、绝对 URL 都要清除签名 query。Authorization/Proxy-Authorization 清除完整头值，不能只处理 Bearer 或 Digest 第一个逗号前的片段。保留布尔、数值和 null 类型。
+- **发布后核新链接**：工具面变动要重启网关、刷新工具、逐名核勾选、提交/部署并同步网页；额度、版本、分享范围变化后都重新生成链接，单独确认 URL 已变，再从控制台打开。草稿、发现成功和正式网页执行分别验收。
+- **正式发送前核时效**：执行当前配置的 `check-public`、公网 `probe-runtime --pool 1`，确认控制台最近一分钟 `tools/list=200` 且无 401；按 N04 流程以 55 秒作发送保护，检查与 Enter 必须在同一次工具调用中完成。过期就刷新预检，不继续发送；具体流程见 [27 §10](docs/27_lessons_and_execution_rules.md#10-agentarts-发布与正式发送)。
+- **成功按层验收**：HTTP 200、MCP isError=false、Observation.status=ok、answer verdict=accepted、证据页/下载 SHA 是不同证据。数量与算法解释核固定 DORA 源码；vector 模式 `vec.connected_components` 是要素数，不能说成拓扑合并或精确建筑栋数。提交 evidence 用实际步骤的平铺字符串引用。
+- **不重复索取已有授权**：最新时限和用户决定优先；只询问真正缺少的决定或具体审批阻塞。网络、鉴权或平台发布故障先看实际追踪，不据此租 GPU、开收费服务、改模型或实验预算。工具超时先观察已产生的结果，避免重复提交或下载。
+- **验收必须绑定最终字节**：测试期间改过源码，旧全量不能代表最终版本；中断不算通过，重叠定向测试不相加。源码未变且哈希相符可以引用历史验收，但必须写明本轮未重跑。具体测试和文档检查要求见下文及 [27 §3](docs/27_lessons_and_execution_rules.md#3-测试与验收证据)。
 
 ## 运行环境
 - **W**：本地 Windows（PowerShell，RTX 4060 8 GB）；**L**：华为云 Linux（bash，T4 16 GB）。代码与测试必须在两边都能运行。
@@ -59,6 +72,6 @@ D:\anaconda3\envs\ict\python.exe -m ddagent doctor
 - 异步测试用 anyio 的 pytest 插件（`@pytest.mark.anyio`），不引入 pytest-asyncio。
 
 ## 每个任务完成时
-1. `D:\anaconda3\envs\ict\python.exe -m pytest` 全绿，`D:\anaconda3\envs\codex\python.exe -m ruff check src tests` 无错误；报告中注明在 W 还是 L 上实际运行过。
+1. 代码、配置或测试变更须完成默认 `D:\anaconda3\envs\ict\python.exe -m pytest` 全绿和 `D:\anaconda3\envs\codex\python.exe -m ruff check src tests` 无错误，并完成任务要求的其他适用检查；明确默认套件和 DORA/GPU/realdata/network 的选择范围，报告注明 W/L、最终源码身份及实际结果。纯文档变更且未改变协议行为时，检查 UTF-8/LF、本地链接、敏感内容与 `git diff --check`，明确未重跑业务测试；不为文档重复启动模型、公网或耗时全量。任务明确要求全量时仍须执行。
 2. 写 `docs/codex_reports/<任务号>.md`：做了什么、与规格的偏差、未决问题（同步追加到 `docs/OPEN_QUESTIONS.md`）、需要人在哪台机器上执行哪些命令。
 3. 不提交 data、runs、cache、eval、logs 目录的内容，也不提交 `configs/*.yaml` 的真实副本（只提交 `*.example.yaml`）。

@@ -1,0 +1,194 @@
+# 已踩坑与执行规则
+
+本文件把 T00–T18、N01–N04 报告中已经复现、修复或明确记录的执行问题整理成后续规则。入口是 [根 AGENTS](../AGENTS.md)；本文件属于开发和操作规则，不是 Agent 的运行时提示词。**不得把本文件复制进 `prompts/runtime/`，也不得据此自行修改冻结协议、金标准隔离、工具语义或预算。**
+
+维护日期：2026-11-25（America/New_York）。历史执行日志使用 UTC；日期跨日不代表另一次用户授权。
+
+## 1. 使用与维护
+
+- 开工先核最新用户决定、实际工作区和相关报告的最新补记。报告前半段的“未完成”、缺依赖、工具数量或截止时间可能已被后续证据接续，不能直接当作当前状态。
+- 先读下表涉及的整节；改动测试或网关相关模块还要读各自 `AGENTS.md`。规则中提到的源码行为，以固定 DORA 和本轮实际安装版本为依据。
+- 已有明确授权直接执行，不反复询问同一项。缺实质决定时记录到 [OPEN_QUESTIONS](OPEN_QUESTIONS.md)，只暂停依赖部分；普通“继续”不等于裁定未决的研究公平性问题。审批拒绝不得绕过，说明被拒动作、具体原因与所需决定，其他工作继续。
+- 新增经验写清“实际发生什么、以后必须怎么做、证据在哪”；假设保留假设身份。被新证据推翻时修改规则并保留原报告，不把历史失败删除。
+- 本文件不保存真实 token、签名 query、有效会话能力、真实配置、题目答案或可复用分享链接；不写死历史测试总数、临时 PID、旧版本号、演示数值和步骤号。
+
+| 工作内容 | 必读章节 |
+| --- | --- |
+| 所有接续任务 | §1、§2、§3、§14 |
+| DORA/SDK/工具扩展 | §4、§7、§8 |
+| 数据、切分、冻结、评测 | §5、§13 |
+| 网关、Guard、账本、证据 | §6–§9、§11 |
+| AgentArts、公网、浏览器 | §9–§12、§14 |
+
+依据：[T00–T18 验收汇总](codex_reports/T00_T18_acceptance.md)、[N04](codex_reports/N04.md)、[OPEN_QUESTIONS](OPEN_QUESTIONS.md)。
+
+## 2. 工作区、环境与命令
+
+1. **先定位仓库。** Git 根是 `D:\OneDrive\桌面\比赛\ict\disaster-damage-agent`，父 `ict` 只作为工作区。先看分支、HEAD、status 和已有 diff，保留用户及其他任务的修改；不凭旧报告切回历史分支或重置工作区。
+2. **两个解释器分工固定。** 项目 CLI、导出、fixture、测试、DORA 调用使用 `D:\anaconda3\envs\ict\python.exe`；Ruff、文档整理等辅助编排使用 `D:\anaconda3\envs\codex\python.exe`。命令写完整路径，不依赖 PATH，不在 codex 安装项目依赖，不创建 `.venv`、重建或删除现有环境，不新增 `.ps1`/`.sh`。
+3. **核现状再处理依赖。** 旧报告“缺 torch/langgraph/某包”只描述当时环境。先核当前安装、固定 DORA 源码与锁，再按任务授权处理；不重复安装，不把 pip check、直接依赖版本一致或包可导入当作完整传递锁/GPU/权重/数据验收。比较锁时按运行平台解释 environment marker。
+4. **限制检索范围和输出。** 先 `rg --files` 定位，再搜索仓库或本轮指定目录；不无界递归整个 `prep`、数据盘或下载目录。PowerShell 不替 `rg` 展开路径通配符，使用 `rg -n '关键词' -g 'N*.md' docs/codex_reports`。大报告分节读，工具输出截断不能算已完整阅读。
+5. **按 PowerShell 语义执行。** 不用 PowerShell 5.1 不支持的 `&&`，不把 Bash 引用/重定向照搬过来。命令字符串不是数据容器；多行内容用文件或结构化参数传递，避免 `$()`、反引号和引号插值。UTF-8、LF；辅助变量不覆盖 HOME/CODEX_HOME 等系统变量。
+6. **忽略规则不能吞源码。** data/runs/cache/eval/logs 等生成目录规则限定仓库根；用 `git check-ignore` 核允许提交的源码和样例，避免忽略 `src/ddagent/data` 或 `src/ddagent/eval`。用户级 ignore 的沙箱访问告警不等于仓库失败，也不是修改全局 Git 配置的理由。
+
+依据：[T00 预检](codex_reports/T00_preflight.md)、[T00](codex_reports/T00.md)、[T16](codex_reports/T16.md)、[N04](codex_reports/N04.md)。
+
+## 3. 测试与验收证据
+
+1. **临时路径全部绝对化。** TEMP/TMP、`--basetemp`、pytest `cache_dir`、JUnit 和日志放工作区内已创建的独立目录，每轮换新目录。相对 cache_dir 曾触发 pytest containment 拒绝，系统临时目录曾 WinError 5；先纠正路径和前提，不能改断言、marker 或环境权限掩盖。
+2. **一次全量对应一份源码。** 开始前记录实际源码/测试/配置身份，完成后复核。期间改过文件，旧结果只能代表旧版本；补验最终变更并按任务要求完成最终全量。不要并行跑两套同资源全量；setup/internal error、主动中断、尚未结束均不算通过。
+3. **计数与范围如实。** 默认离线、固定 DORA CPU、GPU、realdata、network 分列；定向集与全量重叠不相加。W 不能代验 L，FakeBridge 不能代验真实模型。哈希匹配且源码未变时可引用既有验收，明确“本轮未重跑”，不能复制旧数字当新执行。
+4. **纯文档检查匹配改动。** 未改变业务或协议行为的文档任务检查 UTF-8/LF、末尾换行、本地链接、敏感内容、diff 和改动范围；无需重新推理、开公网或跑耗时全量。任务明确要求的检查继续执行；根规则中的代码验收不能用此条豁免。
+5. **先修测试前提。** 新 example 加进 `test_config.EXAMPLES`，保留精确文件集相等断言；跨目录新测试避免同名收集冲突。合成签名 secret、checkpoint、有效来源文件名/类别、临时父目录与实际 CLI 参数要齐备；测试不能假设不存在的 Schema 字段或错误信封形状。
+6. **不改产物掩盖平台差异。** Windows/Linux 的 PNG 编码字节可能不同，先定位库/平台及实际像素；不能未经依据重生成 fixture、改快照或放宽断言。真实影像、答案和旧运行证据不复制进合成 fixture。
+7. **启动隔离用新进程。** 全套 pytest 可能已导入 eval/gold，真实 app selfcheck 在干净子进程验证；不能清空 `sys.modules` 假造隔离。DORA CPU 对照只在测试子进程设置 checkout 的 PYTHONPATH、合成 DORA_DATA、禁写 bytecode，不改用户永久环境。
+8. **先看机器可读判据。** doctor 退出 0、health HTTP 200、smoke CLI 成功均不等于所有门槛通过；读取 JSON 的真布尔 ok、warnings、gates、stage1_pass 和 null/unverified。未运行、缺采样、缺外部证据不能写 PASS。
+
+依据：[测试规则](../tests/AGENTS.md)、[T00](codex_reports/T00.md)、[T06](codex_reports/T06.md)、[T10](codex_reports/T10.md)、[T18](codex_reports/T18.md)、[N02 CPU](codex_reports/N02_cpu_v2.md)、[N02 坐标接续](codex_reports/N02_public_entry_and_coordinates.md)、[N04](codex_reports/N04.md)。
+
+## 4. 外部接口与工具扩展
+
+1. **先读实际 API。** MCP、Starlette、OpenAI、httpx 等签名以已安装源码为准；平台 API 以真实脱敏 request/response/notes/Trace 为准。网页联调成功不能补出不存在的 IAM API 样例；缺样例时保留可配置/模拟能力并说明未完成，不能杜撰 batch/probe 已实现。
+2. **参数位置决定语义。** SDK `base_url` 与 AgentArts 模型服务 URL 不是同一字段语义。N01 误填 API 根导致 404；平台字段曾要求完整 `/chat/completions`。修改前核字段说明和真实样例，不通过猜路径反复消耗调用。
+3. **精确解包，不猜信封。** structuredContent 优先；Q007 仅对单字段 `result`、字符串且能解析为 JSON 对象的包装解包，保留 raw_text。额外键、非对象、坏 JSON 不扩大解包，也不回退冲突文本。FakeBridge 信封、空结果、MD5 命名和输出位置须与固定 DORA 对照。
+4. **扩展用独立版本。** 沿已批准 v2 路线输出独立契约/白名单/样例；默认 v1、既有导出字节、运行时 Schema 和旧登记保持兼容。新字段必须参与对应身份哈希；不能只删工具数检查扩容，也不能直接套旧扩展示例而悄悄改变原工具 Schema。
+5. **复制代码核完整语义。** 带固定源码/行号/Apache-2.0 出处，核 AST、helper 和原生 CPU 信封。文本替换曾误匹配源码行号前缀；修改复制函数后复核既有兼容函数均未变化。静态 AST 纯函数对照不能宣称完整 DORA runner 已运行。
+6. **辅助工具不自动获得终端证据资格。** 图表、坐标、采样、输入回显和新 calc 的输出，不能仅凭字段名/数值相等通过 A2。标量来源、公开常量角色、字段路径及量纲按显式契约定义；不要从题目字符串随意挖数字、推单位或放行全部 calc。
+7. **JSON 类型保持。** bool 不作 int/number，NaN/Infinity 不写裸 JSON；字符串 `"NaN"` 与非有限数不同。工具产生非有限结果应成为可持久化工具失败，不能因序列化异常伪报磁盘故障或无故终止整会话。
+
+依据：[T02](codex_reports/T02.md)、[T06](codex_reports/T06.md)、[T12](codex_reports/T12.md)、[T16](codex_reports/T16.md)、[N01](codex_reports/N01.md)、[N02 CPU](codex_reports/N02_cpu_v2.md)、[标量来源](codex_reports/N02_scalar_provenance.md)、[图表](codex_reports/N02_chart_v2.md)。
+
+## 5. 数据身份、事件与冻结前置
+
+1. **隔离边界始终有效。** 不打开/打印 `public_tasks/test`、`gold_root`、`data_full/tasks`；真实数据工作限当前明确授权的 dev/公开输入和受限审计机制，不把旧任务的数据侧授权泛化成运行时读取 gold 的权限。原始数据只读，预览暴露按既有机制登记。
+2. **题号必须带来源作用域。** 原生 question_id 跨维度重复；内部使用已批准的 `tN__` 身份方案，官方导出恢复正确 sample/source 下的原 ID。单题别名歧义和同题双重选择拒绝；不能只改目录名或阶段 2 掩盖旧阶段 1 的歧义身份。
+3. **事件归属不能靠猜。** 不按 sample_id 末尾数字推事件，不为凑论文事件数编映射；候选、未定、批准映射分别保存。来源冲突或多事件样本留待核实，不按聚合网页统计生成逐样本事实。
+4. **路径按固定数据布局解析。** 保留原始 rel_path 拼写，按实际 DORA images 根解释；不存在、目录误作文件或缺件就明确记录。不能全盘扫描同名文件、剥前缀、按 basename 或错误首个输入补接。
+5. **发布 dev 与重切分不可脱节。** 发布后重切/冻结前核完整文件集、内容、题号、事件、来源；stale、错事件、额外文件/目录拒绝。失败不删除或覆盖现有清单，不重采样凑覆盖，不用改种子处理已暴露事件。
+6. **盘点、规划、执行分开。** loop/reduce 形状可解析、工具名齐备、需求优化得到覆盖，并不说明输入/权重齐备或真实链可回放。覆盖脚本按真实 tools 列表/分隔格式解析，交叉核旧批次计数；保留全部候选和已批准目标，不删难题改善比率。
+7. **资源先盘点再动作。** 缺影像、评分多边形、许可或权重分别列出，不能伪造影像头、用源码许可代替权重许可或自动下载完整包。正式 dev/test、切分与阶段冻结仍要满足各自前置。
+
+依据：[T03](codex_reports/T03.md)、[身份修复](codex_reports/N02_identity_repair.md)、[轨迹与扩展](codex_reports/N02_trajectory_and_expansion.md)、[事件复核](14_real_data_identity_and_events.md)、[N01](codex_reports/N01.md)、[OPEN_QUESTIONS](OPEN_QUESTIONS.md)。
+
+## 6. 路径边界与公开访问
+
+1. **检查必须早于遍历和写入。** Windows Python 3.11 的 junction 可能 `is_symlink()==False`，rglob 仍会进入；逐层核重解析点、解析后身份与预期目录，再枚举/创建/移动。只检查“仍在根内”不足以拒绝根内 alias 覆盖其他会话。
+2. **拒绝路径歧义。** 依各入口契约拒绝穿越、绝对路径、URL、ADS、UNC/设备路径、保留设备名、祖先跳转及跨会话句柄；路径参数只走已登记句柄。不能只依字符串前缀或调用方回执校验，解析后仍要核 SHA 与实际文件身份。
+3. **硬链接按用途处理。** 公开资源构建和缓存已有允许硬链接的明确机制；runpack 则拒绝硬链接源。不能用一条笼统禁令破坏前者，也不能把前者的许可套到归档/任意输出。公开根只发布 images/checkpoints，受限根保持隔离。
+4. **文件句柄与替换按 Windows 规则。** GDAL/rasterio/PIL 等先关闭，再用 `os.replace` 的有界 PermissionError 重试；跨文件系统按对应契约处理，不无限重试或改用不具原子性的覆盖。递归移动/删除前核绝对目标在授权目录内，只清本轮拥有资源。
+5. **服务身份可读才算输入可用。** 交互用户能读不证明网关服务用户能读；遇公开根权限问题核实际服务身份和目录权限，保留改动/恢复依据，不全盘放宽 ACL、防火墙或系统安全设置。
+6. **admin 与 TLS 真实核验。** admin 只信真实 ASGI peer，不信 Forwarded/X-Forwarded-For；agent/admin 凭据分开，关闭 proxy_headers。公网 admin 按当前已批准入口核 403（Caddy 模板）或匹配 404（N03/N04 ingress），不能拿回环 401 或公网 200 当隔离成功。TLS 系统 CA/hostname 验证失败即停，不关闭校验重试，不向重定向或其他 origin 转发凭据。
+
+依据：[T03](codex_reports/T03.md)、[T04](codex_reports/T04.md)、[T05](codex_reports/T05.md)、[T07](codex_reports/T07.md)、[T11](codex_reports/T11.md)、[T18](codex_reports/T18.md)、[N03](codex_reports/N03.md)、[N04](codex_reports/N04.md)。
+
+## 7. 锁、事务、缓存与进程恢复
+
+1. **锁所有权属于当前 Task。** 看见锁已锁住不等于当前调用有权执行。DORA 全局锁覆盖 `.session`、RPC、文件移出、账本/调用持久化和相应缓存发布；不能在工具返回后提前放锁。SDK/AnyIO 会话及取消作用域由同一个 owner task 进入和退出，不跨任务关闭。
+2. **成功必须已经落盘。** 文件、账本、ToolCallRecord、缓存发布或答案提交涉及多个文件时按各自事务提交；flush/fsync/replace/回执生成任一失败不能交付成功句柄、URL 或 replay。公开返回固定错误语义，内部原因留安全诊断，不泄漏路径。
+3. **回滚失败也要可恢复。** 持久 pending 保存作用域、已提交前缀偏移/SHA 和事务归属；启动/close 验证后保留失败尾部、撤回未完成批次。不能恢复出虚假 SUCCEEDED，不能静默隔离含已提交证据的损坏会话再复用 attempt；更早有效记录保持。
+4. **会话创建与索引也是事务。** 先在暂存目录持久输入/session 再发布；仅无提交证据的创建残片可按既有机制隔离。多会话 close 共享 run index 要保留其他会话记录，重复 close 不重复追加。重启按既有 infra_aborted/重试规则处理，不生成 a3 或覆盖旧 attempt。
+5. **幂等发生在参数绑定之后。** 使用规范化 resolved args 及当前契约要求的显式来源身份；step 变化不破坏相同调用重放。仅 durable SUCCEEDED 可命中，返回原 Observation/原 step，并记录本次 REPLAYED、executed=false、原 call_id；失败/拒绝不能入表，改写源文件不能命中。
+6. **缓存身份来自真实字节。** 输入、checkpoint、DORA/patch、Schema/契约等按现有缓存键计算；缺权重或未知 patch 就关闭缓存，不填假 hash。命中重新核文件、执行 Post-Guard，并基于当前输入重建 frame/GSD 和本会话句柄，不继承旧会话路径/声明。
+7. **缓存回滚不能伤及别人。** 未完成发布不能被命中；按 publication_id 区分同内容键的不同发布，旧失败不能删除后来另一会话成功条目，也不能让遗留键永久阻塞无关会话。
+8. **断连与停止按受理状态处理。** 已受理操作按 shield 完成原子事务；验证无 pending、锁释放且后续调用可继续，不能强断言断连必须取消。初始化失败、超时、崩溃、重复/跨任务 stop 都回收子进程树和采样线程；Windows fallback 等待要有界。
+9. **usage 在关闭前补齐。** expired 但尚未首次 close 的会话沿既有规则回填已知用量；首次关闭后记录不可变。runner 文件写盘失败也尽力交付已知 usage 并按故障原因关闭，不把 state=closed 单独当成功，还要看 reason/退出码。
+
+依据：[网关规则](../src/ddagent/gateway/AGENTS.md)、[T06](codex_reports/T06.md)、[T07](codex_reports/T07.md)、[T08](codex_reports/T08.md)、[T10](codex_reports/T10.md)、[T11](codex_reports/T11.md)、[T12](codex_reports/T12.md)、[标量来源](codex_reports/N02_scalar_provenance.md)。
+
+## 8. Guard、零值、尺度与工具解释
+
+1. **成功信号逐层读。** HTTP 200 和 MCP isError=false 仍可能承载失败 Observation；Observation.status=ok 的提交仍要读 result.verdict。原版 stub、任何 error 键（含 null/空串/false/0）、缺输入 note、缺必需输出都按对应规则失败，不能靠 JSON 能解析就签成功。
+2. **有效零不能与缺数据混用。** 真正全零掩膜/空 FeatureCollection 要有实际文件和相关输入链；null、缺 key、缺输入、原版回退 0 各有不同语义。Q005 的工具/字段/条件例外不能扩大，不能补 0、删除 value_outputs 或修改 DORA 让边界看起来正确。原版筛空产生 null 几何占位时按 Q2 拒绝，不能伪造有效空。
+3. **shadow 保持对照公平。** enforce/shadow 共用规则和固定顺序，shadow 只记录事件，不改工作参数、bindings、notes、Observation、预算或结果。P1/S0 始终 enforce；测试要选真正可到达目标检查的 profile，不为保留旧断言放松前置规则。
+4. **GSD 来自输入来源。** 按 grid_source/frame_from 的确定边追溯实际公开声明或受支持的米制投影，不搜索任意祖先，不抄工具文档的 0.8、不凭影像猜。声明来源与独立测量分开；必填 GSD 缺失由 P1 先拒，P6 不替它补缺。
+5. **frame 来自真实来源。** PNG 无 CRS 合法，pixel 与 world 不混用；派生 GeoJSON 的默认 EPSG:4326 不能覆盖已知像素来源。原始 GeoJSON 的默认语义按现有契约处理。没有时间戳就记录未检查，不能虚构已验证灾前/灾后时序。
+6. **数值和坐标严格核。** bool 不作数值/索引；像元轴、边界、真实栅格头、输入 SHA、affine/CRS 独立核验。定位/采样输出不能作损毁终端统计；原始矢量的 CRS/面积属性未经支持的来源验证，不直接开放给要求可信面积的工具。
+7. **算法说明核固定源码。** `vec.connected_components` 的 vector 模式返回 `int(len(gdf))`，应解释为矢量要素/对应连通区域数；不能描述为拓扑合并算法或精确建筑栋数。accepted 只证明现有检查条件满足，不证明每句模型自然语言正确。
+8. **错误归因保留因果层次。** Q1 先拒绝 OOM 时并未执行 Q2；旧文件没被提交可另取 Q2 companion 证据，不能把两种检查都算在同一次主调用。失败的工具输出不因落在磁盘上就成为可用账本证据。
+
+依据：[T05](codex_reports/T05.md)、[T08](codex_reports/T08.md)、[T09](codex_reports/T09.md)、[T11](codex_reports/T11.md)、[T17](codex_reports/T17.md)、[空间统计](codex_reports/N02_spatial_stats_v2.md)、[坐标接续](codex_reports/N02_public_entry_and_coordinates.md)、[真实本机演示](codex_reports/N02_minimal_mcp_and_real_local.md)、[N04](codex_reports/N04.md)。
+
+## 9. 凭据、持续 owner 与脱敏
+
+1. **凭据不进可见载体。** agent/admin/signing/API key 只经获批受保护流程进入进程环境；不进命令行、真实值配置、文件、日志、截图、DOM 导出或聊天。鉴权编辑控件展开时只做最小必要交互，不截图/全 DOM 采集。
+2. **先建立可持续控制，再接收凭据。** 浏览器 JS、一次性 REPL 和短命工具会话不能作为唯一副本；闲置重置后平台只回填脱敏值，无法恢复原 token。持续 owner 保有环境并能重启子服务，保留控制会话 ID/PID/所有权和不含秘密的交接记录；接续先验证控制通道。
+3. **阶段关停与最终清理分开。** 沿已批准的同日固定 token 流程时，切工具面/诊断阶段只停子服务，不能提前 finalize 唯一 owner。先证明后续获批阶段仍可复用，再交接；当天最后关窗才清理。需要轮换时按既有授权同步资产鉴权、重发布绑定和正式运行时验证，不因浏览器重置自行轮换。
+4. **丢失先查无秘密状态。** 核端口、进程创建时间/所有权、deadline、owner 是否可用及现有同步记录；不读取/打印进程环境，不猜 token，不从控制台掩码反推。确实需恢复性替换且授权不足时一次说明原因与影响，不能反复重演同一丢失流程。
+5. **脱敏覆盖完整传播链。** runner 文件、工具参数/fallback 出站、submits、证据 JSON/HTML、异常和库日志都纳入；只清 runner 子目录不够。Authorization/Proxy-Authorization 覆盖 Basic/Digest 等，移除完整物理行头值，防逗号/引号后的 nonce/response 残留；后续 traceback 保留。
+6. **相对 URL 也是能力。** `/artifacts/...?...&sig=...` 与绝对签名 URL 同样敏感；先对 DOM/下载观察结果的所有相关字符串清 query，再输出或落盘。不能只匹配 `https://`；同时处理 URL userinfo、Referer、自定义鉴权头与异常文本，不能让内部链接前缀豁免不可信文本。
+7. **脱敏不改变数据类型。** 逐字符串处理，布尔/数值/null 保持原类型；token 用量数字不能误判为密钥。版本串不能因通用路径启发式被错误删掉；安全诊断只使用允许的字段，不靠全量转字符串再替换。
+8. **浏览器超时不等于操作没发生。** 下载、提交、发布或页面观察超时后先恢复既有标签并核结果，再决定重试；不要盲目重复 Enter、下载、推理或轮换。专用工具审批拒绝按已观察目标和明确授权解决，不能换隐蔽接口绕过。
+
+依据：[T10](codex_reports/T10.md)、[T12](codex_reports/T12.md)、[T16](codex_reports/T16.md)、[T18](codex_reports/T18.md)、[N03](codex_reports/N03.md)、[N04](codex_reports/N04.md)。
+
+## 10. AgentArts 发布与正式发送
+
+1. **成功阶段分别记。** 文字回复、草稿、版本提交、部署、控制台发现、正式网页发现/调用和真实 accepted 各自取证。网页/API/Trace 的完成也分开；不能用草稿或平台内部统计工作流替代项目 MCP 正式链。
+2. **工具面变化完整同步。** 停网关 → 换本轮独立配置 → 重启并核精确 tools/list → 刷新已有 MCP 资产 → 逐名核实际表格/选择器与勾选 → 提交版本 → 部署到获批既有运行时 → 同步网页 → 重新生成链接。控制台旧数量标题和“暂无数据”不能证明当前数量或底层没有 Schema。
+3. **新链接必须单独确认。** 额度、版本或分享范围变化后重新生成链接，单独读取确认 URL 已改变，再经控制台“立即访问”打开。旧零额度链接曾在网关零请求时返回 `AgentArts.11010304`；这种结果不能归因 Schema 或传输。记录实际渠道版本与链接关系，不用目标版本冒充实际访问版本。
+4. **每次发送前做当前预检。** 当前配置 `check-public`（TLS、鉴权、admin、GET405/Allow、精确工具集）和公网 `probe-runtime --pool 1` 通过；控制台最近一分钟实际 tools/list=200，相关预检时段无401。控制台成功不证明已发布绑定的凭据相同，正式运行时仍需单独验证。
+5. **检查与 Enter 同一次工具调用。** 先填内容，再以最新追踪时间计算预检年龄；N04 用55秒保护，超出就刷新。检查和发送分成两次调用曾被排程拖至75秒；不能用准备时的时钟证明发送有效。预检只刷新必要步骤，不擅自重复业务发送。
+6. **控制变量，保留无效实验。** strict/compat 若实际 Schema 相同，不能称其对照证明 nullable/Any/pattern 差异。工具数变化时保存精确集合、Schema/描述身份及原工具兼容性；按当前批准流程的条件执行后续分支，首次有效失败要求停窗时立即停。旧链接/过期预检/中断另标有效性，失败原记录保留。
+7. **不凭界面报错猜根因。** 查看是否到达网关、HTTP/RPC、401、list/call 及时间段。发布快照保留旧 token 在N04曾是推测，不能写成确定根因；无 MCP 的正式版本也失败过，不能把笼统插件错误全部归咎工具数或嵌套 Schema。
+8. **配额与资源使用当前证据。** MCP 服务数与工具数配额不同；N04已验证20工具发现，不证明20个工具均完成业务调用。24工具/S6原计划默认不测，后续扩大须核当前官方能力与用户范围；不把旧限制写成永久平台事实。不因发布/网络故障租GPU、建实例、换模型或启用收费观测。
+9. **使用获批应用与载荷。** 保持独立测试应用、当前租户和现有体验额度，实际次数按本轮授权。已有应用/额度/演示授权不重复询问；审批确需具体对象/额度/载荷时说明被拒来源并一次补齐。未经用户授权不发工单、消息或联系其他对话/观察者。
+
+依据：[N01](codex_reports/N01.md)、[N02 草稿联调](codex_reports/N02_agentarts_synthetic_integration.md)、[N02 正式发布](codex_reports/N02_agentarts_published_validation.md)、[N03](codex_reports/N03.md)、[N04](codex_reports/N04.md)、[发布排查手册](26_publish_bisect.md)。
+
+## 11. MCP 传输与诊断证据
+
+1. **保留已验证默认值。** `get_stream=false`、stateful；鉴权通过后 GET405 且 Allow 非空，无 token GET仍401。可选stateless必须 `session_idle_timeout_s=null`，不能为页面错误随意改默认状态或关闭鉴权。
+2. **单连接池验证不能省。** 独立GET200 SSE长流在本地pool1已复现后续tools/list PoolTimeout；默认GET405消除此复现。AgentArts内部连接池/调度机制仍不可见，不能把本地机理推为已证实的平台内部实现。
+3. **追踪覆盖拒绝和异常。** 置于Auth外层，涵盖401、请求预读异常、断连和取消；只记批准的HTTP/RPC方法、状态、耗时、User-Agent等元数据，传输session ID仅hash。不记录Authorization、参数、请求/响应正文或有效会话能力。
+4. **客户端来源按证据划分。** 本机探针、控制台预检、正式运行时分文件/时段保存；相同User-Agent不能独立归属，SDK本地显示的UA也不能当平台证据。平台list可早于GET，保留实测顺序，不能套固定时序重写日志。
+5. **发现验证三项分别核。** 工具数、精确名字集合、Schema/描述哈希都要对；多、少、重复、分页遗漏分别失败。旧“应为1工具”断言曾把实际发现成功误报失败，调整探针应基于明确配置，不能临时放松产品判断。
+6. **诊断配置与生产配置分开。** 用本轮独立副本比较传输/工具面，记录来源和哈希；不为验证覆盖真实配置、冻结Schema或实验预算。工具发现成功只证明传输/发现，不证明task_open、感知、提交或证据下载业务成功。
+
+依据：[T07](codex_reports/T07.md)、[T18](codex_reports/T18.md)、[N03](codex_reports/N03.md)、[N04](codex_reports/N04.md)、[发布排查手册](26_publish_bisect.md)。
+
+## 12. 正式业务、证据页与性能口径
+
+1. **提交引用来自真实步骤。** 文件句柄与标量value_ref不同；没有标量artifact不代表没有统计引用。当前 `task_submit_answer` 的 evidence 使用平铺字符串：
+
+   ```text
+   evidence[实际数量字段] = "@s<实际计数步骤>.count"
+   evidence[实际面积字段] = "@s<实际面积步骤>.area_m2"
+   ```
+
+   此处为契约写法示意，非固定步骤的JSON载荷。内嵌 `{value_ref: ...}` 已被A1拒绝；发送前核实际Schema/契约，不把本次演示字段、结果或步骤硬编码成通用策略。
+2. **被拒按反馈修正。** 查实际字段/引用、成功调用与A2必要链，不造ref、不改Guard、不重开会话绕修订/补算预算。保留完整submits，最终accepted不能覆盖被拒历史；fallback不能替换已接受agent答案，也不能在prefilled无回答时拿脚本值合成提交。
+3. **验收包含真实产物。** 核本轮新文件、时间、shape/dtype/值域、grid/frame、输入SHA、持久调用/账本和最终verdict；证据页查看实际三图层加载/切换及明细，下载派生产物SHA与回执逐一核对。HTTP200本身不证明业务成功，传输call数与账本不一致时如实保留未知。
+4. **展示副本不改审计原件。** RGB重建/叠加用于展示，分析输入独立标识；从副本生成展示，不修改原calls/submits/replay/原图和既有哈希。签名下载只允许登记产物/派生展示，复核路径身份、SHA、有效期、完整path和重复query；页面文字不得伪装内部下载入口。
+5. **预热只证明实际覆盖。** 合成光学warmup仅加载对应模型，不是R-gold感知缓存预热，不证明SAR、真实新影像或所有服务已热。恢复`.session`原字节与mtime，原来不存在就仅清本次指针，固定点文件不能误用普通safe_leaf阻断恢复。
+6. **耗时口径分开。** 初始化、RPC（含模型加载）、整会话、发送到accepted和网页观察上界分别记录；没有精确完成事件就不能把首次观察时刻称精确生成耗时。冷/热、执行/缓存分列；任一热工具超过当前已批准80秒停止规则时按规则停，不能改DORA参数或异步轮询规避。
+7. **资源缺证据保持未知。** NVML整卡显存、目标进程树RSS、采样间隔/缺失原因写清；null不能算门槛通过，离散nvidia-smi样本不能冒充进程NVML或真实瞬时峰值。单卡、设备容量、重复次数和完整E2E条件分别验收。
+8. **成品边界如实。** 本机历史影像dev accepted、离线播放、FakeBridge、AgentArts草稿/正式网页、云端独立服务、全新影像泛化和精度评测分别表述。研发电脑关闭后仍可发起新分析是云端成品的独立验收；本机隧道成功不能关闭该待办。模型配置显示名不等于精确上游修订身份。
+
+依据：[T06](codex_reports/T06.md)、[T10](codex_reports/T10.md)、[T17](codex_reports/T17.md)、[T18](codex_reports/T18.md)、[本机真实演示](codex_reports/N02_minimal_mcp_and_real_local.md)、[完整品验收](23_complete_product_delivery.md)、[云端方案](25_cloud_product_delivery.md)、[N04](codex_reports/N04.md)。
+
+## 13. 轨迹、评测、实验公平性与运行包
+
+1. **轨迹不靠去重猜解释。** loop/reduce、嵌套、包装后展开按固定源码与dev诊断解释，保留顺序/重复；嵌套体与后续调用不可区分时报告structural_ambiguity，不全局按工具/参数去重，不靠gold数值替换本次输出。规划解析通过不等于真实回放绑定通过。
+2. **R-gold能力不外泄。** 仅独立评测进程构造内部replay capability，桥接只读data_public，独立runs/scratch；公开HTTP/admin即使声明RGOLD/profile也不得获得原始路径/gold或阶段豁免。replay.answer=off保持，离线AnswerGuard诊断不代表运行时执行过A检查。
+3. **官方过滤保留完整来源。** 按整样本过滤并保留tasks顺序，复制polygon_iou所引用资源的原相对布局及SHA；不能仅移动JSON。相同文件名/路径字符串捷径可能虚假得1，必须用真实几何正反例核验。官方ParAcc宽松，不能称严格参数正确率；raw/resolved分别保存。
+4. **评分只绑定当前来源。** 核source/scope/group/client/registration、题集、转换/评分输入输出哈希与实际Session/replay/submits；attempt按数字排序。不能混旧a1分与新a2轨迹、同路径变字节的R-ref、过期strict或矛盾replay.final；重转换不能洗白内部矛盾。
+5. **分母与缺失不能美化。** 缺题、失败、超时、非法类型保留计划分母；空分母为null。API-only超时没有来源就未知，不能把无提交猜成超时。fallback、工具数、缓存、REPLAYED、shadow和旧attempt成本按各自定义统计，不重复计提交事件。
+6. **预算与重试属于公平性。** SDK max_retries、HTTP退避、内容尝试、agent轮数、工具预算和deadline分别核实；将extra generation字段塞进body不能配置客户端重试。Q008未决时不能因“继续”启动正式真实R-ref。AgentArts请求已开始发头/体后，沿现有客户端契约禁止自动重发，防重复对话；400/401不重试。
+7. **冻结修复另版本。** 阶段2及旧结果不原地覆盖，沿Q006已批准的父登记保留、新版本、失效/需重跑记录；题集/种子等按批准方案继承，不重采样。新契约须匹配实际阶段2所选文件SHA，不能借旧路径、旧登记或只换目录冒充一致。
+8. **并发与resume不能开关绕门槛。** 默认串行；并发需当前代码的隔离证据、真实完整预热与登记计划身份。resume只跳真实closed index，残留会话依原状态终结；infra仅既有a1→a2，不为业务拒判申请基础设施重跑，不加a3。
+9. **统计结论需要足够证据。** 一次dev不生成三次stable/pass³/F；重复题不当独立样本，Bootstrap按登记事件/种子。未核实零单价不宣称免费/更低成本，缺usage不按字数估token。定性或缺数据条件为PENDING_MANUAL，不自造阈值和签字。
+10. **故障注入单列。** 注入应到达所测边界，故障与正常对照按要求禁缓存，恢复本轮文件bytes/mtime/存在性。OOM主实例与stale-envelope companion分开，自修复需实际模型续接与有效评分；检测/shadow不算实际拒绝，评分不全保持null，不混主基准。
+11. **运行包是审计副本。** 拒绝活动会话、源树/字节变化、链接/外部VRT引用、输出位于输入树和已存在输出；终态失败/过期/infra记录保留。只清本轮临时包，不删源；归档manifest列源/归档SHA、size、脱敏和排除项，导出副本去能力query并保持数值类型，不能冒充原样replay输入。
+
+依据：[T04](codex_reports/T04.md)、[T05](codex_reports/T05.md)、[T12](codex_reports/T12.md)、[T13](codex_reports/T13.md)、[T14](codex_reports/T14.md)、[T15](codex_reports/T15.md)、[T16](codex_reports/T16.md)、[T17](codex_reports/T17.md)、[T18](codex_reports/T18.md)、[身份修复](codex_reports/N02_identity_repair.md)、[轨迹与扩展](codex_reports/N02_trajectory_and_expansion.md)。
+
+## 14. 开窗、接续、关窗与交付
+
+1. **准备工作先完成。** 开正式窗口前完成适用离线验证、独立配置/精确工具集、凭据owner、平台绑定和无秘密的记录模板；按用户要求取得开窗授权。已有授权不重复询问；最新延时/取消时限决定优先，不能沿用旧deadline关停，也不能把“时间不限”解释为自动批准未来所有窗口或收费资源。
+2. **时限是绝对锚点。** 有时限时记录UTC deadline和纽约时间，准备时间计入当前授权口径；延时先核锚点并更新控制器，确保旧定时器不会误杀新阶段。恢复先核所有权、端口、owner、额度与当前配置，不凭聊天旧状态直接重启公网。
+3. **关窗逐项有证据。** 先停隧道、再停网关及本轮子进程/采样器，核本地监听消失和外部health不再成功；独立测试应用恢复每日额度0、当前租户。仅页面报错或进程退出码不等于公网已关闭；不关闭不属于本轮的进程。
+4. **最后才清理凭据。** 当天还有获批接续时保留无公开服务的owner；最后窗口结束后清agent/admin/signing并退出owner，记录不含秘密的结果。提前清理导致无法续接已在N04发生，不能重演。已关窗证据页刷新/重新下载需要服务时，按下一获批窗口处理，不擅自为补截图重开。
+5. **交接让下一次可继续。** 保存分支/HEAD与dirty状态、实际源码/配置哈希、当前阶段、服务归属/控制通道、最新授权/deadline、有效与无效尝试、下一步及真实阻塞；不保存凭据。不要让唯一状态只存在即将重置的浏览器或模型记忆。
+6. **报告只声称实际完成。** 将新结果放明确的最新补记，旧失败/修正/中断保留；测试、平台发现、正式业务、云端成品和研究验收各自标注范围。精确上游身份、Linux/GPU/SAR/新影像等未取得证据时保持未验证，不用模型显示名、观察上界或离线成功代替。
+
+依据：[N03](codex_reports/N03.md)、[N04](codex_reports/N04.md)、[发布排查手册](26_publish_bisect.md)、[云端交接](codex_reports/N02_cloud_product_handoff.md)。

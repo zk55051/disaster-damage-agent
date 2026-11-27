@@ -15,6 +15,7 @@ COMMAND_TASKS: dict[str, str] = {
     "data split": "T03",
     "data public": "T03",
     "data build-public-root": "T03",
+    "data extract-scalars": "N06",
     "prereg freeze": "T03",
     "prereg verify": "T03",
     "eval np001": "T04",
@@ -78,6 +79,9 @@ def _register_arguments(parser: argparse.ArgumentParser, command: str) -> None:
         options["--whitelist-out"] = {"help": "独立规划白名单输出；显式工具或大于11的limit必须指定"}
         options["--header-scope"] = {"choices": ("all", "qualifying"), "default": "all",
                                      "help": "影像头读取范围；默认全部行，qualifying仅合格题"}
+    if command == "data extract-scalars":
+        options["--split"] = {"choices": ("dev", "test"), "required": True}
+        options["--out"] = {"required": True, "help": "独立常量来源sidecar；只输出统计摘要，不回显题目"}
     if command in ("data inventory", "data split"):
         options["--event-count-deviation"] = {"help": "显式事件数偏差确认 JSON；绑定来源、映射及未定非合格样本"}
     if command == "data public" or command.startswith("run "):
@@ -228,6 +232,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.group == "mcp":
         return _mcp_probe(args) if args.command == "probe-runtime" else _mcp_lint(args)
+    if getattr(args, "task", None) == "N06":
+        return _extract_scalars(args)
     if getattr(args, "task", None) == "T03":
         return _t03(args)
     if getattr(args, "task", None) == "T04":
@@ -716,6 +722,43 @@ def _t04(args: argparse.Namespace) -> int:
     except (OSError, ValueError, TypeError, KeyError, SubprocessError) as exc:
         message = str(exc) if type(exc) is ValueError else "required input unavailable or invalid"
         print(f"eval {args.command} failed: {message}", file=sys.stderr)
+        return 1
+
+
+def _extract_scalars(args: argparse.Namespace) -> int:
+    """Restricted public preparation; failures never echo manifest contents."""
+    from pathlib import Path
+
+    from ddagent.config import load_paths
+    from ddagent.data.scalar_constants import (
+        _plain_path,
+        _read_document,
+        prepare_scalar_overlay,
+        write_scalar_overlay,
+    )
+
+    root = Path.cwd()
+    try:
+        config = Path(args.paths_config)
+        paths = load_paths(config if config.is_absolute() else root / config)
+
+        def location(path):
+            return path if path.is_absolute() else root / path
+
+        registration = _plain_path(location(paths.preregistration))
+        if registration.exists() and _read_document(registration)[0].get("stage2"):
+            raise ValueError("data changes refused after stage 2 freeze")
+        split, split_sha = _read_document(_plain_path(location(paths.event_split)))
+        document = prepare_scalar_overlay(location(paths.public_tasks), args.split, split[args.split + "_task_ids"])
+        document["event_split_sha256"] = split_sha
+        protected = [location(value) for value in paths.__dict__.values()]
+        protected += [root / name for name in ("src", "tests", "configs", "prompts", "docs", "third_party", ".git")]
+        digest = write_scalar_overlay(document, Path(args.out), protected)
+        print(canonical_json({"split": args.split, **document["summary"], "sidecar_sha256": digest,
+                              "extractor_version": document["extractor_version"], "grammar_sha256": document["grammar_sha256"]}))
+        return 0
+    except (OSError, ValueError, TypeError, KeyError):
+        print("data extract-scalars failed: invalid scope, public input or new sidecar destination", file=sys.stderr)
         return 1
 
 

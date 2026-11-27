@@ -179,6 +179,9 @@
 9. **统计结论需要足够证据。** 一次dev不生成三次stable/pass³/F；重复题不当独立样本，Bootstrap按登记事件/种子。未核实零单价不宣称免费/更低成本，缺usage不按字数估token。定性或缺数据条件为PENDING_MANUAL，不自造阈值和签字。
 10. **故障注入单列。** 注入应到达所测边界，故障与正常对照按要求禁缓存，恢复本轮文件bytes/mtime/存在性。OOM主实例与stale-envelope companion分开，自修复需实际模型续接与有效评分；检测/shadow不算实际拒绝，评分不全保持null，不混主基准。
 11. **运行包是审计副本。** 拒绝活动会话、源树/字节变化、链接/外部VRT引用、输出位于输入树和已存在输出；终态失败/过期/infra记录保留。只清本轮临时包，不删源；归档manifest列源/归档SHA、size、脱敏和排除项，导出副本去能力query并保持数值类型，不能冒充原样replay输入。
+12. **拒答归因先区分 null 与字段缺失。** N06逐attempt审计发现，“拒收后数值改null”的假设未发生；实际存在单次输出耗尽、缺少可解析答案后fallback成为空对象、先前数值字段消失。以后同时核submits/replay、原始finish_reason、报告的completion/reasoning token和实际答案提取函数；没有完整Answer或JSON对象不能从reasoning/旧拒收提交拼成正式答案。损失共现分解不作因果收益，纯Guard重现不代替独立规格判断。证据：[N06报告](codex_reports/N06.md)、[离线归因](../../prep/N06/attribution.json)。
+13. **工具表验收要重新加载最终文件。** C4草稿在内存中保留旧顺序，规范JSON写盘却把tools键排序，导致最终加载后的公开工具顺序变化。以后从最终字节重新加载，逐名核Schema/描述并单独核顺序、文件SHA及契约内部哈希；内部规范哈希相同不代表文件或枚举顺序相同。N06最终文件恢复N05工具顺序，仅保留批准的三处量纲。证据：[B3独立复核](../../prep/N06/B3_independent_review.json)。
+14. **公开常量语法须拒绝范围与近似修饰。** N06独立合成审查发现，局部数字模式会把“4 to 8”的上界、“approx.”或“米左右”误作精确值。窄提取器必须同时核前后文，覆盖范围、上下界、前后置近似及非米制反例，不能只靠dev候选完全一致证明语法正确。修复前先停止本轮全量，保留中断证据；再以最终字节重跑全部适用验收。证据：[边界审查](../../prep/N06/B_extractor/independent_edge_review.json)、[中断记录](../../prep/N06/full_B01/interruption.json)、[N06接续报告](codex_reports/N06.md)。
 
 依据：[T04](codex_reports/T04.md)、[T05](codex_reports/T05.md)、[T12](codex_reports/T12.md)、[T13](codex_reports/T13.md)、[T14](codex_reports/T14.md)、[T15](codex_reports/T15.md)、[T16](codex_reports/T16.md)、[T17](codex_reports/T17.md)、[T18](codex_reports/T18.md)、[身份修复](codex_reports/N02_identity_repair.md)、[轨迹与扩展](codex_reports/N02_trajectory_and_expansion.md)。
 

@@ -4,7 +4,7 @@ import copy
 import os
 import re
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import AsyncExitStack, asynccontextmanager, nullcontext
 from functools import partial
 from pathlib import Path
@@ -52,10 +52,13 @@ class CallFailure(Exception):
 
 
 @asynccontextmanager
-async def service_for_call(bridge: Bridge, tool: str) -> AsyncIterator[int | None]:
+async def service_for_call(bridge: Bridge, tool: str,
+                           activate: Callable[[Bridge], Awaitable[None]] | None = None) -> AsyncIterator[int | None]:
     """Map SDK initialization failures before entering the tool/output stage."""
     async with AsyncExitStack() as stack:
         try:
+            if activate is not None:
+                await activate(bridge)
             pid = await stack.enter_async_context(bridge.service(tool))
         except TimeoutError:
             raise CallFailure("E-11", "tool service initialization timed out", failed=True) from None
@@ -75,10 +78,11 @@ def observation_error(alias: str, step: int, error: ErrorObject, *, failed: bool
 
 class Executor:
     def __init__(self, config: GatewayConfig, contracts: Contracts, sessions: SessionStore, bridge: Bridge, *,
-                 internal_replay: bool = False) -> None:
+                 internal_replay: bool = False, activate_bridge: Callable[[Bridge], Awaitable[None]] | None = None) -> None:
         if contracts.version == 2 and contracts.contracts_sha256 != sessions.contracts.contracts_sha256:
             raise ValueError("v2 executor and session contracts must match")
         self.config, self.contracts, self.sessions, self.bridge = config, contracts, sessions, bridge
+        self.activate_bridge = activate_bridge
         # Only an in-process evaluator can opt in. The HTTP app never sets it.
         self.profiles = {name: load_profile(config, name, internal_replay=internal_replay)
                          for name in ("base", "bind", "full", "replay")}
@@ -154,6 +158,9 @@ class Executor:
             if self.config.mcp.expose_tools is not None and alias not in self.exposed:
                 return observation_error(public_alias, 0, make_error("E-01", "tool is not exposed"))
             return observation_error(public_alias, 0, make_error("E-05", "unknown session"))
+        return await self.call_in_session(session, alias, public_alias, arguments)
+
+    async def call_in_session(self, session: Session, alias: str, public_alias: str, arguments: dict) -> dict:
         # Shield the transaction from MCP disconnect cancellation. Work is
         # bounded by the Bridge timeout/deadline and shutdown drains it.
         async with self.sessions.locks[session.session]:
@@ -227,6 +234,10 @@ class Executor:
             if tool is None:
                 if alias == "task_submit_answer":
                     from ddagent.gateway.submission import submit
+                    if self.config.product:
+                        from ddagent.product.fields import valid_submission
+                        if not valid_submission(raw_args["answer"], raw_args["evidence"]):
+                            raise CallFailure("E-01", "提交须符合案例固定报告字段及类型。", check="P1")
                     _, observation = await anyio.to_thread.run_sync(partial(submit, self.sessions, session,
                         self.redact_secrets(raw_args["answer"]), self.redact_secrets(raw_args["evidence"]),
                         step=step, started=started))
@@ -260,7 +271,7 @@ class Executor:
                         if remaining <= 0:
                             await anyio.to_thread.run_sync(self.sessions.expire, session)
                             raise CallFailure("E-11", "session deadline exceeded")
-                        async with service_for_call(self.bridge, tool_name) as pid:
+                        async with service_for_call(self.bridge, tool_name, self.activate_bridge) as pid:
                             remaining = (parse_iso(session.deadline_at) - parse_iso(utc_now_iso())).total_seconds()
                             if remaining <= 0:
                                 await anyio.to_thread.run_sync(self.sessions.expire, session)
@@ -328,7 +339,8 @@ class Executor:
                                       "tool transport failed"), "FAILED"
             observation = observation_error(public_alias, step, error, failed=True)
         except (OSError, ValueError, RuntimeError, TypeError, KeyError):
-            error, status = make_error("E-16", "tool output or audit storage is unavailable"), "FAILED"
+            message = "未完成，工具输出或审计记录写入失败。" if self.config.product else "tool output or audit storage is unavailable"
+            error, status = make_error("E-16", message), "FAILED"
             observation = observation_error(public_alias, step, error, failed=True)
             events.append(event("Q5", "E-16", "reject", error.message))
         if hit:
@@ -358,8 +370,13 @@ class Executor:
             from ddagent.agent.dora_compat import answer_fields_hint
             task = self.sessions.task(session)
             context = public_context(task)
+            if self.config.product:
+                hint = ("固定报告字段：" + "、".join(task.answer_fields)
+                        + "。未计算填 null；可选 truck_trips_count、model_summary。")
+            else:
+                hint = answer_fields_hint(task.answer_fields, task.answer_format)
             return {"session": session.session, "question": context["question"], "metadata": context["metadata"],
-                    "answer_fields_hint": answer_fields_hint(task.answer_fields, task.answer_format)}
+                    "answer_fields_hint": hint}
         if alias == "meta_inspect_scene":
             return {"inputs": [{"handle": r.handle, "role": r.role, "modality": r.declared.modality,
                                 "pixel_size_m": r.declared.pixel_size_m, "width": r.file.width,
@@ -412,7 +429,8 @@ class Executor:
                 staging = await anyio.to_thread.run_sync(self.cache.prepare, cache_key, cache_payload, raw, records)
             if records:
                 await anyio.to_thread.run_sync(begin_transaction, directory,
-                    self.redact_secrets(record.model_dump(mode="json")), offset, staging)
+                    self.redact_secrets(record.model_dump(mode="json")), offset, staging,
+                    self.config.product is not None)
                 if staging is not None:
                     self.cache.uncommitted.add(cache_key)
                 await anyio.to_thread.run_sync(disk.write_json, disk.child(directory, "artifacts.json"),
@@ -461,7 +479,7 @@ class Executor:
                         tail_ok = True
                 except (OSError, ValueError, TypeError):
                     rollback_ok = False
-            failure = failed_record(record) if record is not None else None
+            failure = failed_record(record, product=self.config.product is not None) if record is not None else None
             if failure is not None and tail_ok:
                 try:
                     await anyio.to_thread.run_sync(disk.append_jsonl, calls_file,
@@ -476,7 +494,8 @@ class Executor:
                 except OSError:
                     pass  # The journal remains authoritative until recovery.
             return failure.observation if failure is not None else observation_error(alias, step,
-                make_error("E-16", "output transaction could not be persisted"), failed=True)
+                make_error("E-16", "未完成，写入失败。" if self.config.product else
+                           "output transaction could not be persisted"), failed=True)
         registered.update({a.handle: a for a in records})
         self.sessions.calls[session.session].append(record)
         return observation

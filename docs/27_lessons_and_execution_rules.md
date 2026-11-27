@@ -168,6 +168,8 @@
 
 10. **声明的波段数与文件编码分别核实。** N08 选定的三对开发影像均声明 RGB，实际六张 PNG 全是带全不透明 Alpha 的 RGBA。仅按三通道文件准入会排除全部候选。选案例时核真实编码与 Alpha 极值，再按固定感知源码确认使用的通道，保留输入原始 SHA。见[N08 素材核验](codex_reports/N08.md)。
 
+11. **报告应从本次运行的工具回执取数。** 报告复核成功调用的输入边、掩膜 SHA、类别集合、声明 GSD 和输出字段。区域数量应与本次 GeoJSON 要素数对应。以真实开发集影像回归时，两台网关在各自干净的进程中启动，防止 pytest 收集过的离线评测模块触发网关启动隔离检查。页面截图走回环网关的实际报告，PDF 走同源无链接打印视图，避免能力地址进入 PDF 注释、页眉或页脚。[真实开发集回归](../tests/realdata/test_product_dev_reports.py) · [阶段报告](codex_reports/N08.md)
+
 依据：[T06](codex_reports/T06.md)、[T10](codex_reports/T10.md)、[T17](codex_reports/T17.md)、[T18](codex_reports/T18.md)、[本机真实演示](codex_reports/N02_minimal_mcp_and_real_local.md)、[完整品验收](23_complete_product_delivery.md)、[云端方案](25_cloud_product_delivery.md)、[N04](codex_reports/N04.md)。
 
 ## 13. 轨迹、评测、实验公平性与运行包

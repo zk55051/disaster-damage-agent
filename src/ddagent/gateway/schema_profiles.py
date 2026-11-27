@@ -111,6 +111,9 @@ def public_tools(config: GatewayConfig, contracts: Contracts):
                         ledger_list_artifacts="List committed artifacts in this session.",
                         task_submit_answer="Submit the final answer with a value_ref or reason for each numeric field.",
                         task_open="Open a whitelisted development demo task and return its session and public context.")
+    if config.product:
+        descriptions["task_open"] = "Open a registered damage assessment case by its case ID in task_id."
+        descriptions["task_submit_answer"] = "Submit the fixed case report fields and their ledger references."
     tools = []
     for alias in exposed_names(config, contracts):
         schema = copy.deepcopy((dora | gateway)[alias])

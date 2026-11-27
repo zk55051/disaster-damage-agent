@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 EXAMPLES = [
     ("paths.example.yaml", load_paths),
     ("gateway.example.yaml", load_gateway),
+    ("gateway.product.example.yaml", load_gateway),
     ("llm.example.yaml", load_llm),
     ("agentarts.example.yaml", load_agentarts),
     ("exp_plan_1126.example.yaml", load_exp_plan),

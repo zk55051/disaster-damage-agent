@@ -100,6 +100,12 @@ class DemoConfig(ConfigModel):
     run_id_prefix: str
 
 
+class ProductConfig(ConfigModel):
+    registry_root: Path
+    runtime_root: Path
+    client: Literal["local_runner", "agentarts_demo"] = "local_runner"
+
+
 class MonitorConfig(ConfigModel):
     nvml: bool
     sample_ms: int
@@ -161,6 +167,8 @@ class GatewayConfig(ConfigModel):
     monitor: MonitorConfig
     logging: LoggingConfig
     mcp: MCPConfig = Field(default_factory=MCPConfig)
+    # Omitting the opt-in mode preserves the serialized benchmark configuration.
+    product: ProductConfig | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class PricingConfig(ConfigModel):

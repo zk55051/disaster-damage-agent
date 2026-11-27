@@ -6,6 +6,7 @@ headers are logged, and the request target is reduced to its path.
 
 import json
 import logging
+import re
 from logging.handlers import TimedRotatingFileHandler
 from pathlib import Path
 
@@ -27,6 +28,7 @@ class SafeFormatter(logging.Formatter):
             message += "\n" + self.formatException(record.exc_info)
         if record.stack_info:
             message += "\n" + record.stack_info
+        message = re.sub(r"\bs-[0-9a-f]{16}\b", "[session]", message)
         return json.dumps({"at": utc_now_iso(), "level": record.levelname, "logger": record.name,
                            "message": redact(message, secrets=self.secrets)}, ensure_ascii=False)
 

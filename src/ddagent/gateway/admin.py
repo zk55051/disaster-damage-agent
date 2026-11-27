@@ -1,6 +1,7 @@
 """Private session, fallback, usage and close APIs."""
 
 import json
+from collections.abc import Callable
 from typing import Literal, Self
 from urllib.parse import urlsplit
 
@@ -41,7 +42,16 @@ class FallbackSubmit(FixedModel):
         return self
 
 
-def routes(store: SessionStore) -> list[Route]:
+def routes(store: SessionStore | None, *, find_case_store: Callable[[str], SessionStore | None] | None = None
+           ) -> list[Route]:
+    def for_session(endpoint):
+        async def scoped(request: Request):
+            target = find_case_store(request.path_params["session"]) if find_case_store is not None else store
+            if target is None:
+                return JSONResponse({"error": "unknown session"}, status_code=404)
+            return await endpoint(request, target)
+        return scoped
+
     async def create(request: Request):
         try:
             payload = NewSession.model_validate(await request.json())
@@ -60,7 +70,7 @@ def routes(store: SessionStore) -> list[Route]:
         except OSError:
             return JSONResponse({"error": "session storage unavailable"}, status_code=503)
 
-    async def get(request: Request):
+    async def get(request: Request, store: SessionStore):
         session = store.get(request.path_params["session"])
         if session is None:
             return JSONResponse({"error": "unknown session"}, status_code=404)
@@ -68,7 +78,7 @@ def routes(store: SessionStore) -> list[Route]:
             await anyio.to_thread.run_sync(store.expire, session)
             return JSONResponse(session.model_dump(mode="json"))
 
-    async def close(request: Request):
+    async def close(request: Request, store: SessionStore):
         try:
             payload = CloseSession.model_validate(await request.json())
             session = await store.close(request.path_params["session"], payload.reason)
@@ -123,7 +133,7 @@ def routes(store: SessionStore) -> list[Route]:
         except OSError:
             return JSONResponse({"error": "submission storage unavailable"}, status_code=503)
 
-    async def usage(request: Request):
+    async def usage(request: Request, store: SessionStore):
         try:
             raw = await request.json()
             if isinstance(raw, dict) and raw.get("base_url_host") is not None:
@@ -149,9 +159,11 @@ def routes(store: SessionStore) -> list[Route]:
         except OSError:
             return JSONResponse({"error": "usage storage unavailable"}, status_code=503)
 
-    return [Route("/admin/sessions", create, methods=["POST"]),
-            Route("/admin/sessions/{session}", get, methods=["GET"]),
-            Route("/admin/sessions/{session}/close", close, methods=["POST"]),
+    session_routes = [Route("/admin/sessions/{session}", for_session(get), methods=["GET"]),
+                      Route("/admin/sessions/{session}/close", for_session(close), methods=["POST"]),
+                      Route("/admin/sessions/{session}/llm_usage", for_session(usage), methods=["POST"])]
+    if find_case_store is not None:
+        return session_routes
+    return [Route("/admin/sessions", create, methods=["POST"]), *session_routes,
             Route("/admin/sessions/{session}/fallback_submit", fallback, methods=["POST"]),
-            Route("/admin/sessions/{session}/llm_usage", usage, methods=["POST"]),
             Route("/admin/runs/{run_id}/index", index, methods=["GET"])]

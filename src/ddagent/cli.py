@@ -9,6 +9,9 @@ from ddagent.hashing import canonical_json
 
 # All 31 leaf commands from 07 §2; implementations remain in their own tasks.
 COMMAND_TASKS: dict[str, str] = {
+    "case create": "N08",
+    "case analyze": "N08",
+    "case authorize-upload": "N08",
     "schemas export": "T01",
     "contracts export": "T02",
     "data inventory": "T03",
@@ -66,6 +69,19 @@ def build_parser() -> argparse.ArgumentParser:
 def _register_arguments(parser: argparse.ArgumentParser, command: str) -> None:
     """Expose documented argument shapes without running future task logic."""
     options: dict[str, dict] = {}
+    if command == "case create":
+        options.update({key: {"required": True} for key in ("--pre", "--post", "--gsd", "--name")})
+        options["--gsd"]["type"] = float
+        options.update({"--modality": {"choices": ["optical"], "default": "optical"},
+                        "--source": {"default": "用户上传"}, "--dev-xbd": {"action": "store_true"},
+                        "--registry": {"help": "独立案例登记目录（默认读取 DDA_CASE_ROOT）"},
+                        "--weights-root": {"help": "已校验的公开资源根（默认读取 DDA_CASE_WEIGHTS_ROOT）"}})
+    if command == "case analyze":
+        options.update({key: {"required": True} for key in ("--case-id", "--question", "--gateway-url", "--llm-config")})
+        options["--open-report"] = {"action": "store_true"}
+    if command == "case authorize-upload":
+        options.update({"--gateway-url": {"required": True}, "--pair": {"required": True},
+                        "--admin-token-env": {"default": "DDA_ADMIN_TOKEN"}})
     if command == "schemas export":
         parser.add_argument("dir")
     if command == "contracts export":
@@ -231,6 +247,39 @@ def main(argv: Sequence[str] | None = None) -> int:
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
     args = build_parser().parse_args(argv)
+    if args.group == "case":
+        if args.command == "analyze":
+            from ddagent.product.conversation import cli_analyze
+
+            return cli_analyze(args)
+        import os
+        from pathlib import Path
+
+        if args.command == "authorize-upload":
+            from ddagent.product.upload import authorize_browser
+
+            try:
+                approved = authorize_browser(args.gateway_url, args.pair, os.environ.get(args.admin_token_env, ""))
+            except ValueError:
+                approved = False
+            print("已授权此登记页" if approved else "本机上传配对失败")
+            return 0 if approved else 1
+        from ddagent.product.cases import CaseRegistry
+
+        registry = args.registry or os.environ.get("DDA_CASE_ROOT")
+        weights = args.weights_root or os.environ.get("DDA_CASE_WEIGHTS_ROOT")
+        if not registry or not weights:
+            print("请指定 --registry 与 --weights-root，或在本机配置对应的环境变量。", file=sys.stderr)
+            return 1
+        try:
+            case = CaseRegistry(Path(registry), Path(weights)).create(
+                Path(args.pre), Path(args.post), gsd=args.gsd, name=args.name, modality=args.modality,
+                source=args.source, demo_xbd=args.dev_xbd)
+        except (OSError, ValueError, KeyError) as exc:
+            print(str(exc) if isinstance(exc, ValueError) else "案例登记失败，请检查输入和资源权限。", file=sys.stderr)
+            return 1
+        print(canonical_json({"case_id": case.case_id, "manifest_sha256": case.manifest_sha256}))
+        return 0
     if args.group == "mcp":
         return _mcp_probe(args) if args.command == "probe-runtime" else _mcp_lint(args)
     if getattr(args, "task", None) == "N06":
@@ -584,6 +633,10 @@ def _t07(args: argparse.Namespace) -> int:
             from ddagent.dora_bridge.fake_bridge import FakeBridge
 
             bridge = FakeBridge(paths.bridge_tmp)
+        elif config.product is not None:
+            # The first registered case owns the native bridge. A real bridge
+            # on the benchmark public root would scan unrelated images here.
+            bridge = None
         else:
             from ddagent.dora_bridge.stdio_bridge import StdioBridge
 

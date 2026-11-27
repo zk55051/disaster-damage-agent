@@ -1,0 +1,42 @@
+# 本机产品网关，从项目根运行。可用 DDA_PRODUCT_* 环境变量指定现有配置、契约和案例目录。
+server:
+  host: 127.0.0.1
+  port: 8080
+  public_base_url: http://127.0.0.1:8080
+auth:
+  agent_token_env: DDA_AGENT_TOKEN
+  admin_token_env: DDA_ADMIN_TOKEN
+  signing_secret_env: DDA_SIGNING_SECRET
+  admin_allow_remote: false
+  signed_url_ttl_s: 86400
+paths_config: ${DDA_PRODUCT_PATHS:-../prep/N06/dev_scalar19_v2/paths.dev.scalar19.v2.yaml}
+contracts: ${DDA_PRODUCT_CONTRACTS:-../prep/N06/dev_scalar19_v2/contracts/tool_contracts.scalar19.v2.json}
+whitelist: ${DDA_PRODUCT_WHITELIST:-configs/tool_whitelist.json}
+product:
+  client: local_runner
+  registry_root: ${DDA_PRODUCT_REGISTRY:-../prep/N08/cases}
+  runtime_root: ${DDA_PRODUCT_RUNTIME:-../prep/N08/runtime}
+mcp:
+  expose_tools: [task_open, meta_inspect_scene, seg_building_damage, ras_vectorize, ras_area, calc_volume, logi_truck_trips, task_submit_answer]
+  schema_profile: strict
+  transport: {get_stream: false, stateless: false, session_idle_timeout_s: 1800}
+bridge:
+  mode: persistent
+  servers: [perception, analysis, calculate]
+  cuda_visible_devices: "0"
+  step_timeout_s: 240
+  mtime_tolerance_s: 2.0
+  warmup: false
+budgets: {session_deadline_s: 720, answer_retries: 2, max_args_bytes: 1048576}
+profiles:
+  base: {pre_enforce: [], pre_shadow: [P2, P3, P4, P5, P6, P7, P8], answer: shadow, allow_raw_paths: false}
+  bind: {pre_enforce: [P2, P3, P4, P5, P6, P7, P8], pre_shadow: [], answer: shadow, allow_raw_paths: false}
+  full: {pre_enforce: [P2, P3, P4, P5, P6, P7, P8], pre_shadow: [], answer: enforce, allow_raw_paths: false}
+  replay: {pre_enforce: [], pre_shadow: [P2, P3, P4, P5, P6, P7, P8], answer: "off", allow_raw_paths: true}
+group_profiles: {G0: base, G1: base, G2: bind, G3: full, DEMO: base, RGOLD: replay}
+cache: {enabled: false}
+demo: {enabled: true, task_ids: [], run_id_prefix: report}
+monitor: {nvml: true, sample_ms: 100}
+logging:
+  dir: ${DDA_PRODUCT_LOGS:-../prep/N08/logs}
+  level: INFO

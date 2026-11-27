@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>登记灾损案例 · DORA</title><style>
+:root{color-scheme:light;--ink:#173b36;--paper:#f5f5ed;--border:#a9b8aa;--accent:#e5f294}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 "Source Sans 3","Microsoft YaHei",sans-serif}
+header{background:var(--ink);color:var(--paper);padding:14px max(6vw,24px);font-weight:bold;letter-spacing:.08em}
+main{max-width:930px;margin:42px auto 64px;padding:0 24px}h1{font:600 clamp(2em,5vw,3.2em)/1.2 "Source Han Serif SC","SimSun",serif;margin:0 0 14px}
+form{margin-top:26px}.pair,.fields{display:grid;grid-template-columns:1fr 1fr;gap:18px}.pair label{background:#e5eadd;padding:18px;border-top:3px solid var(--ink)}
+label{display:block;font-weight:600}input,select{width:100%;padding:10px;margin-top:6px;background:#fffef9;color:var(--ink);border:1px solid var(--border);font:inherit}
+.fields{margin:22px 0}.check{font-weight:normal}.check input{width:auto}.grant{margin:22px 0;padding:12px 0;border-block:1px solid var(--border)}code{font-family:"IBM Plex Mono",Consolas,monospace;overflow-wrap:anywhere}
+button{padding:11px 26px;border:1px solid var(--ink);background:var(--accent);color:var(--ink);font:600 16px inherit;cursor:pointer}button:hover,button:focus-visible{background:#d5e573}
+small{font-weight:normal}.result{border-left:4px solid #789345;padding:12px 18px}.result code{font-size:1.12em}@media(max-width:640px){main{margin-top:26px}.pair,.fields{grid-template-columns:1fr}}
+</style></head><body><header>DORA · 灾损核查</header><main>
+{% if case %}
+<h1>案例已登记</h1><p>{{ case.name }}</p><div class="result">案例编号<br><code>{{ case.case_id }}</code></div>
+<p>复制编号，在产品对话中输入「分析案例 {{ case.case_id }}，出灾损报告」。</p><a href="/cases/new">登记另一组影像</a>
+{% else %}
+<h1>登记灾前与灾后影像</h1><p>选择同一区域的两期光学影像。支持 8 位 RGB 的 PNG 和 GeoTIFF，单幅不超过 32 MiB、每边不超过 4096 像素。</p>
+<form method="post" action="/cases" enctype="multipart/form-data">
+<div class="pair"><label>灾前影像<input name="pre" type="file" accept=".png,.tif,.tiff" required></label>
+<label>灾后影像<input name="post" type="file" accept=".png,.tif,.tiff" required></label></div>
+<div class="fields"><label>案例名称<input name="name" maxlength="100" required></label>
+<label>像元地面尺寸 <small>GSD 声明值 · 米/像元</small><input name="gsd" type="number" min="0" step="any" required></label>
+<label>影像来源或许可署名<input name="source" maxlength="512" required></label>
+<label>影像模态<select name="modality"><option value="optical">光学 RGB</option></select></label></div>
+<label class="check"><input name="aligned" type="checkbox" value="yes" required> 我已核对灾前、灾后顺序，确认两期影像已配准。</label>
+<div class="grant"><strong>本机上传授权</strong><p>在网关的受保护终端执行以下命令，为此页授权一次上传。配对编号十分钟有效。</p>
+<code>ddagent case authorize-upload --gateway-url {{ origin }} --pair {{ pair }}</code></div>
+<button type="submit">创建案例</button></form>{% endif %}</main></body></html>

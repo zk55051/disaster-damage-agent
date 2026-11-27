@@ -253,7 +253,14 @@ class SessionStore:
                     self.artifacts[session.session] = registry.artifacts
                     self.locks[session.session] = asyncio.Lock()
                     self.run_locks.setdefault(session.run_id, asyncio.Lock())
-                    if recovered_answer or session.state in {"open", "submitted"}:
+                    # A product report is published at successful submit. It
+                    # remains readable even if the client disconnected before
+                    # closing; unfinished journals were rolled back above.
+                    published_case = (self.gateway.product is not None and session.state == "submitted"
+                                      and any(s.verdict != "rejected" for s in self.submits[session.session])
+                                      and any(c.tool_alias == "task_submit_answer" and c.status == "SUCCEEDED"
+                                              for c in calls))
+                    if recovered_answer or session.state in {"open", "submitted"} and not published_case:
                         self.transition(session, "infra_aborted", "gateway restarted")
 
     async def create(self, request: NewSession) -> tuple[Session, dict]:
@@ -329,10 +336,7 @@ class SessionStore:
         if any(session_dir_id(s.run_id, s.task_id, s.attempt_id) == bridge_id
                for s in self.sessions.values()):
             raise SessionConflict("scope aliases an existing Bridge session directory")
-        manifest = disk.child(self.paths.public_tasks, request.split, request.task_id + ".json")
-        document = read_json(manifest)
-        _assert_public(document)
-        task = PublicTask.model_validate(document)
+        task, task_sha256 = self.session_task(request)
         if task.task_id != request.task_id or task.split != request.split:
             raise ValueError("public manifest scope mismatch")
         records = input_records(task, self.paths.data_public)
@@ -344,7 +348,7 @@ class SessionStore:
                           created_at=now, deadline_at=deadline, state="open",
                           state_history=[StateTransition(state="open", at=now, reason="created")],
                           next_step=0, answer_retries_left=self.gateway.budgets.answer_retries,
-                          submitted_by=None, public_task_sha256=sha256_file(manifest), client=request.client)
+                          submitted_by=None, public_task_sha256=task_sha256, client=request.client)
         staging = disk.child(parent, "_creating-" + session.session)
         staging.mkdir(parents=True, exist_ok=False)
         self._creating[session.session] = staging
@@ -364,6 +368,12 @@ class SessionStore:
         self.tasks[session.session] = task
         self.submits[session.session], self.usage[session.session] = [], LlmUsage()
         return session, public_context(task)
+
+    def session_task(self, request: NewSession) -> tuple[PublicTask, str]:
+        manifest = disk.child(self.paths.public_tasks, request.split, request.task_id + ".json")
+        document = read_json(manifest)
+        _assert_public(document)
+        return PublicTask.model_validate(document), sha256_file(manifest)
 
     async def close(self, token: str, reason: str) -> Session | None:
         session = self.get(token)

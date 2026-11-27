@@ -54,7 +54,13 @@ async def load_cache_index(cache) -> dict:
     return await anyio.to_thread.run_sync(cache.load_index)
 
 
-def create_app(gateway_cfg: GatewayConfig, paths_cfg: PathsConfig, contracts: Contracts, bridge: Bridge) -> Starlette:
+def create_app(gateway_cfg: GatewayConfig, paths_cfg: PathsConfig, contracts: Contracts,
+               bridge: Bridge | None) -> Starlette:
+    if gateway_cfg.product is not None:
+        from ddagent.product.app import create_product_app
+        return create_product_app(gateway_cfg, paths_cfg, contracts, bridge)
+    if bridge is None:
+        raise ValueError("benchmark mode requires a bridge")
     tokens(gateway_cfg.auth)
     signing_secret(gateway_cfg)
     store = SessionStore(gateway_cfg, paths_cfg)

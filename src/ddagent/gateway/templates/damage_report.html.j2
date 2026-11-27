@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>{{ r.name }} · 建筑损毁评估报告</title>
+<style>
+*{box-sizing:border-box} html{color-scheme:light} body{margin:0;background:#edf0e9;color:#182b28;font:16px/1.55 "Source Sans 3","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+main{max-width:1210px;margin:28px auto;background:#fffefa;border-top:8px solid #1a4037;padding:35px clamp(22px,4vw,64px) 38px}
+header{border-bottom:1px solid #87998c;padding-bottom:18px;display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
+h1,h2,h3,p,figure{margin:0} h1,h2{font-family:"STIX Two Text","Songti SC",SimSun,serif} h1{font-size:clamp(26px,3.2vw,44px);line-height:1.22;margin:5px 0}
+h2{font-size:24px;margin:24px 0 9px} h3{font-size:16px;margin:10px 0 4px}.eyebrow,.meta{font-size:13px;color:#405d50}.eyebrow{font-weight:bold;letter-spacing:.12em}
+code,.number,.ref{font-family:"IBM Plex Mono",Consolas,monospace;font-variant-numeric:tabular-nums}.number{font-size:1.14em;font-weight:600}
+.ref,code{font-size:.80em;overflow-wrap:anywhere}.ref{color:#52675f}.toolbar{display:flex;gap:8px;flex-wrap:wrap}.toolbar a{padding:8px 13px;border:1px solid #416155;text-decoration:none;color:#244738}
+.toolbar a:first-child{background:#244738;color:white}.toolbar a:hover,.toolbar a:focus{outline:2px solid #76a98b;outline-offset:2px}
+.scenes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}figure{border-bottom:1px solid #bbc6bc}
+figure img,.missing-image{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#edf0ea}
+figcaption{font-size:14px;padding:6px 0}.missing-image{display:grid;place-items:center;color:#52675f}
+.legend{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:9px;font-size:13px}
+.swatch{display:inline-block;width:12px;height:12px;border:1px solid #42524b;margin-right:5px}.c1{background:#00ff00}.c2{background:#ffa500}.c3{background:#ff0000}
+.total{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:22px 0 6px;padding:11px 14px;color:#fff;background:#244738}
+.total strong{font-size:22px}.total .ref{color:#e0ede3}table{width:100%;border-collapse:collapse}th,td{padding:7px 10px;text-align:left;border-bottom:1px solid #c4cdc1}
+th{font-size:.88em;color:#40594d}tr:last-child td{border-bottom-color:#7b9385}td span{display:block}.class-name{font-size:.78em;color:#52675f}
+.method{border-top:2px solid #244738;margin-top:20px;padding-top:10px}.method p{margin:3px 0}.note{margin:10px 0;color:#5b4322}
+.status{background:#f8f0dd;padding:7px 12px;margin:10px 0}.files{list-style:none;padding:0;margin:5px 0;display:grid;gap:4px}
+.files li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}.files a,a{color:#26563f}.files code{color:#3b5448}
+details{border-top:1px solid #bec8bc;margin:15px 0 0;padding:7px 0}summary{cursor:pointer;font-weight:600}.audit{font-size:.87em}
+@media(max-width:620px){main{margin:0;padding:20px 15px}header{align-items:start;flex-direction:column}.scenes{gap:5px}figcaption,.legend{font-size:11px}th,td{padding:6px 3px}.total{align-items:start;flex-direction:column}}
+@page{size:A4 portrait;margin:11mm 12mm}
+@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{background:white;font-size:9pt;line-height:1.35}main{max-width:none;margin:0;padding:3mm 0 0;border-top-width:3pt}.toolbar,details{display:none}header{padding-bottom:2mm}h1{font-size:20pt}.meta,.eyebrow{font-size:8pt}h2{font-size:13pt;margin:3mm 0 1mm}.scenes{gap:2mm}.scenes img,.missing-image{height:37mm}figcaption,.legend{font-size:8pt}.legend{gap:3mm;margin-top:1mm}.total{margin:3mm 0 0;padding:2mm}.total strong{font-size:13pt}th,td{padding:1.2mm 2mm}.method{margin-top:3mm;padding-top:1mm}.files{gap:0}.files li{gap:2mm}.files code{font-size:7.2pt}.note{margin:1.5mm 0}table,figure,.files li{break-inside:avoid}}
+</style></head>
+<body><main data-case-report>
+<header><div><p class="eyebrow">DORA · 建筑损毁评估报告</p><h1>{{ r.name }}</h1>
+<p class="meta">案例 {{ r.case_id }}　·　{{ r.created_at }}（UTC）</p></div>
+{% if not printing %}<nav class="toolbar" aria-label="导出报告"><a href="{{ urls['report.pdf'] }}" download>下载 PDF</a><a href="{{ urls['screenshot.png'] }}" download>下载截图</a></nav>{% endif %}</header>
+{% if not r.complete %}<p class="status"><b>未完成</b>　{% if r.write_failed %}账本或产物写入失败。{% else %}本次会话缺少完整分级统计所需的工具回执。{% endif %}</p>{% endif %}
+<h2>双时相影像与损毁叠加</h2><div class="scenes">
+{% for key,label in [('pre_image','灾前影像'),('post_image','灾后影像'),('overlay','灾后影像 · 损毁叠加')] %}
+<figure>{% if key in images %}<img src="{{ images[key] }}" alt="{{ label }}">{% else %}<div class="missing-image">无已登记掩膜</div>{% endif %}<figcaption>{{ label }}</figcaption></figure>
+{% endfor %}</div>
+<div class="legend">掩膜图例　0 背景（透明）{% for code,en,zh in r.levels %}<span><i class="swatch c{{ code }}"></i>{{ code }} {{ zh }} / {{ en }}</span>{% endfor %}</div>
+{% set total = r.measurements.get('total_damaged_area_m2') %}
+<div class="total"><div>总损毁面积 <span>（等级 2、3）</span></div><div>{% if total %}<strong class="number">{{ display_number(total.value) }}</strong> m²　<span class="ref">{{ total.ref }} · {{ total.file }}</span>{% else %}未计算{% endif %}</div></div>
+<table aria-label="逐级损毁统计"><thead><tr><th>模型等级</th><th>连通区域个数</th><th>像元估算面积（m²）</th></tr></thead><tbody>
+{% for code,en,zh in r.levels %}<tr><td><b>{{ code }}　{{ zh }}</b><span class="class-name">{{ en }}</span></td>
+{% for suffix in ['_count','_area_m2'] %}{% set stat = r.measurements.get('level_'~code~suffix) %}
+<td>{% if stat %}<span class="number">{{ display_number(stat.value) }}</span><span class="ref">{{ stat.ref }} · {{ stat.file }}</span>{% else %}未计算<span class="ref">缺相应步骤或来源</span>{% endif %}</td>{% endfor %}
+</tr>{% endfor %}</tbody></table>
+<p class="meta">计数为逐级矢量化后的要素数，不能视为建筑栋数。面积按选中像元数 × GSD² 计算。</p>
+{% if r.trips %}<h3>清运估算</h3><p>{{ r.trips.value }} 车次（{{ r.trips.ref }}）。深度 {{ r.trips.depth_m }} m、容量 {{ r.trips.capacity_m3 }} m³ 均来自提问。面积 {{ r.trips.area_ref }} → 体积 {{ r.trips.volume_ref }} → 车次向上取整。</p>{% endif %}
+<section class="method"><h3>数据与方法</h3>
+<p>{{ r.source }}　·　GSD {{ r.gsd_m }} 米/像元（使用者声明值）。DORA v1.1 <code>{{ r.dora_commit }}</code>。</p>
+<p>等级英文原文出自固定 DORA <code>dora/tools/perception.py</code> 第 252–254、264 行。光学权重登记于 <code>dora/tools/segmentation/__init__.py</code> 第 16 行。权重说明 <code>LICENSE.md</code>「Perception checkpoints」第 47 行列为“DINOv3 ViT-L/16 (SAT-493M) + DPT, bi-temporal”。</p>
+<p>权重 <code>seg_building_damage.safetensors</code>　SHA-256 <code>{{ r.weight_sha256 }}</code> · Built with DINOv3</p>
+{% if r.demo_xbd %}<p><b>{{ demo_note }}</b>。xBD © Gupta 等，CC BY-NC-SA 4.0；影像 © Maxar Open Data Program，CC BY-NC 4.0。DORA 派生预览与掩膜叠加。</p>{% endif %}
+<p class="note">模型估算，须人工复核；GSD 为声明值；未在新影像上独立验证精度。</p></section>
+{% if r.summary %}<section><h3>模型生成</h3><p>{{ r.summary }}</p></section>{% endif %}
+<section><h3>证据下载与 SHA-256</h3><ul class="files"><li>{% if not printing %}<a href="{{ urls['receipt.json'] }}" download>统计回执 JSON</a>{% else %}<b>统计回执 JSON</b>{% endif %}<code>{{ receipt_sha }}</code></li>
+{% for handle,item in r.files.items() %}<li>{% if not printing %}<a href="{{ urls[item.download] }}" download>{{ handle }}</a>{% else %}<b>{{ handle }}</b>{% endif %}<code>{{ item.sha256 }}</code></li>{% endfor %}</ul></section>
+{% if not printing %}<details><summary>审计记录</summary><p>自动检查记录，不影响结果</p>
+{% for e in r.audit %}<p class="audit">步骤 {{ e.step }}　{{ e.check }}　{{ e.code }}　{{ e.action }}</p>{% else %}<p class="audit">本次无附加检查记录。</p>{% endfor %}</details>{% endif %}
+</main></body></html>

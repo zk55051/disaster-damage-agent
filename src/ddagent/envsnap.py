@@ -74,8 +74,13 @@ class EnvironmentCollector:
             file = child(paths.data_public, "checkpoints", name)
             if file.is_file():
                 checkpoints[name] = sha256_file_uncached(file)
-        prompts = {p.relative_to(root).as_posix(): sha256_file_uncached(p)
-                   for p in sorted((root / "prompts/runtime").rglob("*")) if p.is_file()}
+        if config.product:
+            from ddagent.product.conversation import PRODUCT_INSTRUCTIONS
+            prompt_hash = sha256_text(PRODUCT_INSTRUCTIONS)
+        else:
+            prompts = {p.relative_to(root).as_posix(): sha256_file_uncached(p)
+                       for p in sorted((root / "prompts/runtime").rglob("*")) if p.is_file()}
+            prompt_hash = sha256_text(canonical_json(prompts))
         # Hash the actual effective configuration/contracts/whitelist, including
         # initial whitelist mode; these values remain available without YAML copies.
         self.cached = EnvSnapshot(ddagent_git_commit=commit, ddagent_dirty=bool(status),
@@ -87,7 +92,7 @@ class EnvironmentCollector:
             contracts_sha256=contracts.contracts_sha256,
             whitelist_sha256=sha256_text(canonical_json(contracts.whitelist.model_dump(mode="json")
                 if contracts.whitelist else sorted(contracts.tools))),
-            runtime_prompts_sha256=sha256_text(canonical_json(prompts)),
+            runtime_prompts_sha256=prompt_hash,
             preregistration_sha256=sha256_file_uncached(paths.preregistration)
                 if paths.preregistration.is_file() else None)
         return self.cached.model_copy(deep=True)

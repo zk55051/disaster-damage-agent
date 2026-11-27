@@ -12,8 +12,8 @@ from ddagent.schemas.ledger import Artifact
 from ddagent.schemas.session import Session
 
 
-def failed_record(record: ToolCallRecord) -> ToolCallRecord:
-    error = make_error("E-16", "output transaction could not be persisted")
+def failed_record(record: ToolCallRecord, *, product: bool = False) -> ToolCallRecord:
+    error = make_error("E-16", "未完成，写入失败。" if product else "output transaction could not be persisted")
     observation = {"schema_version": "1.0", "status": "failed", "tool": record.tool_alias,
                    "step": record.step_idx, "result": None,
                    "error": error.model_dump(mode="json", exclude_none=True)}
@@ -23,7 +23,7 @@ def failed_record(record: ToolCallRecord) -> ToolCallRecord:
         "observation": observation, "idempotent_of": None, "guard_events": [*record.guard_events, event]})
 
 
-def begin(directory: Path, record: dict, offset: int, staging: Path | None) -> Path:
+def begin(directory: Path, record: dict, offset: int, staging: Path | None, product: bool = False) -> Path:
     marker = disk.child(directory, "output_pending.json")
     if marker.exists():
         raise ValueError("an output transaction is already pending")
@@ -32,7 +32,7 @@ def begin(directory: Path, record: dict, offset: int, staging: Path | None) -> P
     if len(prefix) != offset:
         raise ValueError("call prefix changed before transaction")
     disk.write_json(marker, {"version": 1, "offset": offset, "prefix_sha256": sha256_bytes(prefix),
-        "failed_record": failed_record(ToolCallRecord.model_validate(record)).model_dump(mode="json"),
+        "failed_record": failed_record(ToolCallRecord.model_validate(record), product=product).model_dump(mode="json"),
         "cache_key": record["cache_key"] if staging else None,
         "cache_staging": staging.name if staging else None})
     return marker

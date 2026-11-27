@@ -57,7 +57,10 @@ def submit(store: "SessionStore", session: Session, answer: dict, refs: dict | N
     call = None
     try:
         if verdict != "rejected":
-            receipt.evidence_url = evidence.build(store, session, task, receipt,
+            builder = evidence.build
+            if store.gateway.product:
+                from ddagent.product.report import build as builder
+            receipt.evidence_url = builder(store, session, task, receipt,
                 store.environment.get_for_session(directory, store.project_root),
                 **({"fallback_provenance": fallback_provenance} if fallback_provenance is not None else {}))
         result = {"verdict": verdict, "feedback": [e.message for e in checked.violations] if enforced else [],

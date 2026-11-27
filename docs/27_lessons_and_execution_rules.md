@@ -184,6 +184,14 @@
 14. **公开常量语法须拒绝范围与近似修饰。** N06独立合成审查发现，局部数字模式会把“4 to 8”的上界、“approx.”或“米左右”误作精确值。窄提取器必须同时核前后文，覆盖范围、上下界、前后置近似及非米制反例，不能只靠dev候选完全一致证明语法正确。修复前先停止本轮全量，保留中断证据；再以最终字节重跑全部适用验收。证据：[边界审查](../../prep/N06/B_extractor/independent_edge_review.json)、[中断记录](../../prep/N06/full_B01/interruption.json)、[N06接续报告](codex_reports/N06.md)。
 15. **兜底来源不是一份孤立镜像。** N06已批准取最后持久提交的完整对象，必须由服务端核定实际来源，不把Runner未通过Schema的原JSON或A1已改写回执混作原答。权威来源须同事务进入fallback文件/证据，并由评测交叉核bundle的answer、evidence、verdict；只比元数据哈希会把“答案已改、元数据未改”的矛盾证据接纳为新fingerprint。Runner镜像只作镜像，旧journal无法恢复未知原文件时不能猜字节。证据：[C方案](30_n06_output_fallback_proposal.md)、[服务端定向](../../prep/N06/C_server02/acceptance.json)、[事务定向](../../prep/N06/C_transaction_checks04/acceptance.json)、[评测交叉检查](../../prep/N06/C_implementation/eval_checks02/junit.xml)。
 
+16. **合成故障运行器先核真实题覆盖和指标口径。** N07 预检发现 T17 的单面积/窄类别模板对公开 dev_v2 全部不支持，且正常对照仍是脚本、fallback 未继承 N06。执行真实模型实验前，逐项核真实题、正常对照的续接和最终来源，不把已有 CLI 当作真实实验已就绪；无关自交/面积自除不能代替题意要求。若“无 reject”排除整个历史，预填阶段本就被拒的 G3 会被结构性排除，必须先明确最终提交与历史拒收的口径。实际公开GSD本来就是0.8时不能注入相同值并声称错误；完整题意用正向整句语法核验，关键词命中不能排除平均值、屋面或空间子集。证据：[N07 报告](codex_reports/N07.md)。
+
+17. **原生bridge的公开根从本轮真实副本生成。** T17只验过fake路径，N07原生构造预检才发现owned资源没有公开根marker。必须先完成独立图片/权重复制，再对实际副本生成规范manifest/SHA并沿原verify校验；不能复制描述另一资源集的旧marker或豁免校验。固定点文件用明确的控制路径验证，不放宽用户输入safe_leaf。中断全量后还须核pytest子进程实际退出；父exec返回退出码本身不证明后代已结束。证据：[N07 报告](codex_reports/N07.md)、私有`prep/N07/real_setup_check03/`与`full_default01/interruption.json`。
+
+18. **系统性模型错误不能按业务终态续发。** N07锁前终审发现，非重试鉴权/配置错误虽被runner保存为aborted，控制器仍可能继续下一收费格。必须从本格已验证audit中的适配器顶层安全错误码识别非429 HTTP4xx及明确协议错误；先保留行、费用与原终态，再停止整轮、要求人决定。模型正文、工具参数、嵌套字符串和成功响应中的历史重试码不能触发该分类；普通业务aborted继续，429/5xx沿原infra规则。最后一格出现系统性错误也不能记成执行完成。该修复仅限私有执行控制器，未改变Agent/Guard/重试/预算协议。证据：[23组控制器合成验收](../../prep/N07/C_preparation/controller_acceptance.json)、[N07报告](codex_reports/N07.md)。
+
+19. **重复场景先定独立单位和可达显著性。** N07在锁前按scripted正常官方满分筛出有效配对，再按不同题计算题级exact McNemar理论最小p；题数不足时，执行完整矩阵也不能让重复场景变成独立题。不可达或实测未过均保持门槛失败；实例p仅按已批准身份描述性报告。正常基线已零分的题保留执行并单列，尺度工具修正不能直接归为官方准确率改善。证据：[正式锁计划](../../prep/N07/plan.lock.json)、[独立D复核](../../prep/N07/EvalC/independent_d_acceptance.json)。
+
 依据：[T04](codex_reports/T04.md)、[T05](codex_reports/T05.md)、[T12](codex_reports/T12.md)、[T13](codex_reports/T13.md)、[T14](codex_reports/T14.md)、[T15](codex_reports/T15.md)、[T16](codex_reports/T16.md)、[T17](codex_reports/T17.md)、[T18](codex_reports/T18.md)、[身份修复](codex_reports/N02_identity_repair.md)、[轨迹与扩展](codex_reports/N02_trajectory_and_expansion.md)。
 
 ## 14. 开窗、接续、关窗与交付

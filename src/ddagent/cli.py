@@ -205,7 +205,8 @@ def _register_arguments(parser: argparse.ArgumentParser, command: str) -> None:
     if command == "exp report":
         options["--exp"] = {"required": True}
     if command == "faults run":
-        options.update({"--scenario": {"required": True, "choices": tuple(f"F{i:02d}" for i in range(1, 11))},
+        options.update({"--design": {"choices": ("t17", "public_dev_v2"), "default": "t17"},
+                        "--scenario": {"required": True, "choices": tuple(f"F{i:02d}" for i in range(1, 11))},
                         "--groups": {"default": "G1,G2,G3"},
                         "--mode": {"choices": ("scripted", "prefilled"), "default": "scripted"},
                         "--n": {"type": int, "default": 5},
@@ -404,6 +405,10 @@ def _t17(args: argparse.Namespace) -> int:
     from ddagent.faults.run_faults import run_faults
 
     try:
+        if args.design == "public_dev_v2":
+            from ddagent.faults.public_dev_campaign import run_public_dev_faults
+
+            run_faults = run_public_dev_faults
         result = anyio.run(partial(run_faults, Path.cwd(), args.scenario, groups=args.groups.split(","),
             n=args.n, mode=args.mode, bridge=args.bridge, paths_config=args.paths_config,
             gateway_config=args.gateway_config, work_root=args.work_root, output=args.out,

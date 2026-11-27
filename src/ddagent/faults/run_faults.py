@@ -20,7 +20,7 @@ from ddagent.agent.prompts import render_user_message, rendered_sha256
 from ddagent.agent.scripted import ScriptedLLM
 from ddagent.config import PathsConfig, load_gateway, load_llm
 from ddagent.contracts.loader import load_contracts
-from ddagent.data.io import contained_path, image_relative, read_json
+from ddagent.data.io import contained_path, image_relative, json_bytes, read_json
 from ddagent.dora_bridge.base import BridgeResult
 from ddagent.dora_bridge.dora_compat import _stub_result, _unique_name
 from ddagent.dora_bridge.fake_bridge import FakeBridge
@@ -28,7 +28,7 @@ from ddagent.faults.resources import OwnedFiles, snapshot
 from ddagent.faults.scenarios import SCENARIOS, classify, mutate, public_plan, repeated_error, resolve_args
 from ddagent.gateway.executor import Executor
 from ddagent.gateway.sessions import NewSession, SessionStore, _assert_public
-from ddagent.hashing import canonical_json, sha256_file_uncached
+from ddagent.hashing import canonical_json, sha256_file_uncached, sha256_text
 from ddagent.ids import session_dir_id
 from ddagent.ledger import store as disk
 from ddagent.prereg.snapshot import project_paths
@@ -175,6 +175,8 @@ def prepare_runtime(root: Path, work_root: Path, tasks: list[dict], resource_roo
     if bridge == "fake":
         inner = FakeBridge(paths.bridge_tmp)
     else:
+        from ddagent.data.roots import MARKER, _manifest, verify_public_root
+        from ddagent.dora_bridge.paths import unaliased_child
         from ddagent.dora_bridge.stdio_bridge import StdioBridge
 
         # Checkpoints are read-only resources; only the owned copy is exposed.
@@ -184,6 +186,23 @@ def prepare_runtime(root: Path, work_root: Path, tasks: list[dict], resource_roo
             if source.is_file():
                 target = owned.claim(disk.child(paths.data_public, "checkpoints", name))
                 shutil.copyfile(source, target)
+        # T17's fake-only validation did not need the native bridge's public
+        # root marker. Publish it from the actual independent owned copies,
+        # never copy a source marker that describes a different resource set.
+        manifest = _manifest(paths.data_public)
+        marker = {"source": str(resource_root.resolve(strict=True)), "manifest": manifest,
+                  "manifest_sha256": sha256_text(canonical_json(manifest)), "generated_at": utc_now_iso()}
+        # MARKER is a fixed control filename, not a user-controlled output
+        # leaf. Validate its identity without weakening safe_leaf for inputs.
+        marker_path = unaliased_child(paths.data_public, MARKER)
+        if marker_path.exists():
+            raise ValueError("owned public root marker already exists")
+        owned.paths.add(marker_path)
+        with marker_path.open("xb") as stream:
+            stream.write(json_bytes(marker))
+            stream.flush()
+            os.fsync(stream.fileno())
+        verify_public_root(paths.data_public)
         inner = StdioBridge(paths.bridge_tmp, paths.data_public, contracts=contracts, mode=config.bridge.mode,
                            servers=config.bridge.servers, cuda_visible_devices=config.bridge.cuda_visible_devices)
     return FaultRuntime(root, owned, paths, config, inner)

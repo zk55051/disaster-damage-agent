@@ -28,7 +28,12 @@ details{border-top:1px solid #bec8bc;margin:15px 0 0;padding:7px 0}summary{curso
 @media(max-width:620px){main{margin:0;padding:20px 15px}header{align-items:start;flex-direction:column}.scenes{gap:5px}figcaption,.legend{font-size:11px}th,td{padding:6px 3px}.total{align-items:start;flex-direction:column}}
 @page{size:A4 portrait;margin:11mm 12mm}
 @media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{background:white;font-size:9pt;line-height:1.35}main{max-width:none;margin:0;padding:3mm 0 0;border-top-width:3pt}.toolbar,details{display:none}header{padding-bottom:2mm}h1{font-size:20pt}.meta,.eyebrow{font-size:8pt}h2{font-size:13pt;margin:3mm 0 1mm}.scenes{gap:2mm}.scenes img,.missing-image{height:37mm}figcaption,.legend{font-size:8pt}.legend{gap:3mm;margin-top:1mm}.total{margin:3mm 0 0;padding:2mm}.total strong{font-size:13pt}th,td{padding:1.2mm 2mm}.method{margin-top:3mm;padding-top:1mm}.files{gap:0}.files li{gap:2mm}.files code{font-size:7.2pt}.note{margin:1.5mm 0}table,figure,.files li{break-inside:avoid}}
+.stat-source{display:inline-block;vertical-align:baseline;margin:0;padding:0;border:0;font-size:.85em}.stat-source summary{font-weight:normal;cursor:pointer}.stat-source code{display:block}.files small{font-family:Consolas,monospace;color:#52675f;overflow-wrap:anywhere}.files code{overflow-wrap:anywhere;min-width:0}
 </style></head>
+{% macro reference(stat) -%}
+{% set label = '步骤 ' ~ stat.ref.split('.')[0][2:] ~ ' · ' ~ ('面积回执' if stat.tool == 'ras.area' else '计数回执') %}
+{% if printing %}<span class="ref">{{ label }}</span>{% else %}<details class="stat-source"><summary title="{{ stat.ref }} · {{ stat.file }}">{{ label }}</summary><code class="ref">{{ stat.ref }} · {{ stat.file }}</code></details>{% endif %}
+{%- endmacro %}
 <body><main data-case-report>
 <header><div><p class="eyebrow">DORA · 建筑损毁评估报告</p><h1>{{ r.name }}</h1>
 <p class="meta">案例 {{ r.case_id }}　·　{{ r.created_at }}（UTC）</p></div>
@@ -40,11 +45,11 @@ details{border-top:1px solid #bec8bc;margin:15px 0 0;padding:7px 0}summary{curso
 {% endfor %}</div>
 <div class="legend">掩膜图例　0 背景（透明）{% for code,en,zh in r.levels %}<span><i class="swatch c{{ code }}"></i>{{ code }} {{ zh }} / {{ en }}</span>{% endfor %}</div>
 {% set total = r.measurements.get('total_damaged_area_m2') %}
-<div class="total"><div>总损毁面积 <span>（等级 2、3）</span></div><div>{% if total %}<strong class="number">{{ display_number(total.value) }}</strong> m²　<span class="ref">{{ total.ref }} · {{ total.file }}</span>{% else %}未计算{% endif %}</div></div>
+<div class="total"><div>总损毁面积 <span>（等级 2、3）</span></div><div>{% if total %}<strong class="number">{{ display_number(total.value) }}</strong> m²　{{ reference(total) }}{% else %}未计算{% endif %}</div></div>
 <table aria-label="逐级损毁统计"><thead><tr><th>模型等级</th><th>连通区域个数</th><th>像元估算面积（m²）</th></tr></thead><tbody>
 {% for code,en,zh in r.levels %}<tr><td><b>{{ code }}　{{ zh }}</b><span class="class-name">{{ en }}</span></td>
 {% for suffix in ['_count','_area_m2'] %}{% set stat = r.measurements.get('level_'~code~suffix) %}
-<td>{% if stat %}<span class="number">{{ display_number(stat.value) }}</span><span class="ref">{{ stat.ref }} · {{ stat.file }}</span>{% else %}未计算<span class="ref">缺相应步骤或来源</span>{% endif %}</td>{% endfor %}
+<td>{% if stat %}<span class="number">{{ display_number(stat.value) }}</span>{{ reference(stat) }}{% else %}未计算<span class="ref">缺相应步骤或来源</span>{% endif %}</td>{% endfor %}
 </tr>{% endfor %}</tbody></table>
 <p class="meta">计数为逐级矢量化后的要素数，不能视为建筑栋数。面积按选中像元数 × GSD² 计算。</p>
 {% if r.trips %}<h3>清运估算</h3><p>{{ r.trips.value }} 车次（{{ r.trips.ref }}）。深度 {{ r.trips.depth_m }} m、容量 {{ r.trips.capacity_m3 }} m³ 均来自提问。面积 {{ r.trips.area_ref }} → 体积 {{ r.trips.volume_ref }} → 车次向上取整。</p>{% endif %}
@@ -54,9 +59,12 @@ details{border-top:1px solid #bec8bc;margin:15px 0 0;padding:7px 0}summary{curso
 <p>权重 <code>seg_building_damage.safetensors</code>　SHA-256 <code>{{ r.weight_sha256 }}</code> · Built with DINOv3</p>
 {% if r.demo_xbd %}<p><b>{{ demo_note }}</b>。xBD © Gupta 等，CC BY-NC-SA 4.0；影像 © Maxar Open Data Program，CC BY-NC 4.0。DORA 派生预览与掩膜叠加。</p>{% endif %}
 <p class="note">模型估算，须人工复核；GSD 为声明值；未在新影像上独立验证精度。</p></section>
-{% if r.summary %}<section><h3>模型生成</h3><p>{{ r.summary }}</p></section>{% endif %}
-<section><h3>证据下载与 SHA-256</h3><ul class="files"><li>{% if not printing %}<a href="{{ urls['receipt.json'] }}" download>统计回执 JSON</a>{% else %}<b>统计回执 JSON</b>{% endif %}<code>{{ receipt_sha }}</code></li>
-{% for handle,item in r.files.items() %}<li>{% if not printing %}<a href="{{ urls[item.download] }}" download>{{ handle }}</a>{% else %}<b>{{ handle }}</b>{% endif %}<code>{{ item.sha256 }}</code></li>{% endfor %}</ul></section>
+<section><h3>模型生成</h3><p>{{ r.summary if r.summary|trim else '本次未生成模型说明' }}</p></section>
+{% macro download(key, label, handle, sha) -%}
+<li>{% if printing %}<b>{{ label }}</b>{% else %}<a href="{{ urls[key] }}" download>{{ label }}</a>{% endif %}<small>{{ handle }}</small><code>{{ sha }}</code></li>
+{%- endmacro %}
+<section><h3>证据下载与 SHA-256</h3><ul class="files">{{ download('receipt.json', '统计回执 JSON', 'receipt.json', receipt_sha) }}
+{% for handle,item in r.files.items() %}{{ download(item.download, downloads[handle], handle, item.sha256) }}{% endfor %}</ul></section>
 {% if not printing %}<details><summary>审计记录</summary><p>自动检查记录，不影响结果</p>
 {% for e in r.audit %}<p class="audit">步骤 {{ e.step }}　{{ e.check }}　{{ e.code }}　{{ e.action }}</p>{% else %}<p class="audit">本次无附加检查记录。</p>{% endfor %}</details>{% endif %}
 </main></body></html>

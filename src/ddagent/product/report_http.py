@@ -17,7 +17,7 @@ from ddagent.gateway.evidence import authorized, signed_url
 from ddagent.gateway.sessions import SessionStore
 from ddagent.hashing import sha256_bytes
 from ddagent.ledger import store as disk
-from ddagent.product.report import render
+from ddagent.product.report import TEMPLATE_SHA, render
 from ddagent.product.report_export import capture
 from ddagent.product.upload import loopback_origin
 from ddagent.schemas.session import Session
@@ -95,7 +95,7 @@ def report_routes(config: GatewayConfig, lookup_store: Callable[[str], SessionSt
                     return _download(key, data, key in {"pre_image.png", "post_image.png", "overlay.png"})
             async with export_lock:
                 directory = disk.child(store.directory(session), "evidence")
-                saved = disk.child(directory, key + ".json")
+                saved = disk.child(directory, f"{key}.{TEMPLATE_SHA}.json")
                 def export() -> bytes:
                     if saved.exists():
                         item = read_json(saved)

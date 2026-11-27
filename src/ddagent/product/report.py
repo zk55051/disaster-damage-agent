@@ -12,7 +12,7 @@ from ddagent.data.scalar_constants import extract_scalar_constants
 from ddagent.gateway.evidence import public_tree, scope_of, signed_url
 from ddagent.gateway.sessions import SessionStore
 from ddagent.guards.answer import effective_args, is_number
-from ddagent.hashing import sha256_file_uncached
+from ddagent.hashing import sha256_bytes, sha256_file_uncached
 from ddagent.ledger import store as disk
 from ddagent.ops.redact import redact
 from ddagent.product.fields import display_number, model_reply_status
@@ -27,8 +27,10 @@ from ddagent.schemas.submit import SubmitRecord
 # Fixed DORA v1.1, perception.py:252–254,264 (optical seg.building_damage).
 LEVELS = (("1", "intact", "完好"), ("2", "partially damaged", "部分损毁"), ("3", "totally destroyed", "完全毁坏"))
 DEMO_NOTE = "演示影像来自开发集 xBD 数据，用于展示流程，未验证跨域精度"
+TEMPLATE_DIR = Path(__file__).parents[1] / "gateway" / "templates"
+TEMPLATE_SHA = sha256_bytes((TEMPLATE_DIR / "damage_report.html.j2").read_bytes())
 TEMPLATE = Environment(
-    loader=FileSystemLoader(Path(__file__).parents[1] / "gateway" / "templates"),
+    loader=FileSystemLoader(TEMPLATE_DIR),
     autoescape=True, undefined=StrictUndefined,
 ).get_template("damage_report.html.j2")
 
@@ -206,7 +208,17 @@ def render(report: dict, urls: dict[str, str], images: dict[str, str], receipt_s
     text_status = None
     if not report["write_failed"] and not report["measurements"] and not report["trips"]:
         text_status = model_reply_status(report["summary"].strip())
+    labels = {}
+    for stat in report["measurements"].values():
+        if stat["tool"] == "ras.vectorize":
+            labels[stat["file"]] = f"等级 {stat['classes'][0]} 矢量"
+    downloads = {}
+    for handle, item in report["files"].items():
+        label = labels.get(handle, "损毁掩膜" if handle.endswith(".mask_path") else "损毁区域矢量")
+        extension = Path(item["download"]).suffix[1:].upper()
+        downloads[handle] = f"{label} {'GeoJSON' if extension == 'GEOJSON' else extension}"
     return TEMPLATE.render(r=report, urls=urls, images=images, receipt_sha=receipt_sha, printing=printing,
+                           downloads=downloads,
                            demo_note=DEMO_NOTE, display_number=display_number, text_status=text_status)
 
 

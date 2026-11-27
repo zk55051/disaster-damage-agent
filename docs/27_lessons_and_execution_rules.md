@@ -170,6 +170,8 @@
 
 11. **报告应从本次运行的工具回执取数。** 报告复核成功调用的输入边、掩膜 SHA、类别集合、声明 GSD 和输出字段。区域数量应与本次 GeoJSON 要素数对应。以真实开发集影像回归时，两台网关在各自干净的进程中启动，防止 pytest 收集过的离线评测模块触发网关启动隔离检查。页面截图走回环网关的实际报告，PDF 走同源无链接打印视图，避免能力地址进入 PDF 注释、页眉或页脚。[真实开发集回归](../tests/realdata/test_product_dev_reports.py) · [阶段报告](codex_reports/N08.md)
 
+12. **模型拒答也可能通过工具提交。** N08 的一个真实问答把拒答原文写入 `model_summary`，全部数值为 null。客户端一度因缺少测量值而误显「未完成」。复核时按原提问、同一会话的受理记录、回执和显示原文逐项核对。另一次直接文字拒答则核对模型消息。原始错误显示单独保留，使用同一已落盘回执走回环 HTTP 验证修正，避免重复付费。Q5 写入失败优先显示「未完成」。纯文字提交的确认时间单列，完整报告用实际统计提交的时点。[N08 阶段报告](codex_reports/N08.md) · [回放记录](../../prep/N08/C/results/santa-rosa/unsupported/reply_recovery.json)
+
 依据：[T06](codex_reports/T06.md)、[T10](codex_reports/T10.md)、[T17](codex_reports/T17.md)、[T18](codex_reports/T18.md)、[本机真实演示](codex_reports/N02_minimal_mcp_and_real_local.md)、[完整品验收](23_complete_product_delivery.md)、[云端方案](25_cloud_product_delivery.md)、[N04](codex_reports/N04.md)。
 
 ## 13. 轨迹、评测、实验公平性与运行包

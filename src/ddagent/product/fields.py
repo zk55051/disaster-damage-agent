@@ -7,6 +7,14 @@ REPORT_FIELDS = {f"level_{level}_{name}": kind for level in (1, 2, 3)
 REPORT_FIELDS["total_damaged_area_m2"] = "scalar_continuous"
 
 
+def model_reply_status(text: str) -> str | None:
+    if text.startswith("不支持"):
+        return "unsupported"
+    if text.startswith(("请提供", "请明确", "请补充", "请问", "请确认")):
+        return "clarification"
+    return None
+
+
 def display_number(value: int | float) -> str:
     """Keep integer counts exact and suppress binary roundoff in displayed areas."""
     return str(value) if isinstance(value, int) else format(value, ".15g")

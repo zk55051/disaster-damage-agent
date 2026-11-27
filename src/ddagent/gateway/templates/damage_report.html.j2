@@ -33,7 +33,7 @@ details{border-top:1px solid #bec8bc;margin:15px 0 0;padding:7px 0}summary{curso
 <header><div><p class="eyebrow">DORA · 建筑损毁评估报告</p><h1>{{ r.name }}</h1>
 <p class="meta">案例 {{ r.case_id }}　·　{{ r.created_at }}（UTC）</p></div>
 {% if not printing %}<nav class="toolbar" aria-label="导出报告"><a href="{{ urls['report.pdf'] }}" download>下载 PDF</a><a href="{{ urls['screenshot.png'] }}" download>下载截图</a></nav>{% endif %}</header>
-{% if not r.complete %}<p class="status"><b>未完成</b>　{% if r.write_failed %}账本或产物写入失败。{% else %}本次会话缺少完整分级统计所需的工具回执。{% endif %}</p>{% endif %}
+{% if text_status %}<p class="status"><b>{{ "不支持" if text_status == "unsupported" else "需要补充信息" }}</b>　详见下方模型说明。</p>{% elif not r.complete %}<p class="status"><b>未完成</b>　{% if r.write_failed %}账本或产物写入失败。{% else %}本次会话缺少完整分级统计所需的工具回执。{% endif %}</p>{% endif %}
 <h2>双时相影像与损毁叠加</h2><div class="scenes">
 {% for key,label in [('pre_image','灾前影像'),('post_image','灾后影像'),('overlay','灾后影像 · 损毁叠加')] %}
 <figure>{% if key in images %}<img src="{{ images[key] }}" alt="{{ label }}">{% else %}<div class="missing-image">无已登记掩膜</div>{% endif %}<figcaption>{{ label }}</figcaption></figure>

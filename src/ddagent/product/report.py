@@ -15,7 +15,7 @@ from ddagent.guards.answer import effective_args, is_number
 from ddagent.hashing import sha256_file_uncached
 from ddagent.ledger import store as disk
 from ddagent.ops.redact import redact
-from ddagent.product.fields import display_number
+from ddagent.product.fields import display_number, model_reply_status
 from ddagent.raster.overlay import render_overlay, render_scene_preview
 from ddagent.schemas.calls import ToolCallRecord
 from ddagent.schemas.ledger import Artifact
@@ -203,8 +203,11 @@ def build(store: SessionStore, session: Session, task: PublicTask, submission: S
 
 
 def render(report: dict, urls: dict[str, str], images: dict[str, str], receipt_sha: str, *, printing: bool) -> str:
+    text_status = None
+    if not report["write_failed"] and not report["measurements"] and not report["trips"]:
+        text_status = model_reply_status(report["summary"].strip())
     return TEMPLATE.render(r=report, urls=urls, images=images, receipt_sha=receipt_sha, printing=printing,
-                           demo_note=DEMO_NOTE, display_number=display_number)
+                           demo_note=DEMO_NOTE, display_number=display_number, text_status=text_status)
 
 
 def routes(config, lookup_store: Callable[[str], SessionStore | None]):

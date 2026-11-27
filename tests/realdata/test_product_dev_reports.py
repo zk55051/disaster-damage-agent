@@ -201,3 +201,42 @@ async def test_failed_native_output_publication_is_incomplete(plan):
         status, result = await read_result(url, case["case_id"])
         assert status == "incomplete" and "未完成" in result["reply"]
         await admin.close(token, "done")
+
+
+@pytest.mark.anyio
+async def test_persisted_model_refusal_reaches_dialogue_and_report(plan):
+    """Replay an actual development-case submission without another provider request."""
+    source = plan.get("accepted_refusal")
+    if not source:
+        pytest.skip("requires a recorded model refusal from the same development images")
+    attempt = Path(source["attempt"])
+    for name in ("submits.jsonl", "case_question.json", "evidence/receipt.json"):
+        assert sha256_file_uncached(attempt / name) == source["files"][name]
+    actual = read_json(attempt / "evidence/receipt.json")
+    case, = [item for item in plan["cases"] if item["inputs"] == actual["inputs"]]
+    registered(plan, case)
+    submission = json.loads((attempt / "submits.jsonl").read_bytes().splitlines()[-1])
+    answer = submission["answer"]
+    assert submission["submitted_by"] == "agent" and submission["verdict"] == "accepted"
+    assert REPORT_FIELDS.keys() <= answer.keys() and all(answer[k] is None for k in REPORT_FIELDS)
+    text = answer["model_summary"]
+    assert actual["summary"] == text and text.startswith("不支持") and actual["write_failed"] is False
+    origin = plan["origin"]
+    async with mcp(origin) as client, AdminClient(origin, os.environ["DDA_ADMIN_TOKEN"]) as admin:
+        await client.list_tools()
+        token = (await open_case(client, case["case_id"]))["session"]
+        try:
+            question = read_json(attempt / "case_question.json")
+            assert (await admin.http.post(f"/admin/sessions/{token}/case-question", json=question)).is_success
+            row = await observation(client, "task_submit_answer", session=token, answer=answer,
+                                    evidence=submission["evidence"])
+            assert row["status"] == "ok" and row["result"]["verdict"] == "accepted"
+            url = local_report_url(origin, row["result"]["evidence_url"], token)
+            status, result = await read_result(url, case["case_id"])
+            assert status == "unsupported" and result["reply"] == text
+            async with httpx.AsyncClient(trust_env=False) as http:
+                page = await http.get(url)
+                assert page.status_code == 200 and "<b>不支持</b>" in page.text
+                assert "<b>未完成</b>" not in page.text and "<h3>模型生成</h3>" in page.text
+        finally:
+            await admin.close(token, "done")

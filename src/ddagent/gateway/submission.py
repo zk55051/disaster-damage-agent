@@ -4,7 +4,9 @@ import copy
 from typing import TYPE_CHECKING
 
 from ddagent.gateway import answer_transactions, evidence
+from ddagent.gateway.fallback_provenance import derive_last_submit
 from ddagent.guards.answer import AnswerCheck, AnswerLedger, check_answer, decide_answer, rewritten_answer
+from ddagent.hashing import canonical_json
 from ddagent.ledger import store as disk
 from ddagent.ledger.handles import HandleRegistry
 from ddagent.schemas.calls import CallMetrics, ToolCallRecord
@@ -17,13 +19,22 @@ if TYPE_CHECKING:
 
 
 def submit(store: "SessionStore", session: Session, answer: dict, refs: dict | None, *, submitted_by: str = "agent",
-           step: int | None = None, started: str | None = None, raw_text: str = "") -> tuple[SubmitRecord, dict]:
+           step: int | None = None, started: str | None = None, raw_text: str = "",
+           fallback_provenance: dict | None = None) -> tuple[SubmitRecord, dict]:
     token, directory = session.session, store.directory(session)
     previous = store.submits[token]
     if any(s.verdict != "rejected" and s.submitted_by == "agent" for s in previous):
         raise ValueError("an agent answer has already been accepted")
     if session.state != "open":
         raise ValueError("session is not open")
+    if fallback_provenance is not None:
+        if submitted_by != "fallback":
+            raise ValueError("fallback provenance requires the fallback channel")
+        selected = derive_last_submit(session, store.calls[token], previous, fallback_provenance.get("source_call_id"))
+        if (canonical_json(selected.provenance) != canonical_json(fallback_provenance) or
+                canonical_json(selected.answer) != canonical_json(answer) or
+                canonical_json(selected.evidence) != canonical_json(refs)):
+            raise ValueError("fallback provenance does not match the complete source objects")
     task = store.task(session)
     mode = getattr(store.gateway.profiles, session.profile).answer
     if submitted_by == "fallback" and mode != "off":
@@ -32,7 +43,7 @@ def submit(store: "SessionStore", session: Session, answer: dict, refs: dict | N
                           evidence.scope_of(session), task.metadata)
     checked = check_answer(answer, refs, task.answer_fields, ledger, store.calls[token]) if mode != "off" else AnswerCheck()
     verdict, retries = decide_answer(checked, session.answer_retries_left, mode)
-    if submitted_by == "fallback" and checked.violations:
+    if submitted_by == "fallback" and (checked.violations or fallback_provenance is not None):
         verdict = "accepted_unverified"
     enforced = mode == "enforce"
     events = checked.events if enforced else []
@@ -47,7 +58,8 @@ def submit(store: "SessionStore", session: Session, answer: dict, refs: dict | N
     try:
         if verdict != "rejected":
             receipt.evidence_url = evidence.build(store, session, task, receipt,
-                store.environment.get_for_session(directory, store.project_root))
+                store.environment.get_for_session(directory, store.project_root),
+                **({"fallback_provenance": fallback_provenance} if fallback_provenance is not None else {}))
         result = {"verdict": verdict, "feedback": [e.message for e in checked.violations] if enforced else [],
                   "retries_left": retries, "evidence_url": receipt.evidence_url}
         observation = {"schema_version": "1.0", "status": "ok", "tool": "task_submit_answer",
@@ -66,7 +78,8 @@ def submit(store: "SessionStore", session: Session, answer: dict, refs: dict | N
         if call:
             disk.append_jsonl(disk.child(directory, "calls.jsonl"), call.model_dump(mode="json"))
         if submitted_by == "fallback":
-            disk.write_json(disk.child(directory, "fallback.json"), {"raw_text": store.redact(raw_text)})
+            disk.write_json(disk.child(directory, "fallback.json"),
+                            {"raw_text": store.redact(raw_text), **(fallback_provenance or {})})
         session.answer_retries_left = retries
         if verdict != "rejected":
             session.state, session.submitted_by = "submitted", submitted_by

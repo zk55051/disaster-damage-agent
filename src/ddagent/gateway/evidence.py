@@ -112,7 +112,8 @@ def public_tree(value: Any, store: "SessionStore", session: Session) -> Any:
     return clean(value)
 
 
-def build(store: "SessionStore", session: Session, task: PublicTask, submission: SubmitRecord, env: EnvSnapshot) -> str:
+def build(store: "SessionStore", session: Session, task: PublicTask, submission: SubmitRecord, env: EnvSnapshot, *,
+          fallback_provenance: dict | None = None) -> str:
     directory = disk.child(store.directory(session), "evidence")
     directory.mkdir(exist_ok=False)
     registry, calls = store.artifacts[session.session], store.calls[session.session]
@@ -258,6 +259,7 @@ def build(store: "SessionStore", session: Session, task: PublicTask, submission:
         **({"scalar_constants": task.metadata.get("scalar_constants", {})}
            if any(t.scalar_flow for t in store.contracts.tools.values()) else {}),
         "answer": submission.answer, "evidence": submission.evidence, "verdict": submission.verdict,
+        **({"fallback_provenance": fallback_provenance} if fallback_provenance is not None else {}),
         "events": [e.model_dump(mode="json") for e in submission.events],
         "shadow_events": [e.model_dump(mode="json") for e in submission.shadow_events],
         "env": env.model_dump(mode="json"), "notice": NOTICE,

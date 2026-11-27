@@ -1,19 +1,21 @@
 """Private session, fallback, usage and close APIs."""
 
 import json
-from typing import Literal
+from typing import Literal, Self
 from urllib.parse import urlsplit
 
 import anyio
-from pydantic import ValidationError
+from pydantic import ValidationError, model_validator
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
+from ddagent.gateway.fallback_provenance import LAST_SUBMIT, derive_last_submit
 from ddagent.gateway.sessions import NewSession, SessionConflict, SessionStore
 from ddagent.gateway.submission import submit
+from ddagent.hashing import canonical_json
 from ddagent.ledger import store as disk
-from ddagent.schemas.common import FixedModel
+from ddagent.schemas.common import CallId, FixedModel
 from ddagent.schemas.replay import LlmUsage, RunIndexLine
 
 
@@ -23,9 +25,20 @@ class CloseSession(FixedModel):
 
 
 class FallbackSubmit(FixedModel):
-    answer: dict
+    answer: dict | None = None
     evidence: dict | None = None
     raw_text: str = ""
+    strategy: Literal["fallback_from_last_submit"] | None = None
+    source_call_id: CallId | None = None
+
+    @model_validator(mode="after")
+    def valid_selection(self) -> Self:
+        if self.strategy is None:
+            if not isinstance(self.answer, dict) or self.source_call_id is not None:
+                raise ValueError("legacy fallback requires an answer and no source selection")
+        elif self.source_call_id is None or ("answer" in self.model_fields_set and self.answer is None):
+            raise ValueError("last-submit fallback requires a source call and optional object answer")
+        return self
 
 
 def routes(store: SessionStore) -> list[Route]:
@@ -88,10 +101,23 @@ def routes(store: SessionStore) -> list[Route]:
                 if await anyio.to_thread.run_sync(store.expire, session):
                     return JSONResponse({"error": "session is not open"}, status_code=409)
                 from functools import partial
+                provenance = None
+                answer, refs = store.redact(payload.answer), store.redact(payload.evidence)
+                if payload.strategy == LAST_SUBMIT:
+                    selected = derive_last_submit(session, store.calls[session.session], store.submits[session.session],
+                                                  payload.source_call_id)
+                    for name, supplied, expected in (("answer", answer, selected.answer),
+                                                       ("evidence", refs, selected.evidence)):
+                        if name in payload.model_fields_set and canonical_json(supplied) != canonical_json(expected):
+                            raise ValueError("fallback object differs from the selected source")
+                    answer, refs, provenance = selected.answer, selected.evidence, selected.provenance
                 receipt, _ = await anyio.to_thread.run_sync(partial(submit, store, session,
-                    store.redact(payload.answer), store.redact(payload.evidence), submitted_by="fallback",
-                    raw_text=payload.raw_text))
-                return JSONResponse(receipt.model_dump(mode="json", by_alias=True))
+                    answer, refs, submitted_by="fallback", raw_text=payload.raw_text,
+                    fallback_provenance=provenance))
+                response = receipt.model_dump(mode="json", by_alias=True)
+                if provenance is not None:
+                    response["fallback_provenance"] = provenance
+                return JSONResponse(response)
         except (ValueError, ValidationError, KeyError, TypeError):
             return JSONResponse({"error": "invalid fallback submission"}, status_code=400)
         except OSError:

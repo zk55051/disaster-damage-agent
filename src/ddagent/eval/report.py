@@ -184,6 +184,16 @@ def collect_run(paths, manifest, run_id, group, sources) -> dict:
                     records.append({"attempt_id": attempt.name, "replay": replay, "path": str(attempt)})
                 else:
                     records.append({"attempt_id": attempt.name, "replay": None, "path": str(attempt)})
+                fallback_file = attempt / "fallback.json"
+                if fallback_file.exists() and read_json(fallback_file).get("strategy") == "fallback_from_last_submit":
+                    from ddagent.eval.steps import read_gateway
+
+                    observed_fallback = read_gateway(attempt)
+                    records[-1]["fallback_provenance"] = observed_fallback.fallback_provenance
+                    for filename in ("fallback.json", "evidence/bundle.json", "runner/fallback_selection.json"):
+                        provenance_file = attempt.joinpath(*filename.split("/"))
+                        if provenance_file.exists():
+                            _sources(provenance_file, sources)
                 calls_path = attempt / "calls.jsonl"
                 if calls_path.exists():
                     sources.append({"path": str(calls_path), "sha256": sha256_file_uncached(calls_path), "status": "present"})

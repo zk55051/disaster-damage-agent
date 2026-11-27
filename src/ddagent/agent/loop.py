@@ -17,6 +17,7 @@ from ddagent.agent.mcp_client import AdminError
 from ddagent.agent.prompts import RUNTIME, render_user_message, rendered_sha256
 from ddagent.config import LLMConfig
 from ddagent.hashing import canonical_json
+from ddagent.ids import call_id
 from ddagent.ledger import store as disk
 from ddagent.schemas.session import Session
 from ddagent.timeutil import parse_iso, utc_now_iso
@@ -117,6 +118,7 @@ async def run_managed(task_id: str, group: str, run_id: str, split: str, llm, gw
     token = info["session"]
     directory = None
     messages, turns, accepted = [], 0, False
+    last_submit_call_id = None
     usage = Usage()
     redactions = []
     prompt_hash, reason = None, "done"
@@ -220,9 +222,17 @@ async def run_managed(task_id: str, group: str, run_id: str, split: str, llm, gw
                                 redactions.append({"channel": "tool_name", "tool_call_id": call.id})
                             observation, text = await gw.call(public_name, public_args)
                             item["error"] = (observation.get("error") or {}).get("code")
-                            if (call.name == "task_submit_answer" and observation.get("status") == "ok"
-                                    and observation.get("result", {}).get("verdict") in {"accepted", "accepted_unverified"}):
-                                accepted = True
+                            if call.name == "task_submit_answer" and observation.get("status") == "ok":
+                                verdict = observation.get("result", {}).get("verdict")
+                                step = observation.get("step")
+                                # A normal submit receipt is durable before its
+                                # Observation. Invalid JSON/session/P1/S0 calls
+                                # never replace the last persisted source.
+                                if (verdict in {"rejected", "accepted", "accepted_unverified"}
+                                        and type(step) is int and step >= 0):
+                                    last_submit_call_id = call_id(step)
+                                if verdict in {"accepted", "accepted_unverified"}:
+                                    accepted = True
                         # Complete the whole assistant batch, including E-11 after
                         # submission. The next iteration exits before another LLM.
                         messages.append({"role": "tool", "tool_call_id": call.id, "content": text})
@@ -255,19 +265,28 @@ async def run_managed(task_id: str, group: str, run_id: str, split: str, llm, gw
         if state.state == "expired" and reason != "infra_aborted":
             reason = "deadline"
         if not accepted and state.state == "open" and reason != "infra_aborted" and workflow is None:
-            ai = [SimpleNamespace(type="ai", content=m["content"]) for m in messages if m["role"] == "assistant"]
-            answer = extract_answer(ai)
-            raw = next((m["content"] or "" for m in reversed(messages)
-                        if m["role"] == "assistant" and "<Answer>" in (m["content"] or "")
-                        and "</Answer>" in m["content"]), None)
-            if raw is None:
-                raw = next((m["content"] or "" for m in reversed(messages) if m["role"] == "assistant"), "")
             try:
-                payload = {"answer": answer if isinstance(answer, dict) else {}, "raw_text": raw}
-                public_payload = redact(payload)
-                if public_payload != payload:
-                    redactions.append({"channel": "fallback"})
-                await admin.fallback_submit(token, **public_payload)
+                if last_submit_call_id is not None:
+                    strategy = "fallback_from_last_submit"
+                    receipt = await admin.fallback_submit(token, strategy=strategy, source_call_id=last_submit_call_id)
+                    provenance = receipt.get("fallback_provenance")
+                    if (not isinstance(provenance, dict) or provenance.get("strategy") != strategy
+                            or provenance.get("source_call_id") != last_submit_call_id):
+                        raise ValueError("fallback source receipt is missing or inconsistent")
+                    await write("fallback_selection.json", provenance)
+                else:
+                    ai = [SimpleNamespace(type="ai", content=m["content"]) for m in messages if m["role"] == "assistant"]
+                    answer = extract_answer(ai)
+                    raw = next((m["content"] or "" for m in reversed(messages)
+                                if m["role"] == "assistant" and "<Answer>" in (m["content"] or "")
+                                and "</Answer>" in m["content"]), None)
+                    if raw is None:
+                        raw = next((m["content"] or "" for m in reversed(messages) if m["role"] == "assistant"), "")
+                    payload = {"answer": answer if isinstance(answer, dict) else {}, "raw_text": raw}
+                    public_payload = redact(payload)
+                    if public_payload != payload:
+                        redactions.append({"channel": "fallback"})
+                    await admin.fallback_submit(token, **public_payload)
             except AdminError as exc:
                 # Deadline may pass between GET and fallback; it is a normal
                 # budget outcome, not a new infrastructure failure.

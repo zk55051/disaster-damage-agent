@@ -58,6 +58,7 @@ class GatewayRun:
     registry: HandleRegistry
     submits: list[SubmitRecord]
     replay: dict
+    fallback_provenance: dict | None = None
 
 
 def read_gateway(session_dir: str | Path) -> GatewayRun:
@@ -82,7 +83,10 @@ def read_gateway(session_dir: str | Path) -> GatewayRun:
         raise ValueError("duplicate submit sequence")
     submits.sort(key=lambda s: s.seq)
     replay = read_json(directory / "replay_record.json") if (directory / "replay_record.json").exists() else {}
-    return GatewayRun(session, calls, registry, submits, replay)
+    from ddagent.eval.fallback_provenance import recorded_fallback_origin
+
+    provenance = recorded_fallback_origin(directory, session, calls, submits, replay)
+    return GatewayRun(session, calls, registry, submits, replay, provenance)
 
 
 def gateway_steps(run: GatewayRun) -> list[Step]:

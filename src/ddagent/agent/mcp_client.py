@@ -58,10 +58,24 @@ class AdminClient:
         _validate_session(session)
         return await self._request("GET", f"/admin/sessions/{session}")
 
-    async def fallback_submit(self, session: str, *, answer: dict, raw_text: str,
-                              evidence: dict | None = None) -> dict:
-        return await self._session_post(session, "fallback_submit",
-                                        dict(answer=answer, raw_text=raw_text, evidence=evidence))
+    async def fallback_submit(self, session: str, *, answer: dict | None = None, raw_text: str = "",
+                              evidence: dict | None = None, strategy: str | None = None,
+                              source_call_id: str | None = None) -> dict:
+        if strategy is None:
+            payload = dict(answer=answer, raw_text=raw_text, evidence=evidence)
+        else:
+            # The protected server derives the entire normalized/redacted
+            # source object. Runner JSON is not a second source of truth.
+            payload = {"strategy": strategy}
+            if answer is not None:
+                payload["answer"] = answer
+            if evidence is not None:
+                payload["evidence"] = evidence
+            if raw_text:
+                payload["raw_text"] = raw_text
+        if source_call_id is not None:
+            payload["source_call_id"] = source_call_id
+        return await self._session_post(session, "fallback_submit", payload)
 
     async def llm_usage(self, session: str, usage: dict) -> dict:
         return await self._session_post(session, "llm_usage", usage)

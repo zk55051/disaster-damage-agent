@@ -39,6 +39,7 @@ class Step:
   - obs = SUCCEEDED 时为 `raw_output`（内部路径），否则为 Observation 中的 error 对象。DORA 的 `_build_trajectory_output_map` 会从 `{"text": …}` 中解析出输出路径。
 - **句柄映射（§3.1）**：`@in.*` → 公开清单中的 `rel_path`（与金标准 input_data 写法一致）；`@s<k>.<key>` → 该产物的内部绝对路径；找不到的句柄保留原字符串。
 - **predicted_answer**：取最后一条被接受的提交（`accepted`/`accepted_unverified`）；没有则取最后一条 fallback；都没有则为 null。答案中的文件句柄替换为内部路径（用于 polygon_iou）。
+- N06的fallback_from_last_submit仍按上述最终回执选答案。离线读取先校验fallback.json权威来源及其answer/evidence整对象SHA、最后持久Agent调用、最终未验证回执、bundle与replay一致；Runner镜像存在时也须一致。只在存在此策略时把fallback.json、证据bundle、可选镜像加入输入fingerprint，在conversion和报告中保存fallback_provenance；不向官方benchmark记录添加自造字段，不改旧无策略转换字节。
 - **error**：会话状态为 expired/infra_aborted/aborted 时写 `"<state>: <reason>"`。
 - 冻结清单中有、但没有会话记录的题：写 `predicted_answer=null, error="missing_run", trajectory=[]`。
 - 输出前断言：每个 task_stem 文件中的 question_id 集合 = 清单在该维度子集恢复后的原生 ID 集合；不得有同维度重复。输出的 sample_id、question_id 和 task_scoped_question_id 维持原版 DORA 语义；转换记录与项目报告保留内部唯一 task_id。

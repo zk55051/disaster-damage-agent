@@ -36,6 +36,10 @@
 
 `POST …/fallback_submit`：`{"answer": {…}, "evidence": {…} | null, "raw_text": "…"}` → SubmitRecord。只允许在没有被接受的 agent 提交时调用；A 检查以 shadow 方式执行，结果为 `accepted` 或 `accepted_unverified`。
 
+N06已批准的独立版本增加可选私有策略：`{"strategy":"fallback_from_last_submit","source_call_id":"c-<实际末次持久提交步骤>"}`。服务端在会话锁内定位最后一份持久Agent回执对应的规范化、脱敏调用入参，完整复制answer/evidence；可省略重复对象，显式传入则必须逐整个JSON对象一致。无效JSON、错误session或未生成提交回执的P1/S0拒绝不替换此前持久来源；已接受Agent答案不覆盖，不挑更早最好值或拼字段，不从reasoning抽值。该策略始终accepted_unverified，A检查仍shadow、不改写数值或消耗修订预算；与普通A3的触发条件不同。
+
+该私有响应在SubmitRecord字段外增加fallback_provenance（strategy、source_call_id、source_submit_seq、answer_sha256、evidence_sha256、forced_unverified），核心SubmitRecord及公开工具/Observation结构不变。服务端同源meta进入fallback.json与证据bundle/页面；fallback.json原存在性/字节纳入内部journal v2，失败恢复一致回滚，旧无版本journal保持旧语义、不猜未知原文件。Runner只镜像服务端meta；评测读取时复核末次来源、整对象、bundle、replay和可选镜像，并把来源文件绑定到转换与报告provenance。旧无strategy请求保持原语义。
+
 `POST …/close`：`{"reason": "done" | "deadline" | "infra_aborted" | "aborted", "detail": "…"}` → `{replay_record_path}`。
 
 ## 2. 配置（`configs/gateway.yaml`）

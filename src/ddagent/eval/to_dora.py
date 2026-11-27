@@ -145,6 +145,10 @@ def input_fingerprint(context: RunContext, rref_dir=None) -> dict:
                      "replay_record.json", "preregistration_binding.json"):
             path = child(directory, name)
             files[f"{qid}/{run.session.attempt_id}/{name}"] = sha256_file_uncached(path) if path.exists() else None
+        if run.fallback_provenance is not None:
+            for name in ("fallback.json", "evidence/bundle.json", "runner/fallback_selection.json"):
+                path = child(directory, *name.split("/"))
+                files[f"{qid}/{run.session.attempt_id}/{name}"] = sha256_file_uncached(path) if path.exists() else None
     if rref_dir is not None:
         directory = Path(rref_dir).resolve()
         files.update({"rref/" + path.relative_to(directory).as_posix(): sha256_file_uncached(path)
@@ -214,11 +218,16 @@ def convert_run(project_root: str | Path, run_id: str, split: str, *, paths_conf
                 "\n".join(canonical_json(r) for r in records) + "\n").encode("utf-8")
     if fingerprint != input_fingerprint(context, rref_dir):
         raise ValueError("conversion inputs changed during read")
-    documents[destination / "conversion.json"] = json_bytes({"run_id": run_id, "split": split,
+    metadata = {"run_id": run_id, "split": split,
         "source": context.source, "task_ids": list(context.public), "preregistration": context.preregistration,
         "input_fingerprint": fingerprint,
         "benchmark_sha256": {p.relative_to(destination).as_posix(): sha256_bytes(content) for p, content in documents.items()},
         "rref_dir": str(Path(rref_dir).resolve()) if rref_dir is not None else None,
-        "attempts": {qid: r.session.attempt_id if r else None for qid, r in context.sessions.items()}})
+        "attempts": {qid: r.session.attempt_id if r else None for qid, r in context.sessions.items()}}
+    provenance = {qid: run.fallback_provenance for qid, run in context.sessions.items()
+                  if run is not None and run.fallback_provenance is not None}
+    if provenance:
+        metadata["fallback_provenance"] = provenance
+    documents[destination / "conversion.json"] = json_bytes(metadata)
     publish_files(documents)
     return destination

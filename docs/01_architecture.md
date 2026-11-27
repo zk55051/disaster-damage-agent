@@ -138,7 +138,7 @@ created ──(admin 或 demo task_open)──> open ──task_submit_answer �
 2. 用 `prompts/runtime/agent_user_template.md` 渲染单条 user 消息（DORA 风格 + 句柄 + 规则块 + session）。
 3. 循环：调 LLM（带工具定义）→ 若有 tool_calls，按顺序逐个经 MCP 调网关 → 把观测作为 tool 消息追加 → 继续。最多 25 轮 LLM 调用；超过会话 deadline 即停止。
 4. Agent 调 `task_submit_answer` 提交。G3 可能被拒（反馈缺失证据或链路问题），最多补算 2 次。
-5. 如果 Agent 结束时没有提交：Runner 从最后一条 `<Answer>…</Answer>` 解析 JSON，调 `POST /admin/sessions/{s}/fallback_submit`，记为 `submitted_by=fallback`。
+5. 如果 Agent 结束时没有被接受的提交：N06已批准的新版优先使用本会话最后持久Agent提交的完整answer/evidence，经私有服务端验证来源，标fallback_from_last_submit与accepted_unverified；无此来源时从助手content的`<Answer>…</Answer>`按既有规则解析JSON。两种均记submitted_by=fallback；不从reasoning或多个回执拼答案，不自动续写，固定工作流不因此新增兜底。细节见03 §1.1。
 6. Runner 回填 LLM 用量（admin `llm_usage`）后调 `close`。网关写 `replay_record.json`；Runner 写 `runner/transcript.jsonl`、`runner/messages.json`、`runner/usage.json`。
 
 G0 固定工作流：第 2–4 步替换为"一次 LLM 槽位抽取 + 确定性模板调用"（05 §4），其余相同。
@@ -192,12 +192,12 @@ profile 名称与组的对应写在 `configs/gateway.yaml` 的 `group_profiles` 
 
 ---
 
-## 7. 预算与超时（全项目唯一来源）
+## 7. 预算与超时（默认协议及明确版本例外）
 
 | 项 | 值 | 说明 |
 | :--- | :--- | :--- |
 | LLM 轮数上限 | 25 | 约等于 DORA `recursion_limit=50`（LangGraph 每轮 = agent 节点 + tools 节点） |
-| temperature / max_tokens | 0.1 / 4096 | 与 DORA 榜单配置一致；所有组相同 |
+| temperature / max_tokens | 0.1 / 4096 | 原默认协议，与原DORA对照配置一致；N06独立v2例外见下，组间仍一致 |
 | LLM 单次请求超时 | 120 s | `request_timeout_s` |
 | LLM API 重试 | 最多 3 次（2/4/8 s 退避；429 遵守 Retry-After，最多 30 s） | 不计入 Agent 轮数，耗时计入 deadline |
 | 会话截止 | 720 s | 从创建会话起算，含 LLM 时间 |
@@ -208,6 +208,8 @@ profile 名称与组的对应写在 `configs/gateway.yaml` 的 `group_profiles` 
 | R-ref | `question_timeout_s=720`，`recursion_limit=50` | 写入生成的模型配置 |
 | 验收：单次感知推理 | 目标 ≤90 s，熔断 240 s | 00 §10 |
 | 验收：演示题热运行端到端 | ≤3 min | 00 §10 |
+
+N06用户已批准独立dev v2将G1/G3共同max_tokens设为65536，思考保持high，配置单独保存并绑定SHA；原4096配置及N05结果保留。该项属于显式版本化的输出预算修订，不再把v2称为与旧DORA的4096预算相同。25轮、720秒、120秒请求超时、API重试及工具预算不变，暂不自动续写；详情见[已批准方案](30_n06_output_fallback_proposal.md)和[N06报告](codex_reports/N06.md)。
 
 ---
 

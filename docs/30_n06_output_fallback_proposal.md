@@ -1,6 +1,6 @@
-# N06 C：输出上限与末次提交 fallback 方案（待确认）
+# N06 C：输出上限与末次提交 fallback 方案（已批准）
 
-2026-11-26（America/New_York）。本方案尚未实施，不改变N05原件，不是新版复测结果。B的常量/量纲新版本独立实施；C只在用户确认下述方案后单独实现、验证和提交。
+2026-11-26（America/New_York）。用户已对本方案直接回复“批准上述 C 方案”，批准时原文及SHA保留在私有`C_proposal/approved_proposal.md`和`user_approval.json`。以下保留方案的设计措辞，实际实施与最终验收见[N06报告](codex_reports/N06.md)。它不改变N05原件，不是新版复测结果；D费用仍另批。
 
 ## 1. 两组统一采用显式 65536，思考保持 high
 

@@ -65,6 +65,7 @@ a{color:var(--teal)}section,aside,summary,p,td,figcaption{overflow-wrap:anywhere
 {% endif %}
 <aside aria-label="核查结论">
 <section class="group"><h2>核查结论</h2><p class="{{ 'scope-note' if bundle.verdict != 'accepted' else 'meta' }}">提交{{ verdicts[bundle.verdict] }}</p>
+{% if bundle.get('fallback_provenance') %}<div class="reason warn"><strong>末次提交兜底，证据待核实</strong><p>保留本会话最后一次实际提交的完整答案，不表示证据检查通过。</p><details><summary>兜底来源 · {{ bundle.fallback_provenance.source_call_id }}</summary><pre>{{ bundle.fallback_provenance|tojson(indent=2) }}</pre></details></div>{% endif %}
 {% for row in bundle.measurements %}
 <div class="metric"><h3>{{ field_name(row.field) }}</h3>
 <div class="value">{% if row.value is none %}未给出数值{% elif row.field == 'estimated_damaged_area_m2' and row.value is number %}{{ '{:,.2f}'.format(row.value) }} <span class="unit">m²</span>{% else %}{{ row.value }}{% if row.field == 'damaged_component_count' %} <span class="unit">个</span>{% endif %}{% endif %}</div>

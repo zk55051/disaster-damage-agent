@@ -194,5 +194,9 @@
 4. **最后才清理凭据。** 当天还有获批接续时保留无公开服务的owner；最后窗口结束后清agent/admin/signing并退出owner，记录不含秘密的结果。提前清理导致无法续接已在N04发生，不能重演。已关窗证据页刷新/重新下载需要服务时，按下一获批窗口处理，不擅自为补截图重开。
 5. **交接让下一次可继续。** 保存分支/HEAD与dirty状态、实际源码/配置哈希、当前阶段、服务归属/控制通道、最新授权/deadline、有效与无效尝试、下一步及真实阻塞；不保存凭据。不要让唯一状态只存在即将重置的浏览器或模型记忆。
 6. **报告只声称实际完成。** 将新结果放明确的最新补记，旧失败/修正/中断保留；测试、平台发现、正式业务、云端成品和研究验收各自标注范围。精确上游身份、Linux/GPU/SAR/新影像等未取得证据时保持未验证，不用模型显示名、观察上界或离线成功代替。
+7. **窗口可见性须在实际桌面核验。** N06中，沙箱内`Get-Process.MainWindowHandle=0`，在实际交互桌面核同一owner却有有效句柄、正确标题且响应正常。沙箱桌面的元数据不能直接证明用户窗口不可见；受保护输入只能核必要标题/句柄/响应状态，不读取输入框、截图或进程环境。先核实际桌面再决定重启，并在任何重启前核key尚未接收和子服务清理。证据：[N06实际桌面核验](../../prep/N06/D_execution/actual_desktop_window_acceptance.json)、[pre-key清理](../../prep/N06/D_execution/prekey_hidden_window_cleanup.json)。
+
+8. **完成证据先冻结可变控制状态。** N06的D完成receipt绑定实时owner状态文件，接续E后该路径字节自然改变。以后写完成凭据时，先把当时状态的原字节保存为不可变阶段快照，再绑定快照SHA；实时控制文件继续独立更新。历史原件不覆盖，恢复必须有真实完整来源并与已冻结SHA精确匹配，不能拼造缺失状态。D已按真实工具输出恢复并验证完全相同的原字节，E在完成检查中原生保存快照。证据：[D显式恢复映射](../../prep/N06/D_eval/owner_state_source_resolution.json)、[独立来源复核](../../prep/N06/D_eval/final_acceptance.owner_snapshot_resolution.json)、[E完成门槛合成验收](../../prep/N06/E_execution/completion_synthetic_acceptance.json)。
+
 
 依据：[N03](codex_reports/N03.md)、[N04](codex_reports/N04.md)、[发布排查手册](26_publish_bisect.md)、[云端交接](codex_reports/N02_cloud_product_handoff.md)。

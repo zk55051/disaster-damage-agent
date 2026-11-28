@@ -68,6 +68,8 @@
 6. **盘点、规划、执行分开。** loop/reduce 形状可解析、工具名齐备、需求优化得到覆盖，并不说明输入/权重齐备或真实链可回放。覆盖脚本按真实 tools 列表/分隔格式解析，交叉核旧批次计数；保留全部候选和已批准目标，不删难题改善比率。
 7. **资源先盘点再动作。** 缺影像、评分多边形、许可或权重分别列出，不能伪造影像头、用源码许可代替权重许可或自动下载完整包。正式 dev/test、切分与阶段冻结仍要满足各自前置。
 
+8. **开发事件与原始归档划分分别核定。** N09 有 45 个 tier1 开发瓦片，现有 xBD test/hold 归档只完整匹配其中 17 个。下载文件以 `.tar` 结尾，实际为 gzip；两个完整成员表均没有许可文件。先核归档字节、格式和完整成员名，再按同一瓦片的两期原图及灾后标签做精确匹配。缺失保留未知，展示案例可以只做掩膜回归。分开记录开发白名单、可提取清单及其 SHA。[N09 归档与范围](codex_reports/N09.md)
+
 依据：[T03](codex_reports/T03.md)、[身份修复](codex_reports/N02_identity_repair.md)、[轨迹与扩展](codex_reports/N02_trajectory_and_expansion.md)、[事件复核](14_real_data_identity_and_events.md)、[N01](codex_reports/N01.md)、[OPEN_QUESTIONS](OPEN_QUESTIONS.md)。
 
 ## 6. 路径边界与公开访问

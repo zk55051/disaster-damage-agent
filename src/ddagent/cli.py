@@ -23,6 +23,7 @@ COMMAND_TASKS: dict[str, str] = {
     "prereg freeze": "T03",
     "prereg verify": "T03",
     "eval np001": "T04",
+    "eval product-review": "N10",
     "eval selftest": "T04",
     "smoke perception": "T06",
     "dora patch-status": "T06",
@@ -70,6 +71,9 @@ def build_parser() -> argparse.ArgumentParser:
 def _register_arguments(parser: argparse.ArgumentParser, command: str) -> None:
     """Expose documented argument shapes without running future task logic."""
     options: dict[str, dict] = {}
+    if command == "eval product-review":
+        options.update({"--captures": {"required": True}, "--out": {"required": True},
+                        "--sources": {"default": "docs/platform_eval/n10_sources.json"}})
     if command == "case create":
         options.update({key: {"required": True} for key in ("--pre", "--post", "--gsd", "--name")})
         options["--gsd"]["type"] = float
@@ -248,6 +252,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
     args = build_parser().parse_args(argv)
+    if args.group == "eval" and args.command == "product-review":
+        from pathlib import Path
+
+        from ddagent.eval.product_review import review_files
+
+        try:
+            review_files(Path(args.sources), Path(args.captures), Path(args.out))
+        except (ValueError, OSError, KeyError, TypeError) as exc:
+            print(f"product-review: invalid or unavailable evidence ({type(exc).__name__})", file=sys.stderr)
+            return 1
+        return 0
     if args.group == "case":
         if args.command == "analyze":
             from ddagent.product.conversation import cli_analyze

@@ -147,6 +147,8 @@
 
 依据：[N01](codex_reports/N01.md)、[N02 草稿联调](codex_reports/N02_agentarts_synthetic_integration.md)、[N02 正式发布](codex_reports/N02_agentarts_published_validation.md)、[N03](codex_reports/N03.md)、[N04](codex_reports/N04.md)、[发布排查手册](26_publish_bisect.md)。
 
+**知识库与套餐用量。** N10 比赛租户的套餐介绍列 10 次，实际用量显示免费评测 0/0；网页每日调用上限是另一项设置。留存同一张截图中可见的名称与数值。六篇文档分两批上传，检索前等待解析返回；排名与页面分数分别记录，并在预期文档核到支撑段。加载占位符不能当作解析失败。草稿重新打开后编辑器会去掉提示词末尾的换行，保留上传源和读回指纹。[N10 实查](40_platform_eval_results.md)
+
 ## 11. MCP 传输与诊断证据
 
 1. **保留已验证默认值。** `get_stream=false`、stateful；鉴权通过后 GET405 且 Allow 非空，无 token GET仍401。可选stateless必须 `session_idle_timeout_s=null`，不能为页面错误随意改默认状态或关闭鉴权。

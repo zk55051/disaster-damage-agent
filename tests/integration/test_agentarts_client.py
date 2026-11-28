@@ -55,7 +55,8 @@ def local_api(monkeypatch):
                 "Authorization": secret}, headers={"X-API-Key": secret, "Set-Cookie": secret})
         async def stream():
             if request.url.path == "/slow":
-                await anyio.sleep(.3)
+                # Let the loopback client reach the response body before it times out.
+                await anyio.sleep(5)
             data = events(secret)
             if request.url.path == "/incomplete":
                 data = data.replace(b"data: [DONE]\n\n", b"")
@@ -117,8 +118,10 @@ async def test_actual_loopback_sse_multiline_done_metadata_and_incomplete(local_
 
 async def test_read_timeout_after_real_request_never_retries(local_api):
     url, received, secret = local_api
+    transport = httpx.AsyncHTTPTransport()
     with pytest.raises(AgentArtsError) as error:
-        await AgentArtsClient(configuration(url + "/slow", "sse", timeout_s=.08)).send("fake")
+        await AgentArtsClient(configuration(url + "/slow", "sse", timeout_s=1),
+                              transport=transport).send("fake")
     assert error.value.code == "timeout" and error.value.attempts == 1
     assert len(received) == 1 and not error.value.raw["complete"]
     assert secret not in str(error.value) + repr(error.value.raw)

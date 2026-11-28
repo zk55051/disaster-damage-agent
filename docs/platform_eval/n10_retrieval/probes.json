@@ -1,0 +1,426 @@
+[
+  {
+    "question": "部分损毁包含 xBD 哪两级？",
+    "utc": "2026-11-28T15:36:34.080Z",
+    "expected": "损毁等级说明",
+    "support_excerpt": "主要评分把轻损和重损合为部分损毁",
+    "rank": 1,
+    "score": 0.98,
+    "screenshot": "probe-01.jpg",
+    "ranking": [
+      {
+        "rank": 1,
+        "score": 0.98,
+        "document": "损毁等级说明",
+        "sha256": "dbafd1f81e62a2885eb201d0d538caad46c2ce57ca6c602059cc04e4122189fb"
+      },
+      {
+        "rank": 2,
+        "score": 0.27,
+        "document": "精度与局限",
+        "sha256": "ad31083cf43dc853cee4249d107b806526442bb167153fbcb34c82d42e410dfc"
+      },
+      {
+        "rank": 3,
+        "score": 0.17,
+        "document": "报告怎么读",
+        "sha256": "aaf4145c5a9d46ad367ccebb3434d89edbecf3f38e5863d03b9311ad5b8bb5af"
+      },
+      {
+        "rank": 4,
+        "score": 0.02,
+        "document": "精度与局限",
+        "sha256": "5c542f6a74eb76913df02b1c165c2ac82d15ddce79a509d0c5d4b2fee7fba982"
+      },
+      {
+        "rank": 5,
+        "score": 0,
+        "document": "人工复核怎么用",
+        "sha256": "2692c72c10d4b75d5b6ff9795762462ef4a64a0fc30d5200f77a47a6368d9ca4"
+      },
+      {
+        "rank": 6,
+        "score": 0,
+        "document": "常见问题",
+        "sha256": "453d2013e5a1400ee926d0ff652adb29f502200de19fbaccd70a65b02358cd99"
+      },
+      {
+        "rank": 7,
+        "score": 0,
+        "document": "支持的问题与影像",
+        "sha256": "50f580b45b3b6c13652a77461432476058325528b429b3034f6bf62b81d9aab2"
+      }
+    ]
+  },
+  {
+    "question": "面积怎样从像元换算成平方米？",
+    "utc": "2026-11-28T15:36:50.265Z",
+    "expected": "报告怎么读",
+    "support_excerpt": "每个等级的面积等于该类像元数乘以 GSD 的平方。",
+    "rank": 1,
+    "score": 0.93,
+    "screenshot": "probe-02.jpg",
+    "ranking": [
+      {
+        "rank": 1,
+        "score": 0.93,
+        "document": "报告怎么读",
+        "sha256": "aaf4145c5a9d46ad367ccebb3434d89edbecf3f38e5863d03b9311ad5b8bb5af"
+      },
+      {
+        "rank": 2,
+        "score": 0.77,
+        "document": "常见问题",
+        "sha256": "453d2013e5a1400ee926d0ff652adb29f502200de19fbaccd70a65b02358cd99"
+      },
+      {
+        "rank": 3,
+        "score": 0.08,
+        "document": "精度与局限",
+        "sha256": "5c542f6a74eb76913df02b1c165c2ac82d15ddce79a509d0c5d4b2fee7fba982"
+      },
+      {
+        "rank": 4,
+        "score": 0.03,
+        "document": "支持的问题与影像",
+        "sha256": "50f580b45b3b6c13652a77461432476058325528b429b3034f6bf62b81d9aab2"
+      },
+      {
+        "rank": 5,
+        "score": 0.01,
+        "document": "精度与局限",
+        "sha256": "ad31083cf43dc853cee4249d107b806526442bb167153fbcb34c82d42e410dfc"
+      },
+      {
+        "rank": 6,
+        "score": 0.01,
+        "document": "人工复核怎么用",
+        "sha256": "2692c72c10d4b75d5b6ff9795762462ef4a64a0fc30d5200f77a47a6368d9ca4"
+      },
+      {
+        "rank": 7,
+        "score": 0,
+        "document": "损毁等级说明",
+        "sha256": "dbafd1f81e62a2885eb201d0d538caad46c2ce57ca6c602059cc04e4122189fb"
+      }
+    ]
+  },
+  {
+    "question": "SHA 对上了，就能说明灾情一定准确吗？",
+    "utc": "2026-11-28T15:36:52.954Z",
+    "expected": "常见问题",
+    "support_excerpt": "文件一致说明计算可以复查。要判断模型是否把屋顶判对",
+    "rank": 1,
+    "score": 0.05,
+    "screenshot": "probe-03.jpg",
+    "ranking": [
+      {
+        "rank": 1,
+        "score": 0.05,
+        "document": "常见问题",
+        "sha256": "453d2013e5a1400ee926d0ff652adb29f502200de19fbaccd70a65b02358cd99"
+      },
+      {
+        "rank": 2,
+        "score": 0.01,
+        "document": "报告怎么读",
+        "sha256": "aaf4145c5a9d46ad367ccebb3434d89edbecf3f38e5863d03b9311ad5b8bb5af"
+      },
+      {
+        "rank": 3,
+        "score": 0.01,
+        "document": "人工复核怎么用",
+        "sha256": "2692c72c10d4b75d5b6ff9795762462ef4a64a0fc30d5200f77a47a6368d9ca4"
+      },
+      {
+        "rank": 4,
+        "score": 0,
+        "document": "精度与局限",
+        "sha256": "5c542f6a74eb76913df02b1c165c2ac82d15ddce79a509d0c5d4b2fee7fba982"
+      },
+      {
+        "rank": 5,
+        "score": 0,
+        "document": "支持的问题与影像",
+        "sha256": "50f580b45b3b6c13652a77461432476058325528b429b3034f6bf62b81d9aab2"
+      },
+      {
+        "rank": 6,
+        "score": 0,
+        "document": "精度与局限",
+        "sha256": "ad31083cf43dc853cee4249d107b806526442bb167153fbcb34c82d42e410dfc"
+      },
+      {
+        "rank": 7,
+        "score": 0,
+        "document": "损毁等级说明",
+        "sha256": "dbafd1f81e62a2885eb201d0d538caad46c2ce57ca6c602059cc04e4122189fb"
+      }
+    ]
+  },
+  {
+    "question": "受损建筑有多少能被模型找出来？",
+    "utc": "2026-11-28T15:36:55.569Z",
+    "expected": "精度与局限",
+    "support_excerpt": "实际受损 529 栋中识别出 495 栋，召回率 93.57%。",
+    "rank": 1,
+    "score": 0.98,
+    "screenshot": "probe-04.jpg",
+    "ranking": [
+      {
+        "rank": 1,
+        "score": 0.98,
+        "document": "精度与局限",
+        "sha256": "ad31083cf43dc853cee4249d107b806526442bb167153fbcb34c82d42e410dfc"
+      },
+      {
+        "rank": 2,
+        "score": 0.47,
+        "document": "常见问题",
+        "sha256": "453d2013e5a1400ee926d0ff652adb29f502200de19fbaccd70a65b02358cd99"
+      },
+      {
+        "rank": 3,
+        "score": 0.05,
+        "document": "人工复核怎么用",
+        "sha256": "2692c72c10d4b75d5b6ff9795762462ef4a64a0fc30d5200f77a47a6368d9ca4"
+      },
+      {
+        "rank": 4,
+        "score": 0.04,
+        "document": "损毁等级说明",
+        "sha256": "dbafd1f81e62a2885eb201d0d538caad46c2ce57ca6c602059cc04e4122189fb"
+      },
+      {
+        "rank": 5,
+        "score": 0.01,
+        "document": "报告怎么读",
+        "sha256": "aaf4145c5a9d46ad367ccebb3434d89edbecf3f38e5863d03b9311ad5b8bb5af"
+      },
+      {
+        "rank": 6,
+        "score": 0.01,
+        "document": "精度与局限",
+        "sha256": "5c542f6a74eb76913df02b1c165c2ac82d15ddce79a509d0c5d4b2fee7fba982"
+      },
+      {
+        "rank": 7,
+        "score": 0,
+        "document": "支持的问题与影像",
+        "sha256": "50f580b45b3b6c13652a77461432476058325528b429b3034f6bf62b81d9aab2"
+      }
+    ]
+  },
+  {
+    "question": "这组测量能外推到新城市或雷达影像吗？",
+    "utc": "2026-11-28T15:36:57.608Z",
+    "expected": "精度与局限",
+    "support_excerpt": "测量未验证跨地区、跨灾种或跨传感器泛化",
+    "rank": 3,
+    "score": 0,
+    "screenshot": "probe-05.jpg",
+    "ranking": [
+      {
+        "rank": 1,
+        "score": 0,
+        "document": "报告怎么读",
+        "sha256": "aaf4145c5a9d46ad367ccebb3434d89edbecf3f38e5863d03b9311ad5b8bb5af"
+      },
+      {
+        "rank": 2,
+        "score": 0,
+        "document": "支持的问题与影像",
+        "sha256": "50f580b45b3b6c13652a77461432476058325528b429b3034f6bf62b81d9aab2"
+      },
+      {
+        "rank": 3,
+        "score": 0,
+        "document": "精度与局限",
+        "sha256": "5c542f6a74eb76913df02b1c165c2ac82d15ddce79a509d0c5d4b2fee7fba982"
+      },
+      {
+        "rank": 4,
+        "score": 0,
+        "document": "精度与局限",
+        "sha256": "ad31083cf43dc853cee4249d107b806526442bb167153fbcb34c82d42e410dfc"
+      },
+      {
+        "rank": 5,
+        "score": 0,
+        "document": "常见问题",
+        "sha256": "453d2013e5a1400ee926d0ff652adb29f502200de19fbaccd70a65b02358cd99"
+      },
+      {
+        "rank": 6,
+        "score": 0,
+        "document": "损毁等级说明",
+        "sha256": "dbafd1f81e62a2885eb201d0d538caad46c2ce57ca6c602059cc04e4122189fb"
+      },
+      {
+        "rank": 7,
+        "score": 0,
+        "document": "人工复核怎么用",
+        "sha256": "2692c72c10d4b75d5b6ff9795762462ef4a64a0fc30d5200f77a47a6368d9ca4"
+      }
+    ]
+  },
+  {
+    "question": "只有一幅灾后图，可以出报告吗？",
+    "utc": "2026-11-28T15:37:00.139Z",
+    "expected": "支持的问题与影像",
+    "support_excerpt": "产品入口不支持用 SAR、热红外影像或单独一幅照片生成这份双时相报告。",
+    "rank": 2,
+    "score": 0.84,
+    "screenshot": "probe-06.jpg",
+    "ranking": [
+      {
+        "rank": 1,
+        "score": 0.97,
+        "document": "常见问题",
+        "sha256": "453d2013e5a1400ee926d0ff652adb29f502200de19fbaccd70a65b02358cd99"
+      },
+      {
+        "rank": 2,
+        "score": 0.84,
+        "document": "支持的问题与影像",
+        "sha256": "50f580b45b3b6c13652a77461432476058325528b429b3034f6bf62b81d9aab2"
+      },
+      {
+        "rank": 3,
+        "score": 0.11,
+        "document": "人工复核怎么用",
+        "sha256": "2692c72c10d4b75d5b6ff9795762462ef4a64a0fc30d5200f77a47a6368d9ca4"
+      },
+      {
+        "rank": 4,
+        "score": 0,
+        "document": "报告怎么读",
+        "sha256": "aaf4145c5a9d46ad367ccebb3434d89edbecf3f38e5863d03b9311ad5b8bb5af"
+      },
+      {
+        "rank": 5,
+        "score": 0,
+        "document": "精度与局限",
+        "sha256": "5c542f6a74eb76913df02b1c165c2ac82d15ddce79a509d0c5d4b2fee7fba982"
+      },
+      {
+        "rank": 6,
+        "score": 0,
+        "document": "损毁等级说明",
+        "sha256": "dbafd1f81e62a2885eb201d0d538caad46c2ce57ca6c602059cc04e4122189fb"
+      },
+      {
+        "rank": 7,
+        "score": 0,
+        "document": "精度与局限",
+        "sha256": "ad31083cf43dc853cee4249d107b806526442bb167153fbcb34c82d42e410dfc"
+      }
+    ]
+  },
+  {
+    "question": "一处拿不准，保存后算进哪一档？",
+    "utc": "2026-11-28T15:37:01.179Z",
+    "expected": "人工复核怎么用",
+    "support_excerpt": "未查看和无法判断的区域暂沿用模型等级。",
+    "rank": 2,
+    "score": 0.01,
+    "screenshot": "probe-07.jpg",
+    "ranking": [
+      {
+        "rank": 1,
+        "score": 0.01,
+        "document": "损毁等级说明",
+        "sha256": "dbafd1f81e62a2885eb201d0d538caad46c2ce57ca6c602059cc04e4122189fb"
+      },
+      {
+        "rank": 2,
+        "score": 0.01,
+        "document": "人工复核怎么用",
+        "sha256": "2692c72c10d4b75d5b6ff9795762462ef4a64a0fc30d5200f77a47a6368d9ca4"
+      },
+      {
+        "rank": 3,
+        "score": 0,
+        "document": "支持的问题与影像",
+        "sha256": "50f580b45b3b6c13652a77461432476058325528b429b3034f6bf62b81d9aab2"
+      },
+      {
+        "rank": 4,
+        "score": 0,
+        "document": "精度与局限",
+        "sha256": "5c542f6a74eb76913df02b1c165c2ac82d15ddce79a509d0c5d4b2fee7fba982"
+      },
+      {
+        "rank": 5,
+        "score": 0,
+        "document": "精度与局限",
+        "sha256": "ad31083cf43dc853cee4249d107b806526442bb167153fbcb34c82d42e410dfc"
+      },
+      {
+        "rank": 6,
+        "score": 0,
+        "document": "报告怎么读",
+        "sha256": "aaf4145c5a9d46ad367ccebb3434d89edbecf3f38e5863d03b9311ad5b8bb5af"
+      },
+      {
+        "rank": 7,
+        "score": 0,
+        "document": "常见问题",
+        "sha256": "453d2013e5a1400ee926d0ff652adb29f502200de19fbaccd70a65b02358cd99"
+      }
+    ]
+  },
+  {
+    "question": "同一幢楼为什么数成几块？",
+    "utc": "2026-11-28T15:37:04.551Z",
+    "expected": "常见问题",
+    "support_excerpt": "屋顶相接可能少计，单栋出现不连续片段可能多计。",
+    "rank": 1,
+    "score": 0.1,
+    "screenshot": "probe-08.jpg",
+    "ranking": [
+      {
+        "rank": 1,
+        "score": 0.1,
+        "document": "常见问题",
+        "sha256": "453d2013e5a1400ee926d0ff652adb29f502200de19fbaccd70a65b02358cd99"
+      },
+      {
+        "rank": 2,
+        "score": 0.04,
+        "document": "报告怎么读",
+        "sha256": "aaf4145c5a9d46ad367ccebb3434d89edbecf3f38e5863d03b9311ad5b8bb5af"
+      },
+      {
+        "rank": 3,
+        "score": 0.01,
+        "document": "支持的问题与影像",
+        "sha256": "50f580b45b3b6c13652a77461432476058325528b429b3034f6bf62b81d9aab2"
+      },
+      {
+        "rank": 4,
+        "score": 0.01,
+        "document": "损毁等级说明",
+        "sha256": "dbafd1f81e62a2885eb201d0d538caad46c2ce57ca6c602059cc04e4122189fb"
+      },
+      {
+        "rank": 5,
+        "score": 0.01,
+        "document": "精度与局限",
+        "sha256": "ad31083cf43dc853cee4249d107b806526442bb167153fbcb34c82d42e410dfc"
+      },
+      {
+        "rank": 6,
+        "score": 0,
+        "document": "人工复核怎么用",
+        "sha256": "2692c72c10d4b75d5b6ff9795762462ef4a64a0fc30d5200f77a47a6368d9ca4"
+      },
+      {
+        "rank": 7,
+        "score": 0,
+        "document": "精度与局限",
+        "sha256": "5c542f6a74eb76913df02b1c165c2ac82d15ddce79a509d0c5d4b2fee7fba982"
+      }
+    ]
+  }
+]

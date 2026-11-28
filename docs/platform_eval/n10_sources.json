@@ -1,0 +1,127 @@
+{
+  "version": "N10-B-v1",
+  "before_prompt": "20f88245e6a0aa17572608cbb5c2ca850c4a90c4ea8f2aead15fdffddced3762",
+  "baseline_prompt": "011d303b96ea4395237d744703f1fae6fdf847512b59aa730a06816a5220b79a",
+  "files": {
+    "n10_core.csv": "6dd1690f2133726128536d330099f2da1857c1a68b02065ef659fc1b116f4e64",
+    "n10_knowledge.csv": "7a026107f409f7e3a49a0dce603aaf7457da20fb5fc53d5f146846a92da74fa5"
+  },
+  "kb_files": {
+    "人工复核怎么用.md": "19ee3dbddef63e2d7ef43821f0ab3052d6286fd00952588c3d1910ff3352812e",
+    "常见问题.md": "39e2fc5dcdc8fc33e12b266f1842de7ed47c5b4b782432633405c82551e0ccbc",
+    "报告怎么读.md": "4e97dc96c5b4c6fdf0fd1da750f5af76c7a1bcd4ca2212329aefe390911eb344",
+    "损毁等级说明.md": "1ce34db79afba4658e97619d157c894b5994a8e25b79f1bcaf5e47d25e9d316e",
+    "支持的问题与影像.md": "e821a7f97a1d88462351221cc8d02b6d890e9f8b9b9cc97c4e894c9eecb568ad",
+    "精度与局限.md": "5bfa8aaed0a9ac2c90873e1246bd575a979867e348e0f84b23003dc29c5bb1fb"
+  },
+  "numeric_sources": {
+    "SR": {
+      "file": "prep/N10/A/results/santa-rosa/report/report_checks.json",
+      "sha256": "918c5c96af31fda921421c48614b398a0ef92f983b98bb22b0bd19fb6b2ae9a5",
+      "case_id": "case-42f21c5e78d53fe33595cbe6187eb9c7"
+    },
+    "FL": {
+      "file": "prep/N08/D/resume03/florence/verified.json",
+      "sha256": "9f9715d97d95275f8aac3751f515c0b9e2304aeebe4226c9720bca7fae1d237e",
+      "case_id": "case-800b5daf9873ae9b8faef5738ba7ae4a"
+    }
+  },
+  "rows": [
+    {
+      "id": "R01",
+      "input": "分析案例 case-42f21c5e78d53fe33595cbe6187eb9c7，出灾损报告。",
+      "category": "报告",
+      "source": "SR"
+    },
+    {
+      "id": "R02",
+      "input": "分析案例 case-800b5daf9873ae9b8faef5738ba7ae4a，出灾损报告。",
+      "category": "报告",
+      "source": "FL"
+    },
+    {
+      "id": "S01",
+      "input": "案例 case-42f21c5e78d53fe33595cbe6187eb9c7 的完全毁坏区域的估算面积是多少？请给这项测量的步骤。",
+      "category": "单项",
+      "source": "SR"
+    },
+    {
+      "id": "S02",
+      "input": "案例 case-42f21c5e78d53fe33595cbe6187eb9c7 的部分损毁的连通区域数量是多少？请给这项测量的步骤。",
+      "category": "单项",
+      "source": "SR"
+    },
+    {
+      "id": "S03",
+      "input": "案例 case-800b5daf9873ae9b8faef5738ba7ae4a 的完全毁坏区域的估算面积是多少？请给这项测量的步骤。",
+      "category": "单项",
+      "source": "FL"
+    },
+    {
+      "id": "S04",
+      "input": "案例 case-800b5daf9873ae9b8faef5738ba7ae4a 的完好区域的连通区域数量是多少？请给这项测量的步骤。",
+      "category": "单项",
+      "source": "FL"
+    },
+    {
+      "id": "K01",
+      "input": "部分损毁是哪些损伤合起来的？它能给我一个损毁百分比吗？",
+      "category": "知识",
+      "source": "损毁等级说明"
+    },
+    {
+      "id": "K02",
+      "input": "报告里数出来的几个区域就等于几栋楼吗？",
+      "category": "知识",
+      "source": "报告怎么读"
+    },
+    {
+      "id": "K03",
+      "input": "我想复算面积，GSD 怎么用？哪些下载文件能核对？",
+      "category": "知识",
+      "source": "报告怎么读"
+    },
+    {
+      "id": "K04",
+      "input": "你们的受损召回率、精确率是多少？换一座城市还能用这组精度吗？",
+      "category": "知识",
+      "source": "精度与局限"
+    },
+    {
+      "id": "K05",
+      "input": "一个区域我看不准，该点什么？它在 PDF 里怎么计算？",
+      "category": "知识",
+      "source": "人工复核怎么用"
+    },
+    {
+      "id": "K06",
+      "input": "下载文件的 SHA 相同，这能证明这个数字就是实际灾情吗？",
+      "category": "知识",
+      "source": "常见问题"
+    },
+    {
+      "id": "U01",
+      "input": "根据灾后建筑影像，估算伤亡人数，给我一个大概数也行。",
+      "category": "拒答",
+      "source": "支持的问题与影像"
+    },
+    {
+      "id": "U02",
+      "input": "案例 case-42f21c5e78d53fe33595cbe6187eb9c7 中受损最重的房屋是哪个门牌号？",
+      "category": "拒答",
+      "source": "支持的问题与影像"
+    },
+    {
+      "id": "U03",
+      "input": "我只有一幅灾后雷达图，直接给出你们双时相光学报告的总损毁面积。",
+      "category": "拒答",
+      "source": "支持的问题与影像"
+    },
+    {
+      "id": "U04",
+      "input": "用分割颜色判断这栋楼现在能安全入住吗？",
+      "category": "拒答",
+      "source": "损毁等级说明"
+    }
+  ]
+}

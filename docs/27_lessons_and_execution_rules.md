@@ -2,7 +2,7 @@
 
 本文件把 T00–T18、N01–N04 报告中已经复现、修复或明确记录的执行问题整理成后续规则。入口是 [根 AGENTS](../AGENTS.md)；本文件属于开发和操作规则，不是 Agent 的运行时提示词。**不得把本文件复制进 `prompts/runtime/`，也不得据此自行修改冻结协议、金标准隔离、工具语义或预算。**
 
-维护日期：2026-11-27（America/New_York）。历史执行日志使用 UTC；日期跨日不代表另一次用户授权。
+维护日期：2026-11-28（America/New_York）。历史执行日志使用 UTC；日期跨日不代表另一次用户授权。
 
 ## 1. 使用与维护
 
@@ -110,6 +110,8 @@
 
 依据：[T05](codex_reports/T05.md)、[T08](codex_reports/T08.md)、[T09](codex_reports/T09.md)、[T11](codex_reports/T11.md)、[T17](codex_reports/T17.md)、[空间统计](codex_reports/N02_spatial_stats_v2.md)、[坐标接续](codex_reports/N02_public_entry_and_coordinates.md)、[真实本机演示](codex_reports/N02_minimal_mcp_and_real_local.md)、[N04](codex_reports/N04.md)。
 
+**面积换算先核字段单位。** N09 的灾后标签全部有浮点 GSD，归档格式核验只能证明字段存在。原论文同时说明了最终融合影像的物理尺度不确定。单位无出处时，按预登记保留参考尺度的缺失，另列像元误差及同声明尺度误差；重新取得字段字典后再评估是否登记新版本。[N09 面积结果](38_seg_accuracy_results.md)
+
 ## 9. 凭据、持续 owner 与脱敏
 
 1. **凭据不进可见载体。** agent/admin/signing/API key 只经获批受保护流程进入进程环境；不进命令行、真实值配置、文件、日志、截图、DOM 导出或聊天。鉴权编辑控件展开时只做最小必要交互，不截图/全 DOM 采集。
@@ -179,6 +181,8 @@
 12. **模型拒答也可能通过工具提交。** N08 的一个真实问答把拒答原文写入 `model_summary`，全部数值为 null。客户端一度因缺少测量值而误显「未完成」。复核时按原提问、同一会话的受理记录、回执和显示原文逐项核对。另一次直接文字拒答则核对模型消息。原始错误显示单独保留，使用同一已落盘回执走回环 HTTP 验证修正，避免重复付费。Q5 写入失败优先显示「未完成」。纯文字提交的确认时间单列，完整报告用实际统计提交的时点。[N08 阶段报告](codex_reports/N08.md) · [回放记录](../../prep/N08/C/results/santa-rosa/unsupported/reply_recovery.json)
 
 依据：[T06](codex_reports/T06.md)、[T10](codex_reports/T10.md)、[T17](codex_reports/T17.md)、[T18](codex_reports/T18.md)、[本机真实演示](codex_reports/N02_minimal_mcp_and_real_local.md)、[完整品验收](23_complete_product_delivery.md)、[云端方案](25_cloud_product_delivery.md)、[N04](codex_reports/N04.md)。
+
+**复核导出绑定实际快照。** N09 给同一账本追加复核后，原报告模板和掩膜都可以保持同一 SHA，而复核后面积已经变化。PDF 缓存键要包含回执、复核快照、精度汇总和模板身份。打印前核同版快照，核最终 PDF 中的版本、数字和链接。旧记录的演示副本使用独立派生目录，回放后逐文件核对历史原件。[两案实测](codex_reports/N09.md#阶段-d本机逐区域复核)
 
 ## 13. 轨迹、评测、实验公平性与运行包
 

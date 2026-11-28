@@ -15,7 +15,13 @@ flowchart LR
         stats["掩膜矢量化与分类面积统计"]
         ledger["本次会话的持久化账本与产物"]
         report["本机 HTTP 报告 · 三图、分级、步骤引用"]
+        review["复核记录 · 本机逐区追加判定"]
+        snapshot["复核后统计 · 版本与覆盖率"]
+        accuracy["精度汇总 · SHA 校验"]
         files["PDF、整页截图、掩膜、矢量与统计回执"]
+        ledger -->|原始要素与掩膜| review
+        review --> snapshot --> report
+        accuracy --> report
         upload --> registry
         registry --> gateway
         gateway --> gpu --> stats
@@ -30,4 +36,4 @@ flowchart LR
 
 正式网页负责提问与工具编排。原始影像、GPU 推理、账本和报告服务位于研判工作站，报告通过该工作站的回环 HTTP 地址打开。阶段 C 的本机对话直接接入同一产品网关。[实现与验收记录](codex_reports/N08.md)
 
-演示影像来自开发集 xBD 数据，用于展示流程，未验证跨域精度。
+独立离线评测生成已提交的精度汇总。报告服务校验汇总 SHA，在本机读取本案原件及复核记录，按同一版本导出网页和 PDF。Agent 对话继续使用原先的工具契约。演示影像来自开发集 xBD 数据，用于展示流程，未验证跨域精度。[实测范围与局限](38_seg_accuracy_results.md)

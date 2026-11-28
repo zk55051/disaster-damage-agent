@@ -12,6 +12,7 @@ COMMAND_TASKS: dict[str, str] = {
     "case create": "N08",
     "case analyze": "N08",
     "case authorize-upload": "N08",
+    "case authorize-review": "N09",
     "schemas export": "T01",
     "contracts export": "T02",
     "data inventory": "T03",
@@ -79,7 +80,7 @@ def _register_arguments(parser: argparse.ArgumentParser, command: str) -> None:
     if command == "case analyze":
         options.update({key: {"required": True} for key in ("--case-id", "--question", "--gateway-url", "--llm-config")})
         options["--open-report"] = {"action": "store_true"}
-    if command == "case authorize-upload":
+    if command in {"case authorize-upload", "case authorize-review"}:
         options.update({"--gateway-url": {"required": True}, "--pair": {"required": True},
                         "--admin-token-env": {"default": "DDA_ADMIN_TOKEN"}})
     if command == "schemas export":
@@ -255,14 +256,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         import os
         from pathlib import Path
 
-        if args.command == "authorize-upload":
+        if args.command in {"authorize-upload", "authorize-review"}:
             from ddagent.product.upload import authorize_browser
 
             try:
-                approved = authorize_browser(args.gateway_url, args.pair, os.environ.get(args.admin_token_env, ""))
+                approved = authorize_browser(args.gateway_url, args.pair, os.environ.get(args.admin_token_env, ""),
+                                             review=args.command == "authorize-review")
             except ValueError:
                 approved = False
-            print("已授权此登记页" if approved else "本机上传配对失败")
+            print("本机浏览器配对成功" if approved else "本机浏览器配对失败")
             return 0 if approved else 1
         from ddagent.product.cases import CaseRegistry
 

@@ -174,7 +174,7 @@ def upload_routes(registry: CaseRegistry, admin_token: bytes) -> list[Route]:
             Route("/cases/pair/{pair}", authorize, methods=["POST"])]
 
 
-def authorize_browser(url: str, pair: str, token: str) -> bool:
+def authorize_browser(url: str, pair: str, token: str, *, review: bool = False) -> bool:
     """The public pairing ID can be typed in a shell. Admin credentials stay in env."""
     import re
 
@@ -188,7 +188,8 @@ def authorize_browser(url: str, pair: str, token: str) -> bool:
         raise ValueError("请在受保护的本机环境中配置管理凭据")
     try:
         with httpx.Client(trust_env=False, follow_redirects=False, timeout=10) as client:
-            result = client.post(url.rstrip("/") + "/cases/pair/" + pair, headers={"Authorization": "Bearer " + token})
+            prefix = "/reviews/pair/" if review else "/cases/pair/"
+            result = client.post(url.rstrip("/") + prefix + pair, headers={"Authorization": "Bearer " + token})
             return result.status_code == 200 and result.json().get("approved") is True
     except httpx.HTTPError:
         return False

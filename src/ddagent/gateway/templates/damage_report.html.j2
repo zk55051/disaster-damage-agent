@@ -29,6 +29,8 @@ details{border-top:1px solid #bec8bc;margin:15px 0 0;padding:7px 0}summary{curso
 @page{size:A4 portrait;margin:11mm 12mm}
 @media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{background:white;font-size:9pt;line-height:1.35}main{max-width:none;margin:0;padding:3mm 0 0;border-top-width:3pt}.toolbar,details{display:none}header{padding-bottom:2mm}h1{font-size:20pt}.meta,.eyebrow{font-size:8pt}h2{font-size:13pt;margin:3mm 0 1mm}.scenes{gap:2mm}.scenes img,.missing-image{height:37mm}figcaption,.legend{font-size:8pt}.legend{gap:3mm;margin-top:1mm}.total{margin:3mm 0 0;padding:2mm}.total strong{font-size:13pt}th,td{padding:1.2mm 2mm}.method{margin-top:3mm;padding-top:1mm}.files{gap:0}.files li{gap:2mm}.files code{font-size:7.2pt}.note{margin:1.5mm 0}table,figure,.files li{break-inside:avoid}}
 .stat-source{display:inline-block;vertical-align:baseline;margin:0;padding:0;border:0;font-size:.85em}.stat-source summary{font-weight:normal;cursor:pointer}.stat-source code{display:block}.files small{font-family:Consolas,monospace;color:#52675f;overflow-wrap:anywhere}.files code{overflow-wrap:anywhere;min-width:0}
+@media print{main:has(.region-summary) .method{break-before:page;margin-top:0}main:has(.region-summary) .scenes img{height:45mm}}
+.region-summary .meta{overflow-wrap:anywhere}
 </style></head>
 {% macro reference(stat) -%}
 {% set label = '步骤 ' ~ stat.ref.split('.')[0][2:] ~ ' · ' ~ ('面积回执' if stat.tool == 'ras.area' else '计数回执') %}
@@ -53,12 +55,26 @@ details{border-top:1px solid #bec8bc;margin:15px 0 0;padding:7px 0}summary{curso
 </tr>{% endfor %}</tbody></table>
 <p class="meta">计数为逐级矢量化后的要素数，不能视为建筑栋数。面积按选中像元数 × GSD² 计算。</p>
 {% if r.trips %}<h3>清运估算</h3><p>{{ r.trips.value }} 车次（{{ r.trips.ref }}）。深度 {{ r.trips.depth_m }} m、容量 {{ r.trips.capacity_m3 }} m³ 均来自提问。面积 {{ r.trips.area_ref }} → 体积 {{ r.trips.volume_ref }} → 车次向上取整。</p>{% endif %}
+{% if review %}
+<section class="region-summary" aria-label="人工复核"><h2>人工复核 · {{ review.status }}</h2>
+{% if not printing %}<p><a href="{{ urls.review }}">打开逐区域复核</a>　<a href="{{ urls['review-summary.json'] }}" download>下载复核汇总</a></p>{% endif %}
+<table><thead><tr><th>等级</th><th>模型区域数 / 面积（m²）</th><th>复核后区域数 / 面积（m²）</th></tr></thead><tbody>
+{% for code,en,zh in r.levels %}<tr><td>{{ zh }}</td><td>{{ r.measurements['level_'~code~'_count'].value }} / {{ '%.2f'|format(r.measurements['level_'~code~'_area_m2'].value) }}</td>
+<td>{{ review.levels[code].regions }} / {{ '%.2f'|format(review.levels[code].area_m2) }}</td></tr>{% endfor %}
+<tr><th>受损总面积</th><td>{{ '%.2f'|format(total.value) }} m²</td><td>{{ '%.2f'|format(review.total_damaged_area_m2) }} m²</td></tr></tbody></table>
+{% macro coverage(label,num,den) %}<p>{{ label }}　{% if den.count %}{{ num.count }}/{{ den.count }} 处（{{ '%.1f'|format(100*num.count/den.count) }}%），{{ '%.2f'|format(num.area_m2) }}/{{ '%.2f'|format(den.area_m2) }} m²（{{ '%.1f'|format(100*num.pixels/den.pixels) }}%）{% else %}无适用区域{% endif %}</p>{% endmacro %}
+{% set c=review.coverage %}{{ coverage('全案已定级',c.graded,c.all) }}{{ coverage('原受损清单已定级',c.graded_damaged,c.damaged) }}
+<p class="meta">已查看 {{ c.graded.count+c.unknown.count }} 处。未查看 {{ c.unseen.count }} 处、{{ '%.2f'|format(c.unseen.area_m2) }} m²；无法判断 {{ c.unknown.count }} 处、{{ '%.2f'|format(c.unknown.area_m2) }} m²。未定级区域暂沿用模型等级。</p>
+{% if review.latest_review and (review.latest_review.reviewer or review.latest_review.note) %}<p class="meta">最近一次复核　{{ review.latest_review.reviewer }}　{{ review.latest_review.note }}</p>{% endif %}
+<p class="ref">复核版本 {{ review.revision }}　汇总 SHA-256 <code>{{ review_sha }}</code></p></section>{% endif %}
+
 <section class="method"><h3>数据与方法</h3>
 <p>{{ r.source }}　·　GSD {{ r.gsd_m }} 米/像元（使用者声明值）。DORA v1.1 <code>{{ r.dora_commit }}</code>。</p>
 <p>等级英文原文出自固定 DORA <code>dora/tools/perception.py</code> 第 252–254、264 行。光学权重登记于 <code>dora/tools/segmentation/__init__.py</code> 第 16 行。权重说明 <code>LICENSE.md</code>「Perception checkpoints」第 47 行列为“DINOv3 ViT-L/16 (SAT-493M) + DPT, bi-temporal”。</p>
 <p>权重 <code>seg_building_damage.safetensors</code>　SHA-256 <code>{{ r.weight_sha256 }}</code> · Built with DINOv3</p>
 {% if r.demo_xbd %}<p><b>{{ demo_note }}</b>。xBD © Gupta 等，CC BY-NC-SA 4.0；影像 © Maxar Open Data Program，CC BY-NC 4.0。DORA 派生预览与掩膜叠加。</p>{% endif %}
-<p class="note">模型估算，须人工复核；GSD 为声明值；未在新影像上独立验证精度。</p></section>
+<p class="note">{% if accuracy %}在 xBD 开发集 {{ accuracy.tiles }} 个瓦片、{{ accuracy.eligible }} 栋可评分建筑上，受损二分类 F1 为 {{ '%.3f'|format(accuracy.f1) }}（瓦片 bootstrap 95% 区间 {{ '%.3f'|format(accuracy.low) }}–{{ '%.3f'|format(accuracy.high) }}）。仅 {{ accuracy.events }} 个事件，未计入同一事件内瓦片的相关性，区间偏窄。未验证跨地区或传感器精度。<span class="ref">精度汇总 SHA-256 {{ accuracy.sha256 }}</span>{% else %}精度汇总不可用。{% endif %}</p>
+</section>
 <section><h3>模型生成</h3><p>{{ r.summary if r.summary|trim else '本次未生成模型说明' }}</p></section>
 {% macro download(key, label, handle, sha) -%}
 <li>{% if printing %}<b>{{ label }}</b>{% else %}<a href="{{ urls[key] }}" download>{{ label }}</a>{% endif %}<small>{{ handle }}</small><code>{{ sha }}</code></li>

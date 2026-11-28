@@ -1,0 +1,26 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>区域复核 · {{ report.name }}</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f0f1e9;color:#1c332c;font:16px/1.55 "Source Sans 3","Microsoft YaHei",sans-serif}
+main{max-width:1280px;margin:2rem auto;background:#fffef9;border-top:7px solid #224a3b;padding:1.7rem clamp(16px,4vw,54px) 3rem}
+header{border-bottom:1px solid #9ba99b;padding-bottom:1rem}h1,h2{font-family:"STIX Two Text",SimSun,serif;line-height:1.25}h1{font-size:2.2rem;margin:.4rem 0}
+h2{font-size:1.4rem;margin:.7rem 0}a{color:#21543e}header a{float:right}small,.meta{color:#50665a}nav a,button{display:inline-block;padding:.4rem .7rem}
+.layout{display:grid;grid-template-columns:minmax(210px,25%) 1fr;gap:2rem;margin-top:1.2rem}aside{border-right:1px solid #cad1c4;padding-right:1rem}
+ol{list-style:none;margin:0;padding:0;max-height:69vh;overflow:auto}li a{display:block;border-top:1px solid #d6dbd0;padding:.48rem;text-decoration:none}li a[aria-current]{background:#214d3d;color:#fff}li a:hover{outline:2px solid #7c9a80;outline-offset:-2px}
+.frames{display:grid;grid-template-columns:1fr 1fr;gap:10px}figure{margin:0}img{display:block;width:100%;height:clamp(180px,24vw,310px);object-fit:contain;background:#1b2825;image-rendering:pixelated}
+figcaption{font-size:.84rem;padding:.25rem 0}fieldset{margin:.8rem 0;border:1px solid #bdc6b9;padding:.65rem}fieldset label{display:inline-block;padding:.3rem .4rem}
+input,button{font:inherit}input[type=text]{width:100%;padding:.48rem;border:1px solid #9aa99d;background:#fff}button{background:#214d3d;color:white;border:0;padding:.5rem 1.1rem;margin-top:.6rem;cursor:pointer}
+:focus-visible{outline:3px solid #a66b16}code{word-break:break-all}nav{margin-bottom:.5rem}.pair{max-width:64ch}.pair code{display:block;padding:1rem;background:#eaf0e6}
+@media(max-width:700px){main{margin:0}.layout{grid-template-columns:1fr;gap:.6rem}aside{border:0}ol{max-height:11rem}header a{float:none}img{height:175px}}
+</style></head><body><main data-case-report><header><a href="{{ report_url }}">返回评估报告</a><small>{{ report.name }}</small><h1>逐区域人工复核</h1></header>
+{% if pair_key %}<section class="pair"><h2>授权本机浏览器</h2><p>在持有本机管理凭据的终端执行以下命令，随后刷新此页。</p>
+<code>ddagent case authorize-review --gateway-url {{ origin }} --pair {{ pair_key }}</code><p><a href="{{ review_url }}">刷新配对状态</a></p></section>
+{% else %}<div class="layout"><aside><h2>原始区域</h2><nav><a href="{{ review_url }}&amp;list=damaged">受损清单</a><a href="{{ review_url }}&amp;list=all">含完好区域</a></nav>
+<small>共 {{ regions|length }} 处，按原面积降序</small><ol>{% for r in regions %}<li><a href="{{ review_url }}&amp;list={{ scope }}&amp;region={{ r.key }}" {% if region and r.key==region.key %}aria-current="true"{% endif %}>
+{{ names[r.level] }} #{{ r.index+1 }}　{{ '%.2f'|format(r.area) }} m²{% if r.key in latest %} · {{ decisions[latest[r.key].decision] }}{% endif %}</a></li>{% endfor %}</ol></aside>
+<section>{% if region %}<h2>{{ names[region.level] }} #{{ region.index+1 }}　{{ '%.2f'|format(region.area) }} m²</h2>
+<div class="frames">{% for key,label in [('pre_image','灾前'),('post_image','灾后')] %}<figure><img src="{{ images[key] }}" alt="{{ label }}影像与当前区域轮廓"><figcaption>{{ label }} · 黄色轮廓为同一原始区域</figcaption></figure>{% endfor %}</div>
+<form action="{{ review_url }}&amp;list={{ scope }}" method="post">{% for k,v in [('csrf',csrf),('source',source),('version',state.log_sha256),('region',region.key),('request_id',request_id)] %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+{% set prev = latest.get(region.key) %}<fieldset><legend>本区域判定</legend>{% for key,label in decisions.items() %}<label><input type="radio" required name="decision" value="{{ key }}" {% if prev and prev.decision==key %}checked{% endif %}>{{ label }}</label>{% endfor %}</fieldset>
+<label>复核人（选填）<input type="text" name="reviewer" maxlength="60" value="{{ prev.reviewer if prev else '' }}"></label>
+<label>备注（选填）<input type="text" name="note" maxlength="500" value="{{ prev.note if prev else '' }}"></label><button type="submit">保存本区域判定</button></form>
+{% else %}<p>当前清单没有可复核区域。</p>{% endif %}</section></div>{% endif %}</main></body></html>

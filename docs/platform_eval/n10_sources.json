@@ -1,18 +1,19 @@
 {
-  "version": "N10-B-v1",
+  "version": "N10-C-prewindow-v1.1",
+  "posthoc_sha256": "03224a3c3c7e25bd8fe90d0f11df1fff9786eb8e4344dc25ed70ff7ce02b00e1",
   "before_prompt": "20f88245e6a0aa17572608cbb5c2ca850c4a90c4ea8f2aead15fdffddced3762",
   "baseline_prompt": "011d303b96ea4395237d744703f1fae6fdf847512b59aa730a06816a5220b79a",
   "files": {
     "n10_core.csv": "6dd1690f2133726128536d330099f2da1857c1a68b02065ef659fc1b116f4e64",
-    "n10_knowledge.csv": "7a026107f409f7e3a49a0dce603aaf7457da20fb5fc53d5f146846a92da74fa5"
+    "n10_knowledge.csv": "bd6b5856ad2a0e96fd345bf1b021a641dc0e871bbc981bc7d609d8ce63caf807"
   },
   "kb_files": {
     "人工复核怎么用.md": "19ee3dbddef63e2d7ef43821f0ab3052d6286fd00952588c3d1910ff3352812e",
-    "常见问题.md": "39e2fc5dcdc8fc33e12b266f1842de7ed47c5b4b782432633405c82551e0ccbc",
+    "常见问题.md": "74ed1d95391f1d0126c16dd10778df5e3b109059a15c6d5cd002acbdefb394ca",
     "报告怎么读.md": "4e97dc96c5b4c6fdf0fd1da750f5af76c7a1bcd4ca2212329aefe390911eb344",
     "损毁等级说明.md": "1ce34db79afba4658e97619d157c894b5994a8e25b79f1bcaf5e47d25e9d316e",
     "支持的问题与影像.md": "e821a7f97a1d88462351221cc8d02b6d890e9f8b9b9cc97c4e894c9eecb568ad",
-    "精度与局限.md": "5bfa8aaed0a9ac2c90873e1246bd575a979867e348e0f84b23003dc29c5bb1fb"
+    "精度与局限.md": "641125b3bd48421e17d6355c918bbbe73dcc1a1a8a7aeca295e4f31887ce31af"
   },
   "numeric_sources": {
     "SR": {

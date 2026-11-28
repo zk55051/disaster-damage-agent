@@ -1,0 +1,745 @@
+{
+  "GSD_reference": "Unit of the archive JSON field metadata.gsd unverified; final pansharpened GSD unknown.",
+  "M1_confusion": [
+    [
+      16739560,
+      101699
+    ],
+    [
+      73997,
+      910536
+    ]
+  ],
+  "M2_confusion": [
+    [
+      227,
+      6
+    ],
+    [
+      34,
+      495
+    ]
+  ],
+  "M3_valid_tiles": 0,
+  "bootstrap": {
+    "event_count_combinations": 10,
+    "method": "linear",
+    "percentiles": [
+      2.5,
+      97.5
+    ],
+    "primary_caveat": "未计入同一事件内瓦片的相关性，区间偏窄",
+    "primary_draws": 17,
+    "primary_unit": "tile",
+    "replicates": 10000,
+    "rng": "PCG64; separate initializations",
+    "sampling": "sorted IDs; equal probability, with replacement; pool sufficient statistics",
+    "secondary_caveat": "仅 3 个事件，区间退化，仅供参考",
+    "secondary_draws": 3,
+    "secondary_unit": "event",
+    "seed": 20261127,
+    "undefined": "null; report defined replicates"
+  },
+  "buildings": 774,
+  "by_event": {
+    "hurricane_florence": {
+      "M1_confusion": [
+        [
+          9287102,
+          12729
+        ],
+        [
+          13472,
+          123881
+        ]
+      ],
+      "M2_confusion": [
+        [
+          17,
+          3
+        ],
+        [
+          19,
+          170
+        ]
+      ],
+      "M3_valid_tiles": 0,
+      "buildings": 215,
+      "confusion": {
+        "main": [
+          [
+            9287102,
+            1578,
+            11151,
+            0
+          ],
+          [
+            790,
+            9908,
+            1504,
+            0
+          ],
+          [
+            11532,
+            1869,
+            110063,
+            9
+          ],
+          [
+            477,
+            61,
+            134,
+            0
+          ]
+        ],
+        "sensitivity": [
+          [
+            9287102,
+            1578,
+            11151,
+            0
+          ],
+          [
+            2021,
+            11777,
+            6213,
+            0
+          ],
+          [
+            10301,
+            0,
+            105354,
+            9
+          ],
+          [
+            477,
+            61,
+            134,
+            0
+          ]
+        ]
+      },
+      "eligible": 209,
+      "points": {
+        "M1": 0.9043629979230772,
+        "M2": 0.9392265193370166,
+        "M2_threshold_10": 0.9508196721311475,
+        "M2_threshold_50": 0.9121813031161473,
+        "abs_area_error_m2": null,
+        "abs_declared_scale_pixel_error_m2": 624.3555555555556,
+        "abs_pixel_error": 975.5555555555555,
+        "area_error_m2": null,
+        "declared_scale_pixel_error_m2": -91.30666666666671,
+        "main_F1_1": 0.7735186197205091,
+        "main_F1_2": 0.8936405155790115,
+        "main_F1_3": 0.0,
+        "main_composite": 0.27130889937692315,
+        "pixel_error": -142.66666666666666,
+        "reference_scale_error_m2": null,
+        "region_minus_buildings": 0.7777777777777778,
+        "scale_error_m2": null,
+        "sensitivity_F1_1": 0.7046399617076017,
+        "sensitivity_F1_2": 0.8834124335474349,
+        "sensitivity_F1_3": 0.0,
+        "sensitivity_composite": 0.27130889937692315
+      },
+      "tiles": 9
+    },
+    "hurricane_michael": {
+      "M1_confusion": [
+        [
+          3819469,
+          31164
+        ],
+        [
+          23625,
+          320046
+        ]
+      ],
+      "M2_confusion": [
+        [
+          77,
+          3
+        ],
+        [
+          12,
+          94
+        ]
+      ],
+      "M3_valid_tiles": 0,
+      "buildings": 187,
+      "confusion": {
+        "main": [
+          [
+            3819469,
+            15109,
+            12860,
+            3195
+          ],
+          [
+            9820,
+            155524,
+            2397,
+            0
+          ],
+          [
+            10772,
+            4871,
+            140625,
+            426
+          ],
+          [
+            2297,
+            0,
+            193,
+            16010
+          ]
+        ],
+        "sensitivity": [
+          [
+            3819469,
+            15109,
+            12860,
+            3195
+          ],
+          [
+            16651,
+            160357,
+            76572,
+            2
+          ],
+          [
+            3941,
+            38,
+            66450,
+            424
+          ],
+          [
+            2297,
+            0,
+            193,
+            16010
+          ]
+        ]
+      },
+      "eligible": 186,
+      "points": {
+        "M1": 0.921153406122775,
+        "M2": 0.9261083743842364,
+        "M2_threshold_10": 0.9261083743842364,
+        "M2_threshold_50": 0.9207920792079208,
+        "abs_area_error_m2": null,
+        "abs_declared_scale_pixel_error_m2": 324.48,
+        "abs_pixel_error": 507.0,
+        "area_error_m2": null,
+        "declared_scale_pixel_error_m2": 81.92000000000002,
+        "main_F1_1": 0.9061981966234031,
+        "main_F1_2": 0.8992259463054203,
+        "main_F1_3": 0.8397366971755265,
+        "main_composite": 0.8928274991677989,
+        "pixel_error": 128.0,
+        "reference_scale_error_m2": null,
+        "region_minus_buildings": 2.0,
+        "scale_error_m2": null,
+        "sensitivity_F1_1": 0.7474352460812052,
+        "sensitivity_F1_2": 0.5856483113586688,
+        "sensitivity_F1_3": 0.8397366971755265,
+        "sensitivity_composite": 0.7720654355738268
+      },
+      "tiles": 4
+    },
+    "santa_rosa_wildfire": {
+      "M1_confusion": [
+        [
+          3632989,
+          57806
+        ],
+        [
+          36900,
+          466609
+        ]
+      ],
+      "M2_confusion": [
+        [
+          133,
+          0
+        ],
+        [
+          3,
+          231
+        ]
+      ],
+      "M3_valid_tiles": 0,
+      "buildings": 372,
+      "confusion": {
+        "main": [
+          [
+            3632989,
+            16373,
+            93,
+            41340
+          ],
+          [
+            10711,
+            131649,
+            0,
+            0
+          ],
+          [
+            79,
+            4,
+            1180,
+            3
+          ],
+          [
+            25685,
+            555,
+            0,
+            332805
+          ]
+        ],
+        "sensitivity": [
+          [
+            3632989,
+            16373,
+            93,
+            41340
+          ],
+          [
+            10711,
+            131649,
+            0,
+            0
+          ],
+          [
+            79,
+            4,
+            1180,
+            3
+          ],
+          [
+            25685,
+            555,
+            0,
+            332805
+          ]
+        ]
+      },
+      "eligible": 367,
+      "points": {
+        "M1": 0.907866729446924,
+        "M2": 0.9935483870967742,
+        "M2_threshold_10": 0.9935483870967742,
+        "M2_threshold_50": 0.9935483870967742,
+        "abs_area_error_m2": null,
+        "abs_declared_scale_pixel_error_m2": 2417.6000000000004,
+        "abs_pixel_error": 3777.5,
+        "area_error_m2": null,
+        "declared_scale_pixel_error_m2": 2417.6000000000004,
+        "main_F1_1": 0.904987609171619,
+        "main_F1_2": 0.9294998030720756,
+        "main_F1_3": 0.9078237244490878,
+        "main_composite": 0.9121415628658645,
+        "pixel_error": 3777.5,
+        "reference_scale_error_m2": null,
+        "region_minus_buildings": -1.25,
+        "scale_error_m2": null,
+        "sensitivity_F1_1": 0.904987609171619,
+        "sensitivity_F1_2": 0.9294998030720756,
+        "sensitivity_F1_3": 0.9078237244490878,
+        "sensitivity_composite": 0.9121415628658645
+      },
+      "tiles": 4
+    }
+  },
+  "confusion": {
+    "main": [
+      [
+        16739560,
+        33060,
+        24104,
+        44535
+      ],
+      [
+        21321,
+        297081,
+        3901,
+        0
+      ],
+      [
+        22383,
+        6744,
+        251868,
+        438
+      ],
+      [
+        28459,
+        616,
+        327,
+        348815
+      ]
+    ],
+    "sensitivity": [
+      [
+        16739560,
+        33060,
+        24104,
+        44535
+      ],
+      [
+        29383,
+        303783,
+        82785,
+        2
+      ],
+      [
+        14321,
+        42,
+        172984,
+        436
+      ],
+      [
+        28459,
+        616,
+        327,
+        348815
+      ]
+    ]
+  },
+  "dora_commit": "0463254facde24302fa4fef360975f6d1f195eee",
+  "eligible": 762,
+  "events": 3,
+  "excluded": {
+    "tier1_unknown": 28,
+    "tier3": 18
+  },
+  "missing_tiles": 0,
+  "plan_sha256": "23e1d0b264e6bfcd38bcc7bf8021227745728aac41d23ac01f20119ac55008b5",
+  "planned_tiles": 17,
+  "points": {
+    "M1": 0.9120098078494848,
+    "M2": 0.9611650485436893,
+    "M2_threshold_10": 0.965183752417795,
+    "M2_threshold_50": 0.9509803921568627,
+    "abs_area_error_m2": null,
+    "abs_declared_scale_pixel_error_m2": 975.7364705882355,
+    "abs_pixel_error": 1524.5882352941176,
+    "area_error_m2": null,
+    "declared_scale_pixel_error_m2": 539.7835294117648,
+    "main_F1_1": 0.9005128795824214,
+    "main_F1_2": 0.8969131087382686,
+    "main_F1_3": 0.9036599503889223,
+    "main_composite": 0.9038504193403434,
+    "pixel_error": 843.4117647058823,
+    "reference_scale_error_m2": null,
+    "region_minus_buildings": 0.5882352941176471,
+    "scale_error_m2": null,
+    "sensitivity_F1_1": 0.8063743772015279,
+    "sensitivity_F1_2": 0.7392747172440024,
+    "sensitivity_F1_3": 0.9036599503889223,
+    "sensitivity_composite": 0.8412615118156022
+  },
+  "primary_intervals": {
+    "M1": {
+      "ci95": [
+        0.8959661632976393,
+        0.9272838434201444
+      ],
+      "defined": 10000
+    },
+    "M2": {
+      "ci95": [
+        0.9272727272727272,
+        0.9842163270677516
+      ],
+      "defined": 10000
+    },
+    "M2_threshold_10": {
+      "ci95": [
+        0.9359384339082514,
+        0.9861325783167277
+      ],
+      "defined": 10000
+    },
+    "M2_threshold_50": {
+      "ci95": [
+        0.9100203566360341,
+        0.9781998087756829
+      ],
+      "defined": 10000
+    },
+    "abs_area_error_m2": {
+      "ci95": [
+        null,
+        null
+      ],
+      "defined": 0
+    },
+    "abs_declared_scale_pixel_error_m2": {
+      "ci95": [
+        476.345411764706,
+        1728.0291764705883
+      ],
+      "defined": 10000
+    },
+    "abs_pixel_error": {
+      "ci95": [
+        744.2897058823529,
+        2700.0455882352935
+      ],
+      "defined": 10000
+    },
+    "area_error_m2": {
+      "ci95": [
+        null,
+        null
+      ],
+      "defined": 0
+    },
+    "declared_scale_pixel_error_m2": {
+      "ci95": [
+        -100.00282352941176,
+        1394.5684705882354
+      ],
+      "defined": 10000
+    },
+    "main_F1_1": {
+      "ci95": [
+        0.8129161808378099,
+        0.9318097133767079
+      ],
+      "defined": 10000
+    },
+    "main_F1_2": {
+      "ci95": [
+        0.8644975556128603,
+        0.927104910688521
+      ],
+      "defined": 10000
+    },
+    "main_F1_3": {
+      "ci95": [
+        0.8559811374546638,
+        0.9157263304769421
+      ],
+      "defined": 10000
+    },
+    "main_composite": {
+      "ci95": [
+        0.869689176514236,
+        0.9218490466468099
+      ],
+      "defined": 10000
+    },
+    "pixel_error": {
+      "ci95": [
+        -156.25441176470588,
+        2179.0132352941173
+      ],
+      "defined": 10000
+    },
+    "reference_scale_error_m2": {
+      "ci95": [
+        null,
+        null
+      ],
+      "defined": 0
+    },
+    "region_minus_buildings": {
+      "ci95": [
+        -1.588235294117647,
+        2.9411764705882355
+      ],
+      "defined": 10000
+    },
+    "scale_error_m2": {
+      "ci95": [
+        null,
+        null
+      ],
+      "defined": 0
+    },
+    "sensitivity_F1_1": {
+      "ci95": [
+        0.5789472552738947,
+        0.9076906784195177
+      ],
+      "defined": 10000
+    },
+    "sensitivity_F1_2": {
+      "ci95": [
+        0.5137787064084093,
+        0.8999984330844442
+      ],
+      "defined": 10000
+    },
+    "sensitivity_F1_3": {
+      "ci95": [
+        0.8559811374546638,
+        0.9157263304769421
+      ],
+      "defined": 10000
+    },
+    "sensitivity_composite": {
+      "ci95": [
+        0.7271334995095753,
+        0.9087877361742905
+      ],
+      "defined": 10000
+    }
+  },
+  "schema": "xbd-seg-accuracy-v1",
+  "secondary_intervals": {
+    "M1": {
+      "ci95": [
+        0.9043629979230772,
+        0.921153406122775
+      ],
+      "defined": 10000
+    },
+    "M2": {
+      "ci95": [
+        0.9261083743842364,
+        0.9935483870967742
+      ],
+      "defined": 10000
+    },
+    "M2_threshold_10": {
+      "ci95": [
+        0.9261083743842364,
+        0.9935483870967742
+      ],
+      "defined": 10000
+    },
+    "M2_threshold_50": {
+      "ci95": [
+        0.9121813031161473,
+        0.9935483870967742
+      ],
+      "defined": 10000
+    },
+    "abs_area_error_m2": {
+      "ci95": [
+        null,
+        null
+      ],
+      "defined": 0
+    },
+    "abs_declared_scale_pixel_error_m2": {
+      "ci95": [
+        324.4800000000001,
+        2417.6000000000004
+      ],
+      "defined": 10000
+    },
+    "abs_pixel_error": {
+      "ci95": [
+        507.0,
+        3777.5
+      ],
+      "defined": 10000
+    },
+    "area_error_m2": {
+      "ci95": [
+        null,
+        null
+      ],
+      "defined": 0
+    },
+    "declared_scale_pixel_error_m2": {
+      "ci95": [
+        -91.30666666666667,
+        2417.6000000000004
+      ],
+      "defined": 10000
+    },
+    "main_F1_1": {
+      "ci95": [
+        0.7735186197205091,
+        0.9061981966234031
+      ],
+      "defined": 10000
+    },
+    "main_F1_2": {
+      "ci95": [
+        0.8936405155790115,
+        0.9294998030720756
+      ],
+      "defined": 10000
+    },
+    "main_F1_3": {
+      "ci95": [
+        0.0,
+        0.9078237244490878
+      ],
+      "defined": 10000
+    },
+    "main_composite": {
+      "ci95": [
+        0.27130889937692315,
+        0.9121415628658645
+      ],
+      "defined": 10000
+    },
+    "pixel_error": {
+      "ci95": [
+        -142.66666666666666,
+        3777.5
+      ],
+      "defined": 10000
+    },
+    "reference_scale_error_m2": {
+      "ci95": [
+        null,
+        null
+      ],
+      "defined": 0
+    },
+    "region_minus_buildings": {
+      "ci95": [
+        -1.25,
+        2.0
+      ],
+      "defined": 10000
+    },
+    "scale_error_m2": {
+      "ci95": [
+        null,
+        null
+      ],
+      "defined": 0
+    },
+    "sensitivity_F1_1": {
+      "ci95": [
+        0.7046399617076017,
+        0.904987609171619
+      ],
+      "defined": 10000
+    },
+    "sensitivity_F1_2": {
+      "ci95": [
+        0.5856483113586688,
+        0.9294998030720756
+      ],
+      "defined": 10000
+    },
+    "sensitivity_F1_3": {
+      "ci95": [
+        0.0,
+        0.9078237244490878
+      ],
+      "defined": 10000
+    },
+    "sensitivity_composite": {
+      "ci95": [
+        0.27130889937692315,
+        0.9121415628658645
+      ],
+      "defined": 10000
+    }
+  },
+  "tiles": 17,
+  "unknown_buildings": 12,
+  "weight_sha256": "6bb5c61162f5856d92bdcafcd63854b6c1b87197de5b8b355ed90ae6a6920b45",
+  "zero_footprints": 0
+}

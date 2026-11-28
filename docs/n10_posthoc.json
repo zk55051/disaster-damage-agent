@@ -1,0 +1,47 @@
+{
+  "type": "post-hoc descriptive",
+  "scoring_inputs": {
+    "per_tile_sha256": "6c5376bcc718313e4c4501ef602e675ad4a3285a077c6048f601610d8ab9e24c",
+    "plan_sha256": "23e1d0b264e6bfcd38bcc7bf8021227745728aac41d23ac01f20119ac55008b5",
+    "summary_sha256": "b3913ba32a4c5529c3fe125c4e691ebbb24e3fad3ed986184e00f5135e5ffede",
+    "tile_count": 17
+  },
+  "archive_groups": {
+    "test": {
+      "tiles": 7,
+      "buildings": 248,
+      "eligible": 247,
+      "M1": 0.924833515117437,
+      "M2": 0.9452449567723343
+    },
+    "hold": {
+      "tiles": 10,
+      "buildings": 526,
+      "eligible": 515,
+      "M1": 0.9044905391459371,
+      "M2": 0.9692532942898975
+    }
+  },
+  "damaged_pixel_ratio": {
+    "all": {
+      "predicted": 673988,
+      "reference": 659650,
+      "ratio": 1.0217357689683924
+    },
+    "hurricane_florence": {
+      "predicted": 122861,
+      "reference": 124145,
+      "ratio": 0.9896572556284989
+    },
+    "hurricane_michael": {
+      "predicted": 175706,
+      "reference": 175194,
+      "ratio": 1.0029224745139673
+    },
+    "santa_rosa_wildfire": {
+      "predicted": 375421,
+      "reference": 360311,
+      "ratio": 1.0419359941828032
+    }
+  }
+}

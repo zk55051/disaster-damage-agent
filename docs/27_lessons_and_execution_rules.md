@@ -83,6 +83,8 @@
 
 依据：[T03](codex_reports/T03.md)、[T04](codex_reports/T04.md)、[T05](codex_reports/T05.md)、[T07](codex_reports/T07.md)、[T11](codex_reports/T11.md)、[T18](codex_reports/T18.md)、[N03](codex_reports/N03.md)、[N04](codex_reports/N04.md)。
 
+**案例登记要在实际运行账户下验收。** N10 在沙箱内用 CLI 登记成功，但桌面网关读取同一案例的 case.json 时得到 PermissionError。以服务账户从同一对原图另行登记、重核两个 SHA 和清单后，网关预检及三问均成功。登记会产生新案例编号，即使清单 SHA 相同也须把实际通过预检的编号传给后续问答和评测集。[N10 登记与预检](codex_reports/N10.md)
+
 ## 7. 锁、事务、缓存与进程恢复
 
 1. **锁所有权属于当前 Task。** 看见锁已锁住不等于当前调用有权执行。DORA 全局锁覆盖 `.session`、RPC、文件移出、账本/调用持久化和相应缓存发布；不能在工具返回后提前放锁。SDK/AnyIO 会话及取消作用域由同一个 owner task 进入和退出，不跨任务关闭。

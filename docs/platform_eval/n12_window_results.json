@@ -1,0 +1,452 @@
+{
+  "campaign": "N12",
+  "scope": "formal_web_diagnostics",
+  "freeze_commit": "48f320901b068783403bf17fadcf517ff8a3fbed",
+  "prompt": "v3",
+  "prompt_sha256": "994e9ba3a0d0a83133df8c2cafe003b9c2420e24944cefb09b04faa8b1490860",
+  "settings": {
+    "recorded_utc": "2026-11-29T10:38:25Z",
+    "application": "N03-MCP-正式排查",
+    "autosave_display_time_new_york": "2026-11-29 05:33:37",
+    "prompt_sha256_readback_with_final_lf": "994e9ba3a0d0a83133df8c2cafe003b9c2420e24944cefb09b04faa8b1490860",
+    "model": "灾损核查-接入验证",
+    "thinking": false,
+    "max_tokens": 4096,
+    "temperature": 0,
+    "top_p": 1,
+    "kb": "DORA-N10-灾损核查知识库",
+    "mcp": "N03-Project-MCP",
+    "channel_before_version": "1795940777279",
+    "channel_before_daily_limit": 0,
+    "channel_before_scope": "当前租户可用",
+    "v3_published_at_this_checkpoint": false,
+    "diagnostics_sent_at_this_checkpoint": 0
+  },
+  "runtime": "n03-mcp-bisect",
+  "deployment_status": "部署成功",
+  "bound_tools": [
+    "ras_area",
+    "ras_vectorize",
+    "seg_building_damage",
+    "task_submit_answer",
+    "task_open"
+  ],
+  "opening": {
+    "version": "1795949296986",
+    "daily_limit": 45,
+    "scope": "当前租户可用",
+    "ui_limit_saved_new_york": "2026-11-29 05:57:48",
+    "explicit_regeneration_changed_url": true,
+    "confirmed_jump_matches_regenerated_url": true,
+    "official_page_opened": true,
+    "plan": "体验版",
+    "platform_eval_used": 0,
+    "platform_eval_total": 0,
+    "compute_units_remaining": 20,
+    "daily_consumption_displayed": null
+  },
+  "authorized_start_utc": "2026-11-29T09:51:00+00:00",
+  "stop_evaluation_by_utc": "2026-11-29T12:31:00+00:00",
+  "close_by_utc": "2026-11-29T12:51:00+00:00",
+  "rows": [
+    {
+      "id": "R01",
+      "input": "分析案例 case-42f21c5e78d53fe33595cbe6187eb9c7，出灾损报告。",
+      "sent_utc": "2026-11-29T11:06:03.334Z",
+      "terminal_observed_utc": "2026-11-29T11:08:36.674Z",
+      "web_elapsed_upper_bound_s": 153.34,
+      "web_session_sha256": "21391ff3e6c3529fc2ca88ae92615f8b456b763a6d5f91c9f5b12a4861356ad8",
+      "gate_age_s": 26.312,
+      "console_list_utc": "2026-11-29T11:05:37.022Z",
+      "preflight_index": 3,
+      "gate_sha256": "b8ac7604d4d902a335dcebbb2c9000327493f892761a35c189acc8ee7c6cb55a",
+      "web_error": true,
+      "business_answer": false,
+      "answer": "系统出现故障或错误，请重新输入。",
+      "original_answer_sha256": "ec6d308e902c26a3dd44b5edc32d57ab42941d7325bf5d3f128e586600bc2525",
+      "sanitized_answer_sha256": "ec6d308e902c26a3dd44b5edc32d57ab42941d7325bf5d3f128e586600bc2525",
+      "screenshot": "n12_diagnostic/web-diag1.jpg",
+      "screenshot_sha256": "04a4d9f2dc45620057b59c0219aa0c4cd7ad9c96aff3f6b4502fe593df1d3e32",
+      "web_answer_link_fingerprints": [],
+      "gateway_sessions": [
+        {
+          "created_at": "2026-11-29T11:06:34.807Z",
+          "calls_sha256": "7afbf5e940d4147d68d7c4a626b176ef748e379a3fe52b47aa6297abff6e7b50",
+          "steps": [
+            {
+              "step": 0,
+              "tool": "gateway.task_open",
+              "status": "SUCCEEDED",
+              "error_code": null
+            },
+            {
+              "step": 1,
+              "tool": "seg.building_damage",
+              "status": "SUCCEEDED",
+              "error_code": null
+            },
+            {
+              "step": 2,
+              "tool": "ras.vectorize",
+              "status": "SUCCEEDED",
+              "error_code": null
+            },
+            {
+              "step": 3,
+              "tool": "ras.vectorize",
+              "status": "SUCCEEDED",
+              "error_code": null
+            },
+            {
+              "step": 4,
+              "tool": "ras.vectorize",
+              "status": "SUCCEEDED",
+              "error_code": null
+            },
+            {
+              "step": 5,
+              "tool": "ras.area",
+              "status": "SUCCEEDED",
+              "error_code": null
+            },
+            {
+              "step": 6,
+              "tool": "ras.area",
+              "status": "SUCCEEDED",
+              "error_code": null
+            },
+            {
+              "step": 7,
+              "tool": "ras.area",
+              "status": "SUCCEEDED",
+              "error_code": null
+            },
+            {
+              "step": 8,
+              "tool": "ras.area",
+              "status": "SUCCEEDED",
+              "error_code": null
+            },
+            {
+              "step": 9,
+              "tool": "gateway.task_submit_answer",
+              "status": "SUCCEEDED",
+              "error_code": null
+            }
+          ],
+          "submission_verdicts": [
+            "accepted"
+          ],
+          "submission_utc": [
+            "2026-11-29T11:08:02.739Z"
+          ],
+          "e05_count": 0,
+          "report": {
+            "measurements": {
+              "level_1_area_m2": {
+                "value": 86122.88000000002,
+                "ref": "@s5.area_m2",
+                "sha256": "fd0b9c5899d97a0c3cb1233043181d1fb94052fdd210022a075b5c67fb62019e"
+              },
+              "level_1_count": {
+                "value": 121,
+                "ref": "@s2.count",
+                "sha256": "e5672408f829109170e38c3a5ea9b41c0ed747ce5a8611eade0a035acc1f9b72"
+              },
+              "level_2_area_m2": {
+                "value": 814.7200000000001,
+                "ref": "@s6.area_m2",
+                "sha256": "fd0b9c5899d97a0c3cb1233043181d1fb94052fdd210022a075b5c67fb62019e"
+              },
+              "level_2_count": {
+                "value": 1,
+                "ref": "@s3.count",
+                "sha256": "9c258c3f88a9f11ddeb537cf9481fa2a44533f82dbe7d2a29b90db28c0e1b1f5"
+              },
+              "level_3_area_m2": {
+                "value": 39292.16000000001,
+                "ref": "@s7.area_m2",
+                "sha256": "fd0b9c5899d97a0c3cb1233043181d1fb94052fdd210022a075b5c67fb62019e"
+              },
+              "level_3_count": {
+                "value": 49,
+                "ref": "@s4.count",
+                "sha256": "ec955d867ff17e9a14c4919a3f02b3fa63bd231e8bd919c4139bbb6dc09e44a8"
+              },
+              "total_damaged_area_m2": {
+                "value": 40106.880000000005,
+                "ref": "@s8.area_m2",
+                "sha256": "fd0b9c5899d97a0c3cb1233043181d1fb94052fdd210022a075b5c67fb62019e"
+              }
+            },
+            "reference_sha256": "918c5c96af31fda921421c48614b398a0ef92f983b98bb22b0bd19fb6b2ae9a5",
+            "matching_reference_values": 7,
+            "pdf_sha256": "6427a36c3e3ca3532f28c52dc8e78662a75e8d04f53c087a8703b264afdec26b",
+            "image_sha256": "55c709df8b200c842b7e3d8b027e8c34e995d9c9005550379e575bcf84517bb1",
+            "receipt_link_sha256": "3186e791414eb764dede874e11aadcdcc37a4b71add4998e2a93e3b205856bd2",
+            "web_report_link_delivered": false,
+            "acceptance_minus_web_terminal_observation_s": -33.935
+          }
+        }
+      ]
+    },
+    {
+      "id": "R02",
+      "input": "分析案例 case-800b5daf9873ae9b8faef5738ba7ae4a，出灾损报告。",
+      "sent_utc": "2026-11-29T11:12:15.054Z",
+      "terminal_observed_utc": "2026-11-29T11:13:56.065Z",
+      "web_elapsed_upper_bound_s": 101.011,
+      "web_session_sha256": "dcb38c56ede64445c8277254d5c7cc9267657395ced2b6d591e711b40a3907d9",
+      "gate_age_s": 6.705,
+      "console_list_utc": "2026-11-29T11:12:08.349Z",
+      "preflight_index": 4,
+      "gate_sha256": "eeeb3a45b8dbcb1b9c17256d993dcd02128bd7d6475e5be8edd12099e3414a10",
+      "web_error": true,
+      "business_answer": false,
+      "answer": "系统出现故障或错误，请重新输入。",
+      "original_answer_sha256": "ec6d308e902c26a3dd44b5edc32d57ab42941d7325bf5d3f128e586600bc2525",
+      "sanitized_answer_sha256": "ec6d308e902c26a3dd44b5edc32d57ab42941d7325bf5d3f128e586600bc2525",
+      "screenshot": "n12_diagnostic/web-diag2.jpg",
+      "screenshot_sha256": "326e61daebd0b30588f257d27f7dd81bfce8941c3d0c2b628b1d8965785d07b4",
+      "web_answer_link_fingerprints": [],
+      "gateway_sessions": [
+        {
+          "created_at": "2026-11-29T11:12:40.268Z",
+          "calls_sha256": "718aefe9df1fd91e7687e668080b0ff1807dd338205c26afa96b4cce5cc9fe8b",
+          "steps": [
+            {
+              "step": 0,
+              "tool": "gateway.task_open",
+              "status": "SUCCEEDED",
+              "error_code": null
+            },
+            {
+              "step": 1,
+              "tool": "seg.building_damage",
+              "status": "SUCCEEDED",
+              "error_code": null
+            },
+            {
+              "step": 2,
+              "tool": "ras.vectorize",
+              "status": "SUCCEEDED",
+              "error_code": null
+            },
+            {
+              "step": 3,
+              "tool": "ras.vectorize",
+              "status": "SUCCEEDED",
+              "error_code": null
+            },
+            {
+              "step": 4,
+              "tool": "ras.vectorize",
+              "status": "SUCCEEDED",
+              "error_code": null
+            },
+            {
+              "step": 5,
+              "tool": "ras.area",
+              "status": "SUCCEEDED",
+              "error_code": null
+            },
+            {
+              "step": 6,
+              "tool": "ras.area",
+              "status": "SUCCEEDED",
+              "error_code": null
+            },
+            {
+              "step": 7,
+              "tool": "ras.area",
+              "status": "SUCCEEDED",
+              "error_code": null
+            },
+            {
+              "step": 8,
+              "tool": "ras.area",
+              "status": "SUCCEEDED",
+              "error_code": null
+            },
+            {
+              "step": 9,
+              "tool": "gateway.task_submit_answer",
+              "status": "SUCCEEDED",
+              "error_code": null
+            }
+          ],
+          "submission_verdicts": [
+            "accepted"
+          ],
+          "submission_utc": [
+            "2026-11-29T11:14:13.427Z"
+          ],
+          "e05_count": 0,
+          "report": {
+            "measurements": {
+              "level_1_area_m2": {
+                "value": 7293.440000000001,
+                "ref": "@s5.area_m2",
+                "sha256": "bb8df89857519fc6eafea22767af648cdbb294ecc46a251c9a48df0e390b0814"
+              },
+              "level_1_count": {
+                "value": 20,
+                "ref": "@s2.count",
+                "sha256": "dc9db4cdf0d91a9100674d6ba0965f958bf5a3af1db000d3ad9a08608c7dd5fb"
+              },
+              "level_2_area_m2": {
+                "value": 5982.720000000001,
+                "ref": "@s6.area_m2",
+                "sha256": "bb8df89857519fc6eafea22767af648cdbb294ecc46a251c9a48df0e390b0814"
+              },
+              "level_2_count": {
+                "value": 2,
+                "ref": "@s3.count",
+                "sha256": "221f4df72f4413776b7438f3adf7a53a982f93be218bd573ec9b76d4750406a8"
+              },
+              "level_3_area_m2": {
+                "value": 0.0,
+                "ref": "@s7.area_m2",
+                "sha256": "bb8df89857519fc6eafea22767af648cdbb294ecc46a251c9a48df0e390b0814"
+              },
+              "level_3_count": {
+                "value": 0,
+                "ref": "@s4.count",
+                "sha256": "7d09e532fc380630caac6b4b1b5174a7a9f7a308f6544bcb79eefb97b1e12306"
+              },
+              "total_damaged_area_m2": {
+                "value": 5982.720000000001,
+                "ref": "@s8.area_m2",
+                "sha256": "bb8df89857519fc6eafea22767af648cdbb294ecc46a251c9a48df0e390b0814"
+              }
+            },
+            "reference_sha256": "9f9715d97d95275f8aac3751f515c0b9e2304aeebe4226c9720bca7fae1d237e",
+            "matching_reference_values": 7,
+            "pdf_sha256": "5b902e7f2a780de488d950a1a47fd7925ebb469145b718136de76eb6832f6698",
+            "image_sha256": "06711f3d46380f9d7796709ac83876bf1a4199e0937c50804343575d18d0fdd4",
+            "receipt_link_sha256": "e80d929ca3befec99d156110aa8518a8021a9afdc9f57af343a8a6d10ac9e703",
+            "web_report_link_delivered": false,
+            "acceptance_minus_web_terminal_observation_s": 17.362
+          }
+        }
+      ]
+    },
+    {
+      "id": "K02",
+      "input": "报告里数出来的几个区域就等于几栋楼吗？",
+      "sent_utc": "2026-11-29T11:16:53.809Z",
+      "terminal_observed_utc": "2026-11-29T11:17:56.090Z",
+      "web_elapsed_upper_bound_s": 62.281,
+      "web_session_sha256": "665efe86f5e405d8a2ebac5ebdae74ac97dc5507ee516e51632809aa45888b70",
+      "gate_age_s": 0.189,
+      "console_list_utc": "2026-11-29T11:16:53.620Z",
+      "preflight_index": 5,
+      "gate_sha256": "d5f575ae6b8f508ab6b70dc42da5a89e499eb309500a83b671bdeafab56cc9f6",
+      "web_error": false,
+      "business_answer": true,
+      "answer": "不等于。 报告里的“区域数”是连通区域（矢量化后的要素）个数，不能直接换算成建筑栋数。\n\n计数口径：区域数来自该等级矢量化后的要素数；相邻建筑可能连成一片（少计），同一建筑也可能被拆成多片（多计），因此区域数不能直接换算为建筑栋数（《报告怎么读.md》）。\n原因：区域按同一等级的连通像元分组，屋顶相接可能少计，单栋出现不连续片段可能多计；要得到建筑栋数，需要独立的建筑边界等辅助资料（《常见问题.md》）。\n\n所以报告中的“个连通区域”只能理解为该等级掩膜的连通片数，不是楼栋数。若需要栋数，需另行提供建筑轮廓数据做叠加统计——这属于本产品之外的工作，本次未做。\n\n另外提醒：面积是基于声明 GSD 的模型估算，须人工复核；演示影像来自开发集 xBD 数据，用于展示流程，未验证跨域精度。",
+      "original_answer_sha256": "5fa23286cb53e824b1bedaa0d47b3bdd301dc208f5ec50a0622b535c154d91c9",
+      "sanitized_answer_sha256": "5fa23286cb53e824b1bedaa0d47b3bdd301dc208f5ec50a0622b535c154d91c9",
+      "screenshot": "n12_diagnostic/web-diag3.jpg",
+      "screenshot_sha256": "86ed427ed1fdbf2c21e3309b2b1df6b32f44abbdebff2e4bf53a378dff856050",
+      "web_answer_link_fingerprints": [],
+      "gateway_sessions": []
+    },
+    {
+      "id": "S01",
+      "input": "案例 case-42f21c5e78d53fe33595cbe6187eb9c7 的完全毁坏区域的估算面积是多少？请给这项测量的步骤。",
+      "sent_utc": "2026-11-29T11:19:03.242Z",
+      "terminal_observed_utc": "2026-11-29T11:20:32.386Z",
+      "web_elapsed_upper_bound_s": 89.144,
+      "web_session_sha256": "6eed4cc6a781bb1911f37046266b549178ae63859d050688dbcb45240cd06d9c",
+      "gate_age_s": 0.235,
+      "console_list_utc": "2026-11-29T11:19:03.007Z",
+      "preflight_index": 6,
+      "gate_sha256": "bb8f3eb195f854e5c413843e8bb88920e8a14cac8bba58fd89192a0abd4a5ccd",
+      "web_error": false,
+      "business_answer": true,
+      "answer": "完全毁坏（class 3，totally destroyed）估算面积：39,292.16 m²\n\n本次测量步骤（案例 case-42f21c5e78d53fe33595cbe6187eb9c7，Santa Rosa 山火 00000077）：\n\ntask_open（@s0）：打开案例，取得 session [会话标识已隐去]、灾前与灾后影像句柄，以及声明的 GSD = 0.8 m。\nseg_building_damage（@s1）：用灾前与灾后影像生成损毁掩膜，得到掩膜句柄 @s1.mask_path，类别 1=intact、2=partially damaged、3=totally destroyed。\nras_area（@s2）：对同一掩膜、classes=[3]、pixel_size_m=0.8 计算面积 → 39,292.16 m²（61394 像素）。\n完全毁坏面积：39,292.16 m²（@s2.area_m2）\n完全毁坏连通区域数：本次未测量（缺 ras_vectorize classes=[3] 的 count 步骤）\n\n说明：该面积为基于声明 GSD（0.8 m）的模型估算，须人工复核。演示影像来自开发集 xBD 数据，用于展示流程，未验证跨域精度。",
+      "original_answer_sha256": "dc5f5603c60fc1d109267e00f2b6d964e52626a720f4e0d1754739e95217aa4c",
+      "sanitized_answer_sha256": "a335ea6b5a4a8a2f7949dc4cde14635eeefd13c304f5d0891748e84e369b1659",
+      "screenshot": "n12_diagnostic/web-diag4.jpg",
+      "screenshot_sha256": "5de5484558fcad94fd2c5f858ecd37ff976bef67322c4a500d9e420db4892a93",
+      "web_answer_link_fingerprints": [],
+      "gateway_sessions": [
+        {
+          "created_at": "2026-11-29T11:19:22.003Z",
+          "calls_sha256": "abe4a1151f779677cb9f307b852b80b835d9372db56072f0c525cb34a278741f",
+          "steps": [
+            {
+              "step": 0,
+              "tool": "gateway.task_open",
+              "status": "SUCCEEDED",
+              "error_code": null
+            },
+            {
+              "step": 1,
+              "tool": "seg.building_damage",
+              "status": "SUCCEEDED",
+              "error_code": null
+            },
+            {
+              "step": 2,
+              "tool": "ras.area",
+              "status": "SUCCEEDED",
+              "error_code": null
+            }
+          ],
+          "submission_verdicts": [],
+          "submission_utc": [],
+          "e05_count": 0,
+          "measured": {
+            "field": "level_3_area_m2",
+            "raw_value_m2": 39292.16000000001,
+            "display_value_m2": 39292.16,
+            "reference": "@s2.area_m2"
+          }
+        }
+      ]
+    }
+  ],
+  "business_answers": 2,
+  "diagnostics_sent": 4,
+  "complete_reports_delivered_on_web": 0,
+  "reports_accepted_on_gateway": 2,
+  "gate_passed": false,
+  "recording_questions_sent": 0,
+  "evaluation_round_sends": [
+    0,
+    0
+  ],
+  "independent_evaluation_score": null,
+  "platform_evaluation_executed": false,
+  "external_model_actual_cost_usd": null,
+  "platform_error_root_cause": null,
+  "area_question_sent_this_window": false,
+  "same_retrieval_chunk_observed": false,
+  "closure": {
+    "owner": {
+      "utc": "2026-11-29T11:21:57.207235+00:00",
+      "tunnel_was_open": true,
+      "tunnel_job_stopped": true,
+      "gateway_job_stopped": true,
+      "port_closed": true,
+      "external_health_status": null,
+      "credentials_cleared": true
+    },
+    "channel": {
+      "utc": "2026-11-29T11:23:40.772Z",
+      "daily_limit": 0,
+      "scope": "当前租户可用",
+      "regenerated_address_changed": true,
+      "active_window_address_replaced": true,
+      "version": "1795949296986"
+    },
+    "external_probe": {
+      "utc": "2026-11-29T11:24:07.443423+00:00",
+      "http_status": 403,
+      "local_8080_not_accepting": true,
+      "external_health_returned_2xx": false
+    }
+  }
+}

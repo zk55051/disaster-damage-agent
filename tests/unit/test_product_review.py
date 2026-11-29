@@ -97,6 +97,50 @@ def test_wrong_count_unit_and_table_column():
         assert score_answer(ref, entry, {})["dimensions"][field + ".unit"] == expected
 
 
+def test_v2_literal_total_aliases_in_both_capture_formats():
+    field = "total_damaged_area_m2"
+    ref, original = make_numeric({field: 7}, "单项")
+    for label, expected in [("损毁合计面积", "pass"), ("受损合计面积", "pass"), ("总损毁面积", "pass"),
+                            ("完全损毁合计面积", "fail"), ("疑似损毁合计面积", "fail"), ("损毁合面积", "fail")]:
+        line = f"{label}（class 2+3）：7 m²（@s1.area_m2）"
+        entry = capture(line)
+        entry.update(receipt=original["receipt"], transcribed=True)
+        annotate(entry, ref, "no_contradictory_claims")
+        assert score_answer(ref, entry, {}, "v2")["dimensions"][field + ".category"] == expected
+        entry["claims"] = {field: dict(quote=line, number="7", ref="@s1.area_m2")}
+        assert score_answer(ref, entry, {}, "v2")["dimensions"][field + ".category"] == expected
+        if label == "损毁合计面积":
+            assert score_answer(ref, entry, {})["dimensions"][field + ".category"] == "fail"
+            entry["claims"][field]["ref"] = "@s2.area_m2"
+            assert score_answer(ref, entry, {}, "v2")["dimensions"][field + ".step"] == "fail"
+
+
+def test_v2_exclusions_and_campaign_separation(tmp_path):
+    ref = dict(input="合成问题", category="知识", source="合成文档", context="甲", reference_output="甲")
+    entry = capture("甲，见《合成文档》。")
+    annotate(entry, ref, "conclusion")
+    src, cap, out = (tmp_path / p for p in ("source", "captures", "out"))
+    src.write_bytes(b"{}")
+    data = {"scope": "formal_web", "rows": [{**entry, "round": "regression", "id": "item"}]}
+    with patch("ddagent.eval.product_review.load_plan", return_value=({"item": ref}, {"合成文档":"甲"})):
+        cap.write_text(json.dumps(data), encoding="utf-8")
+        with pytest.raises(ValueError, match="rules must match"):
+            review_files(src, cap, out, "v2")
+        data.update(review_rules="v2", campaign="N11")
+        cap.write_text(json.dumps(data), encoding="utf-8")
+        with pytest.raises(ValueError, match="rules must match"):
+            review_files(src, cap, out)
+        review_files(src, cap, out, "v2")
+    result = json.loads(out.read_bytes())
+    assert result["paired"]["item"]["status"] == ["missing", "pass"]
+    assert result["paired"]["item"]["dimensions"]["source_chunk"] == ["excluded", "excluded"]
+    for name in ("baseline", "regression"):
+        counts = result["rounds"][name]["dimension_counts"]
+        assert counts["scored"] == 2 and counts["excluded"] == 1
+    entry["answer"] = ""
+    assert score_answer(ref, entry, {}, "v2")["dimensions"]["source_chunk"] == "excluded"
+
+
 def test_actual_chunk_and_conclusion():
     doc = "合成文档"
     ref = dict(input="合成问题", category="知识", source=doc, context="甲 乙", reference_output="支持甲乙")

@@ -73,6 +73,7 @@ def _register_arguments(parser: argparse.ArgumentParser, command: str) -> None:
     options: dict[str, dict] = {}
     if command == "eval product-review":
         options.update({"--captures": {"required": True}, "--out": {"required": True},
+                        "--rules": {"choices": ["v1", "v2"], "default": "v1"},
                         "--sources": {"default": "docs/platform_eval/n10_sources.json"}})
     if command == "case create":
         options.update({key: {"required": True} for key in ("--pre", "--post", "--gsd", "--name")})
@@ -258,7 +259,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         from ddagent.eval.product_review import review_files
 
         try:
-            review_files(Path(args.sources), Path(args.captures), Path(args.out))
+            review_files(Path(args.sources), Path(args.captures), Path(args.out), args.rules)
         except (ValueError, OSError, KeyError, TypeError) as exc:
             print(f"product-review: invalid or unavailable evidence ({type(exc).__name__})", file=sys.stderr)
             return 1

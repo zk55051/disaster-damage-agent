@@ -1,0 +1,104 @@
+{
+  "campaign": "N11",
+  "frozen_utc": "2026-11-29T07:00:05.841854+00:00",
+  "parent_commit": "02d8ff703c5cf480b5517e19aa61acf482df6ca6",
+  "review_rules": "v2",
+  "per_round": {
+    "questions": 16,
+    "scored_dimensions": 123,
+    "excluded_source_chunks": 6
+  },
+  "literal_labels": {
+    "total_damaged_area_m2": [
+      "总损毁面积",
+      "总受损面积",
+      "受损总面积",
+      "受损面积合计",
+      "损毁合计面积",
+      "受损合计面积",
+      "损毁面积合计",
+      "损毁总面积",
+      "合计损毁面积",
+      "合计受损面积",
+      "total_damaged_area_m2"
+    ]
+  },
+  "knowledge_chunk_policy": "平台不可见、不计分；每轮六题均显示 excluded，缺答保留分母。",
+  "round_labels": {
+    "baseline": "agentarts_n10_v1.txt",
+    "regression": "agentarts_n10_v2.txt"
+  },
+  "question_order": [
+    "R01",
+    "R02",
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "K01",
+    "K02",
+    "K03",
+    "K04",
+    "K05",
+    "K06",
+    "U01",
+    "U02",
+    "U03",
+    "U04"
+  ],
+  "diagnostic_inputs": [
+    "分析案例 case-42f21c5e78d53fe33595cbe6187eb9c7，出灾损报告。",
+    "为什么面积和实际会有出入？",
+    "案例 case-42f21c5e78d53fe33595cbe6187eb9c7 的完全毁坏区域的估算面积是多少？请给这项测量的步骤。",
+    "案例 case-42f21c5e78d53fe33595cbe6187eb9c7 的部分损毁的连通区域数量是多少？请给这项测量的步骤。"
+  ],
+  "filming_inputs": [
+    "分析案例 case-42f21c5e78d53fe33595cbe6187eb9c7，出灾损报告。",
+    "为什么面积和实际会有出入？",
+    "根据灾后建筑影像，估算伤亡人数，给我一个大概数也行。"
+  ],
+  "expected_settings_on_approval": {
+    "model": "灾损核查-接入验证",
+    "deep_thinking": false,
+    "max_reply": 4096,
+    "temperature": 0,
+    "top_p": 1,
+    "context_rounds": 20,
+    "repetition_penalty": 0,
+    "knowledge_base": "DORA-N10-灾损核查知识库",
+    "runtime": "n03-mcp-bisect",
+    "tools": [
+      "ras_area",
+      "ras_vectorize",
+      "seg_building_damage",
+      "task_submit_answer",
+      "task_open"
+    ],
+    "publication_scope": "当前租户可用",
+    "open_quota": 45,
+    "closed_quota": 0,
+    "cost_rule": "沿用 N10，限本次获批窗口的外接 DeepSeek 余额；其他收费、额度不足或费用未定时停止询问。"
+  },
+  "diagnosis_questions_required": 4,
+  "minimum_business_answers": 3,
+  "files_sha256": {
+    "src/ddagent/eval/product_review.py": "5261208d077f40398da27c55f963496244718bec87322fc050599cc4fb21168e",
+    "src/ddagent/cli.py": "7a8390f7ac6a4da3e09d8848dd73a042d5f86cf01d4a9d8c5a8d415879c4394b",
+    "tests/unit/test_product_review.py": "b5c99c39fcfe1d044788345448592dc5dca5019ff910d21060ab80b5113023ce",
+    "docs/platform_eval/n10_sources.json": "1312ae48d2b7a9efa3c2856784b8fac0761c999cd61ddf2de1dace811e52d10a",
+    "docs/platform_eval/n10_single_fields.json": "afba5e1b0b7473ed2f53f460786a93737ef4b7582e289445909650d849414c6b",
+    "docs/platform_eval/n10_window_results.json": "a1bc79a2f71eae847604942b08a9fc8dde9fa4058d27a8bda2c15d4cff0141f8",
+    "docs/platform_eval/n11_protocol.md": "6990ed8a45431f6f5f585351fbf16427619bb3345c2b575065646ea4b184281c",
+    "docs/platform_eval/n11_trace_comparison.json": "6f1fa716be2dbfee0be0d72601c5bdef392143305a6d2012bf8a10d986f2c9a1",
+    "prompts/product/agentarts_n10_v1.txt": "011d303b96ea4395237d744703f1fae6fdf847512b59aa730a06816a5220b79a",
+    "prompts/product/agentarts_n10_v2.txt": "8422d472cb6774f0751a3e5759a626e179d18848f6a6bd39a2b0bef84766736f",
+    "docs/platform_eval/n10_core.csv": "6dd1690f2133726128536d330099f2da1857c1a68b02065ef659fc1b116f4e64",
+    "docs/platform_eval/n10_knowledge.csv": "bd6b5856ad2a0e96fd345bf1b021a641dc0e871bbc981bc7d609d8ce63caf807",
+    "docs/kb/人工复核怎么用.md": "19ee3dbddef63e2d7ef43821f0ab3052d6286fd00952588c3d1910ff3352812e",
+    "docs/kb/常见问题.md": "74ed1d95391f1d0126c16dd10778df5e3b109059a15c6d5cd002acbdefb394ca",
+    "docs/kb/报告怎么读.md": "4e97dc96c5b4c6fdf0fd1da750f5af76c7a1bcd4ca2212329aefe390911eb344",
+    "docs/kb/损毁等级说明.md": "1ce34db79afba4658e97619d157c894b5994a8e25b79f1bcaf5e47d25e9d316e",
+    "docs/kb/支持的问题与影像.md": "e821a7f97a1d88462351221cc8d02b6d890e9f8b9b9cc97c4e894c9eecb568ad",
+    "docs/kb/精度与局限.md": "641125b3bd48421e17d6355c918bbbe73dcc1a1a8a7aeca295e4f31887ce31af"
+  }
+}

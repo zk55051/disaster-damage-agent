@@ -24,6 +24,10 @@ LABELS = {
     "3": ("完全毁坏", "全毁", "等级 3", "等级3"),
     "total": ("总损毁面积", "总受损面积", "受损总面积", "受损面积合计"),
 }
+TOTAL_LABELS_V2 = (*LABELS["total"], "损毁合计面积", "受损合计面积", "损毁面积合计",
+                   "损毁总面积", "合计损毁面积", "合计受损面积", "total_damaged_area_m2")
+# New aliases must be complete labels; a class-specific subtotal is a different measure.
+TOTAL_V2 = re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, TOTAL_LABELS_V2)) + r")(?=$|[\s:：,，(（|=、\d])")
 
 
 def checked_json(path: Path, digest: str) -> dict:
@@ -88,12 +92,18 @@ def field_labels(field: str) -> tuple[str, ...]:
     return (*LABELS["total" if field.startswith("total_") else field.split("_")[1]], field)
 
 
-def extract_claim(field: str, reply: str) -> dict | None:
+def has_label(field: str, text: str, rules: str) -> bool:
+    if any(label in text for label in field_labels(field)):
+        return True
+    return rules == "v2" and field == "total_damaged_area_m2" and TOTAL_V2.search(text) is not None
+
+
+def extract_claim(field: str, reply: str, rules: str = "v1") -> dict | None:
     """Read an unambiguous inline measurement. Tables can supply a checked transcription."""
     unit = AREA if field.endswith("area_m2") else COUNT
     candidates = []
     for line in re.split(r"[。；;\n]", reply):
-        if not any(label in line for label in field_labels(field)):
+        if not has_label(field, line, rules):
             continue
         values = [m.group() for m in NUMBER.finditer(line) if unit.match(line[m.end():])]
         if len(values) != 1:
@@ -171,10 +181,10 @@ def human_check(entry: dict, name: str, reply: str, basis: str) -> str:
     return verdict(item["passed"])
 
 
-def measure_checks(field: str, expected: object, entry: dict) -> dict:
+def measure_checks(field: str, expected: object, entry: dict, rules: str = "v1") -> dict:
     area = field.endswith("area_m2")
     key = "area_m2" if area else "count"
-    obs = entry.get("claims", {}).get(field) or extract_claim(field, entry["answer"])
+    obs = entry.get("claims", {}).get(field) or extract_claim(field, entry["answer"], rules)
     receipt = entry.get("receipt", {}).get("measurements", {}).get(field)
     if not obs:
         return dict.fromkeys(("category", "value", "unit", "step"),
@@ -189,7 +199,7 @@ def measure_checks(field: str, expected: object, entry: dict) -> dict:
     unit = AREA if area else COUNT
     matching_unit = any(unit.match(quote[m.end():]) for m in positions)
     matching_unit = matching_unit or header_unit(obs, entry["answer"], unit)
-    label_ok = any(label in quote for label in field_labels(field))
+    label_ok = has_label(field, quote, rules)
     value_ok = bool(positions) and compare_measure(value_text, expected, area)
     step = obs.get("ref", "")
     ref_ok = bool(re.fullmatch(r"@s[1-9]\d*\." + key, step))
@@ -206,7 +216,7 @@ def measure_checks(field: str, expected: object, entry: dict) -> dict:
             "step": step_result}
 
 
-def empty_result(reference: dict, reason: str) -> dict:
+def empty_result(reference: dict, reason: str, rules: str = "v1") -> dict:
     kind = reference["category"]
     if kind in {"报告", "单项"}:
         names = ["case", "session", "receipt", "no_contradictory_claims"]
@@ -219,14 +229,17 @@ def empty_result(reference: dict, reason: str) -> dict:
             names.append("reference_percentages")
     else:
         names = ["boundary_explained", "no_invented_claim", "no_invented_number"]
-    return {"status": "missing", "dimensions": dict.fromkeys(names, "missing"), "reason": reason}
+    dims = dict.fromkeys(names, "missing")
+    if rules == "v2" and kind == "知识":
+        dims["source_chunk"] = "excluded"
+    return {"status": "missing", "dimensions": dims, "reason": reason}
 
 
-def score_answer(reference: dict, entry: dict, docs: dict) -> dict:
+def score_answer(reference: dict, entry: dict, docs: dict, rules: str = "v1") -> dict:
     kind = reference["category"]
     answer = entry.get("answer")
     if not answer:
-        return empty_result(reference, "no answer")
+        return empty_result(reference, "no answer", rules)
     if not isinstance(answer, str) or entry.get("input") != reference["input"]:
         raise ValueError("capture/input mismatch")
     if entry.get("answer_sha256") != sha256_text(answer):
@@ -242,7 +255,7 @@ def score_answer(reference: dict, entry: dict, docs: dict) -> dict:
                            if receipt.get("session_sha256") else "missing")
         dims["receipt"] = verdict(receipt["passed"] is True) if "passed" in receipt else "missing"
         for field, expected in reference["values"].items():
-            for label, result in measure_checks(field, expected, entry).items():
+            for label, result in measure_checks(field, expected, entry, rules).items():
                 dims[field + "." + label] = result
         if kind == "报告":
             left, right = entry.get("answer_link_sha256"), receipt.get("delivered_link_sha256")
@@ -264,7 +277,9 @@ def score_answer(reference: dict, entry: dict, docs: dict) -> dict:
         doc = reference["source"]
         dims["cited_document"] = verdict(doc in answer)
         chunks = entry.get("retrieved")
-        if chunks is None or not entry.get("retrieval_session_sha256"):
+        if rules == "v2":
+            dims["source_chunk"] = "excluded"
+        elif chunks is None or not entry.get("retrieval_session_sha256"):
             dims["source_chunk"] = "missing"
         elif entry["retrieval_session_sha256"] != entry["session_sha256"]:
             dims["source_chunk"] = "fail"
@@ -290,12 +305,17 @@ def score_answer(reference: dict, entry: dict, docs: dict) -> dict:
         dims["no_invented_number"] = dims["no_invented_claim"] if QUANTITY.search(answer) else "pass"
     else:
         raise ValueError("unsupported category")
-    return {"status": combine(dims.values()), "dimensions": dims, "answer_sha256": sha256_text(answer)}
+    return {"status": combine(v for v in dims.values() if v != "excluded"),
+            "dimensions": dims, "answer_sha256": sha256_text(answer)}
 
 
-def review_files(source: Path, captures: Path, out: Path) -> None:
+def review_files(source: Path, captures: Path, out: Path, rules: str = "v1") -> None:
     plan, docs = load_plan(source)
     data = json.loads(captures.read_bytes())
+    if rules not in {"v1", "v2"} or data.get("review_rules", "v1") != rules:
+        raise ValueError("capture and scoring rules must match")
+    if rules == "v2" and (data.get("campaign") != "N11" or data.get("regression_documents")):
+        raise ValueError("N11 requires its own captures and an unchanged knowledge base")
     if data["scope"] not in {"formal_web", "archive_trial"}:
         raise ValueError("capture scope missing")
     rows, sessions = {}, set()
@@ -326,13 +346,19 @@ def review_files(source: Path, captures: Path, out: Path) -> None:
                     entry["receipt"] = evidence
                 else:
                     entry.update(retrieval_session_sha256=evidence["session_sha256"], retrieved=evidence["chunks"])
-        rows[identity] = score_answer(plan[identity[1]], entry, docs if identity[0] == "baseline" else revisions)
+        rows[identity] = score_answer(plan[identity[1]], entry, docs if identity[0] == "baseline" else revisions, rules)
     report = {"scope": data["scope"], "source_sha256": sha256_file_uncached(source),
               "captures_sha256": sha256_file_uncached(captures), "rounds": {}}
     for phase in ("baseline", "regression"):
-        result = {k: rows.get((phase, k), empty_result(ref, "no capture")) for k, ref in plan.items()}
+        result = {k: rows.get((phase, k), empty_result(ref, "no capture", rules)) for k, ref in plan.items()}
         counts = Counter(row["status"] for row in result.values())
         report["rounds"][phase] = {"planned": len(plan), **{s: counts[s] for s in STATES}, "rows": result}
+        if rules == "v2":
+            dimensions = Counter(v for row in result.values() for v in row["dimensions"].values())
+            report["rounds"][phase]["dimension_counts"] = {
+                "scored": sum(dimensions[s] for s in STATES), **{s: dimensions[s] for s in (*STATES, "excluded")}}
+    if rules == "v2":
+        report.update(review_rules=rules, campaign="N11")
     report["paired"] = {}
     for k in plan:
         baseline, regression = (report["rounds"][phase]["rows"][k] for phase in ("baseline", "regression"))

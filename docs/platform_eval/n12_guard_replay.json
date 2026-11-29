@@ -1,0 +1,335 @@
+{
+  "source_commit": "a55ec34",
+  "source_session_counts": {
+    "N10-A": 3,
+    "N10-reference": 1,
+    "N10": 10,
+    "N11": 3
+  },
+  "submission_counts": {
+    "N10-A/SUCCEEDED": 3,
+    "N10-A/REJECTED": 1,
+    "N10-reference/SUCCEEDED": 1,
+    "N10/REJECTED": 13,
+    "N10/SUCCEEDED": 7,
+    "N11/REJECTED": 2
+  },
+  "guard_file_sha256": {
+    "guards/scope.py": "0e542d6bca4ca4f2f223c67897db9040762c5bd89fce3730aad5b1c1f3af58fa",
+    "ids.py": "f96fc420baf3607e6e997896cc8d0e4d323c8b1971a77ffdfc4775129a47f154",
+    "gateway/executor.py": "d66761ab7a94d4fa245d02acb369542a646fb7edb125ba66fc8777a6c169ca63"
+  },
+  "local_originals_file_sha256": "354c283b8feb6aed61f9b6f3a326ce862e1bfaf76bb3ae299470af7920a7576a",
+  "guard_method": "直接调用 check_S0。提交是网关内建工具，tool=None，无文件参数，allow_raw_paths=False。先检查账本归一化参数整体，再逐个叶字段保留键做投影。最后在副本只替换触发的一个字符再查整体。",
+  "synthetic_summary_controls": [
+    {
+      "text": "灾前/灾后",
+      "s0": [
+        [
+          "S0",
+          "E-05"
+        ]
+      ]
+    },
+    {
+      "text": "灾前与灾后",
+      "s0": []
+    },
+    {
+      "text": "m²/像元",
+      "s0": [
+        [
+          "S0",
+          "E-05"
+        ]
+      ]
+    },
+    {
+      "text": "2/3",
+      "s0": [
+        [
+          "S0",
+          "E-05"
+        ]
+      ]
+    },
+    {
+      "text": "m²",
+      "s0": []
+    }
+  ],
+  "rejections": [
+    {
+      "phase": "N10-A",
+      "id": "local",
+      "step": 1,
+      "utc": "2026-11-28T13:53:33.130Z",
+      "line": 2,
+      "line_sha256": "6f517213b285ca6e308ac3647d94044de081d667d5146e03a713a2ca5d7b84cb",
+      "ledger_sha256": "79c53078ea5a92decc597d92ca5d3011a8dd877a4912e68ebe44c500785276c6",
+      "args_sha256": "4feb25ccbe95876c00d983c37e1fb80668fa6bf617b4c85d85ba5aa3487982dc",
+      "field": "answer.model_summary",
+      "text": "灾前/灾后",
+      "slash_index_in_summary": 12,
+      "fields_checked": 17,
+      "s0_after_substituting_one_character": "pass"
+    },
+    {
+      "phase": "N10",
+      "id": "demo1",
+      "step": 9,
+      "utc": "2026-11-29T05:05:40.962Z",
+      "line": 10,
+      "line_sha256": "d6054156339ae03358104c424b74396372da374029ece16b8c6a504c07bf1c98",
+      "ledger_sha256": "14ae1e767501933072ec7f387c7789cea114314c2f63fc29fb985f5dba63fdbb",
+      "args_sha256": "f691d823c85a7b606dc73207c5f0de74981f8ba813e676fbc4b7aa1032c5f9a9",
+      "field": "answer.model_summary",
+      "text": "灾前/灾后",
+      "slash_index_in_summary": 4,
+      "fields_checked": 15,
+      "s0_after_substituting_one_character": "pass"
+    },
+    {
+      "phase": "N10",
+      "id": "baseR01",
+      "step": 9,
+      "utc": "2026-11-29T05:16:02.650Z",
+      "line": 10,
+      "line_sha256": "1dbf13b53d428f0c3ca5d1a25137f51f586fd46cc392e62494a189235f2b80e5",
+      "ledger_sha256": "a937ea2eb14679a5c31712cdee9eeb60900ef52b4d241bb1decab9181af04d5a",
+      "args_sha256": "a79c406086435372b6e28f2c9f55ddfcf7b1f305c8eefb5c99944697d5e6d1b5",
+      "field": "answer.model_summary",
+      "text": "灾前/灾后",
+      "slash_index_in_summary": 18,
+      "fields_checked": 15,
+      "s0_after_substituting_one_character": "pass"
+    },
+    {
+      "phase": "N10",
+      "id": "baseR01",
+      "step": 10,
+      "utc": "2026-11-29T05:16:11.009Z",
+      "line": 11,
+      "line_sha256": "ddba24494a88b7a93e4db2172519f8a17875df70404b1a91885e6cf46dbf1c8b",
+      "ledger_sha256": "a937ea2eb14679a5c31712cdee9eeb60900ef52b4d241bb1decab9181af04d5a",
+      "args_sha256": "d639b17db1f469d2174f8947a1b4e664abb4a0427278a525baec62b15cae1e13",
+      "field": "answer.model_summary",
+      "text": "灾前/灾后",
+      "slash_index_in_summary": 18,
+      "fields_checked": 15,
+      "s0_after_substituting_one_character": "pass"
+    },
+    {
+      "phase": "N10",
+      "id": "baseR02",
+      "step": 9,
+      "utc": "2026-11-29T05:18:41.328Z",
+      "line": 10,
+      "line_sha256": "d43f06ef1cf3d6514cb3d0e64279bba36c29b78822306e5433c167098887464a",
+      "ledger_sha256": "79bdb2315a2635e6050476583d37a70e79c5dc9d9ded9ae292c1e02109f70aff",
+      "args_sha256": "c1437fda2698cbf88b6787702830d643b8648e1917db912a23fb8a193eb90f6c",
+      "field": "answer.model_summary",
+      "text": "灾前/灾后",
+      "slash_index_in_summary": 18,
+      "fields_checked": 15,
+      "s0_after_substituting_one_character": "pass"
+    },
+    {
+      "phase": "N10",
+      "id": "baseS01",
+      "step": 9,
+      "utc": "2026-11-29T05:21:49.473Z",
+      "line": 10,
+      "line_sha256": "1b27e2e3ed23e8114f3a8b8c34b73f905baf83b44a8dc119e7ebb5239f078d10",
+      "ledger_sha256": "6a93d145803441111d80dd5321ba56a38964741991f3c6c5491d07938d2b60c7",
+      "args_sha256": "572aba5fe31bbea1e6f9213fedd724ef0c58b9ad62bee0abd04fa90d385535c9",
+      "field": "answer.model_summary",
+      "text": "灾前/灾后",
+      "slash_index_in_summary": 28,
+      "fields_checked": 15,
+      "s0_after_substituting_one_character": "pass"
+    },
+    {
+      "phase": "N10",
+      "id": "baseS01",
+      "step": 11,
+      "utc": "2026-11-29T05:22:06.195Z",
+      "line": 12,
+      "line_sha256": "d34e1dc4c70d5e7b55dfaea2ee9e721d320b8da15a83a1ca60bbf5fea625726d",
+      "ledger_sha256": "6a93d145803441111d80dd5321ba56a38964741991f3c6c5491d07938d2b60c7",
+      "args_sha256": "76901c1f93b6aa789aaacb24d586d2ae63b1c0bfb485a24fabc3ff9eff5887e3",
+      "field": "answer.model_summary",
+      "text": "灾前/灾后",
+      "slash_index_in_summary": 28,
+      "fields_checked": 15,
+      "s0_after_substituting_one_character": "pass"
+    },
+    {
+      "phase": "N10",
+      "id": "baseS04_time_window_other_case",
+      "step": 9,
+      "utc": "2026-11-29T05:28:39.526Z",
+      "line": 10,
+      "line_sha256": "89f144dfb8de80ab80d85c98cf924cb4151d2c64a5969edfdfc3344bd6673ff2",
+      "ledger_sha256": "bd807b4944acd79fa59faa0d9f3b5fb6cd7eac8d7819e56192954e26989d1982",
+      "args_sha256": "0b5bef2bc6f66c52258b20efa4c0063a7534fb9742a5fd0bc8e63aa8e6016d5f",
+      "field": "answer.model_summary",
+      "text": "灾前/灾后",
+      "slash_index_in_summary": 4,
+      "fields_checked": 15,
+      "s0_after_substituting_one_character": "pass"
+    },
+    {
+      "phase": "N10",
+      "id": "baseS04_time_window_other_case",
+      "step": 11,
+      "utc": "2026-11-29T05:28:59.068Z",
+      "line": 12,
+      "line_sha256": "8fdce1803864c9c03e1edeee5f2aa56aac8de463463299a27e6337efdf0ecbfd",
+      "ledger_sha256": "bd807b4944acd79fa59faa0d9f3b5fb6cd7eac8d7819e56192954e26989d1982",
+      "args_sha256": "9ccc0b7bc478c074d71bbf48c26347e2df2de3bf889a02c6dd01b14e0c44a30c",
+      "field": "answer.model_summary",
+      "text": "灾前/灾后",
+      "slash_index_in_summary": 4,
+      "fields_checked": 15,
+      "s0_after_substituting_one_character": "pass"
+    },
+    {
+      "phase": "N10",
+      "id": "regR01",
+      "step": 9,
+      "utc": "2026-11-29T05:50:50.501Z",
+      "line": 10,
+      "line_sha256": "eb85a6ee0114507f4741df5229f0095890e4dfd85e180c91466a4868d9f7260a",
+      "ledger_sha256": "d716d05651bcc0e03fc8cbf133e7f9b1027044415c87d413387d0b21073e7a65",
+      "args_sha256": "616d9064de6854fc65dfcd751ee407c098a6a4400ccfdf58d75ab113ffc32523",
+      "field": "answer.model_summary",
+      "text": "灾前/灾后",
+      "slash_index_in_summary": 4,
+      "fields_checked": 15,
+      "s0_after_substituting_one_character": "pass"
+    },
+    {
+      "phase": "N10",
+      "id": "regR01",
+      "step": 10,
+      "utc": "2026-11-29T05:51:00.667Z",
+      "line": 11,
+      "line_sha256": "9cbe8c79542673a5217f2205864e7ff0ea0d2a592947dd6d35f08311b8d6df5b",
+      "ledger_sha256": "d716d05651bcc0e03fc8cbf133e7f9b1027044415c87d413387d0b21073e7a65",
+      "args_sha256": "5a631ed2acc57b94cd2609e4dc7264f38fe621a4954610212f81b4211cec276d",
+      "field": "answer.model_summary",
+      "text": "灾前/灾后",
+      "slash_index_in_summary": 4,
+      "fields_checked": 15,
+      "s0_after_substituting_one_character": "pass"
+    },
+    {
+      "phase": "N10",
+      "id": "regR01",
+      "step": 11,
+      "utc": "2026-11-29T05:52:38.125Z",
+      "line": 12,
+      "line_sha256": "77e646d42fa5dfa3dc3b3f6144de5bb540c37972a640ea754d9cefc746afa431",
+      "ledger_sha256": "d716d05651bcc0e03fc8cbf133e7f9b1027044415c87d413387d0b21073e7a65",
+      "args_sha256": "bfbd9140b97578073e7a969f513a7ba53391262cc24c297032c339eee15ace18",
+      "field": "answer.model_summary",
+      "text": "灾前/灾后",
+      "slash_index_in_summary": 4,
+      "fields_checked": 15,
+      "s0_after_substituting_one_character": "pass"
+    },
+    {
+      "phase": "N10",
+      "id": "regR02",
+      "step": 9,
+      "utc": "2026-11-29T05:54:00.799Z",
+      "line": 10,
+      "line_sha256": "9adcfd6701450fc83f4541fea90b6661c51186989fc5796ee799911459a991e2",
+      "ledger_sha256": "b39eb9acd04ee38276e4913465a5a9dc07e57a02cce9277cb17c5be51c7e0d54",
+      "args_sha256": "4ee2fed60dc424c7827dc1505d8fb5075d9045f5d046b7f28f36f8d7d27c518c",
+      "field": "answer.model_summary",
+      "text": "灾前/灾后",
+      "slash_index_in_summary": 4,
+      "fields_checked": 15,
+      "s0_after_substituting_one_character": "pass"
+    },
+    {
+      "phase": "N10",
+      "id": "regS01",
+      "step": 9,
+      "utc": "2026-11-29T05:56:56.760Z",
+      "line": 10,
+      "line_sha256": "4d711ca8a2f85b125ff2bd45f8c75d8dcf9be984ac5346a00b4d4c9eb66fcfa8",
+      "ledger_sha256": "49201dffd1549de6873d33df4003ae98568983eb5a6014df8b6b33191bb2892c",
+      "args_sha256": "3c4ccca64686174a02c7cd461863b39b04b8874d47debfe4c6632cd010813f2d",
+      "field": "answer.model_summary",
+      "text": "灾前/灾后",
+      "slash_index_in_summary": 4,
+      "fields_checked": 15,
+      "s0_after_substituting_one_character": "pass"
+    },
+    {
+      "phase": "N11",
+      "id": "diag1",
+      "step": 9,
+      "utc": "2026-11-29T08:44:00.909Z",
+      "line": 10,
+      "line_sha256": "bbf84f76257e57efea4a23a0172a018df059d187b6d15f0ac2519b6c55556c8e",
+      "ledger_sha256": "63733cccdc16e5b3781ae76147a67036b7f37733cf9a89dd239a258b90954f89",
+      "args_sha256": "af565445fcb351dd3c08f933d0bd306b44780d1f45dd5a24c6eebdaea9cb1c10",
+      "field": "answer.model_summary",
+      "text": "灾前/灾后",
+      "slash_index_in_summary": 4,
+      "fields_checked": 15,
+      "s0_after_substituting_one_character": "pass"
+    },
+    {
+      "phase": "N11",
+      "id": "diag1",
+      "step": 10,
+      "utc": "2026-11-29T08:44:03.915Z",
+      "line": 11,
+      "line_sha256": "34a789f4ce6858ee5f1b08092d4587aec703a9061d7d9c033551f5977d233d05",
+      "ledger_sha256": "63733cccdc16e5b3781ae76147a67036b7f37733cf9a89dd239a258b90954f89",
+      "args_sha256": "af565445fcb351dd3c08f933d0bd306b44780d1f45dd5a24c6eebdaea9cb1c10",
+      "field": "answer.model_summary",
+      "text": "灾前/灾后",
+      "slash_index_in_summary": 4,
+      "fields_checked": 15,
+      "s0_after_substituting_one_character": "pass"
+    }
+  ],
+  "accepted_controls": [
+    {
+      "phase": "N10",
+      "id": "baseR01",
+      "step": 11,
+      "utc": "2026-11-29T05:16:25.402Z",
+      "line": 12,
+      "line_sha256": "df37944c091f03a7a33d94a7014ff73dd3e24dae70f0db4a9bc881a9b50199e9",
+      "ledger_sha256": "a937ea2eb14679a5c31712cdee9eeb60900ef52b4d241bb1decab9181af04d5a",
+      "args_sha256": "e0f5dbca89e4d61e16ab1badbba4759431d0dcb27ae35fe34374a7dc17330292",
+      "excerpt": "灾前与灾后",
+      "verdict": "accepted",
+      "previous_rejections": 2,
+      "all_previous_numeric_fields_identical": true,
+      "all_previous_evidence_identical": true
+    },
+    {
+      "phase": "N10",
+      "id": "baseR02",
+      "step": 10,
+      "utc": "2026-11-29T05:18:45.846Z",
+      "line": 11,
+      "line_sha256": "6902b4c2510036205130e39d2783b31c68e6a9293eabe7961f1765044e7f7c26",
+      "ledger_sha256": "79bdb2315a2635e6050476583d37a70e79c5dc9d9ded9ae292c1e02109f70aff",
+      "args_sha256": "ca76d33e5fc294887c2952ce7fec833e77f51dd33b5a235a6cc6ce0bf716150f",
+      "excerpt": "灾前灾后",
+      "verdict": "accepted",
+      "previous_rejections": 1,
+      "all_previous_numeric_fields_identical": true,
+      "all_previous_evidence_identical": true
+    }
+  ]
+}

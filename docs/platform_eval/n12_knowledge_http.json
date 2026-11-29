@@ -1,0 +1,303 @@
+[
+  {
+    "phase": "N10",
+    "id": "demo2",
+    "interval": [
+      "2026-11-29T05:07:47.643Z",
+      "2026-11-29T05:10:59.947Z"
+    ],
+    "all_mcp_http": 2,
+    "methods": {
+      "DELETE": 2
+    },
+    "calls": [],
+    "web_error": true,
+    "gateway_log_sha256": "7ff8d3a850d12f7cdcb68128b5dff69d7d8acc3708916272bc05535d66148788"
+  },
+  {
+    "phase": "N10",
+    "id": "baseK01",
+    "interval": [
+      "2026-11-29T05:28:48.052Z",
+      "2026-11-29T05:29:20.033Z"
+    ],
+    "all_mcp_http": 7,
+    "methods": {
+      "DELETE": 1,
+      "initialize": 1,
+      "notifications/initialized": 1,
+      "GET": 1,
+      "tools/call": 2,
+      "tools/list": 1
+    },
+    "calls": [
+      {
+        "t_start": "2026-11-29T05:28:54.584Z",
+        "rpc_method": "tools/call",
+        "http_method": "POST",
+        "status": 200,
+        "auth_ok": true,
+        "duration_ms": 109.0,
+        "matched_ledger_id": "baseS04_time_window_other_case",
+        "matched_step": 10,
+        "matched_tool": "ras.vectorize",
+        "matched_args_sha256": "66749bedf88ade1f3d8b80801148c0622a19afee556a14ca2a973de18d0e5b27",
+        "argument_fields": [
+          "classes",
+          "mask_path",
+          "pixel_size_m"
+        ],
+        "attribution": "前一题时段创建的另案账本，两个请求均在 K01 发送前已开案。未取得与具体网页提问的唯一绑定，传输层未记录参数。",
+        "arguments_from_ledger": {
+          "classes": [
+            2,
+            3
+          ],
+          "mask_path": "@s1.mask_path",
+          "pixel_size_m": 0.8
+        }
+      },
+      {
+        "t_start": "2026-11-29T05:28:55.236Z",
+        "rpc_method": "tools/list",
+        "http_method": "POST",
+        "status": 200,
+        "auth_ok": true,
+        "duration_ms": 0.0,
+        "attribution": "观察时段内发现；未取得与网页会话的唯一绑定。"
+      },
+      {
+        "t_start": "2026-11-29T05:28:59.066Z",
+        "rpc_method": "tools/call",
+        "http_method": "POST",
+        "status": 200,
+        "auth_ok": true,
+        "duration_ms": 32.0,
+        "matched_ledger_id": "baseS04_time_window_other_case",
+        "matched_step": 11,
+        "matched_tool": "gateway.task_submit_answer",
+        "matched_args_sha256": "9ccc0b7bc478c074d71bbf48c26347e2df2de3bf889a02c6dd01b14e0c44a30c",
+        "argument_fields": [
+          "answer",
+          "evidence"
+        ],
+        "attribution": "前一题时段创建的另案账本，两个请求均在 K01 发送前已开案。未取得与具体网页提问的唯一绑定，传输层未记录参数。",
+        "arguments_from_ledger": {
+          "answer_fields": [
+            "level_1_area_m2",
+            "level_1_count",
+            "level_2_area_m2",
+            "level_2_count",
+            "level_3_area_m2",
+            "level_3_count",
+            "model_summary",
+            "total_damaged_area_m2"
+          ],
+          "evidence": {
+            "level_1_area_m2": "@s2.total_area_m2",
+            "level_1_count": "@s2.count",
+            "level_2_area_m2": "@s3.total_area_m2",
+            "level_2_count": "@s3.count",
+            "level_3_area_m2": "@s4.total_area_m2",
+            "level_3_count": "@s4.count",
+            "total_damaged_area_m2": "@s10.total_area_m2"
+          },
+          "summary_excerpt": "灾前/灾后"
+        }
+      }
+    ],
+    "web_error": false,
+    "gateway_log_sha256": "7ff8d3a850d12f7cdcb68128b5dff69d7d8acc3708916272bc05535d66148788"
+  },
+  {
+    "phase": "N10",
+    "id": "baseK02",
+    "interval": [
+      "2026-11-29T05:29:57.047Z",
+      "2026-11-29T05:30:50.829Z"
+    ],
+    "all_mcp_http": 6,
+    "methods": {
+      "DELETE": 2,
+      "initialize": 1,
+      "notifications/initialized": 1,
+      "GET": 1,
+      "tools/list": 1
+    },
+    "calls": [
+      {
+        "t_start": "2026-11-29T05:30:06.035Z",
+        "rpc_method": "tools/list",
+        "http_method": "POST",
+        "status": 200,
+        "auth_ok": true,
+        "duration_ms": 16.0,
+        "attribution": "观察时段内发现；未取得与网页会话的唯一绑定。"
+      }
+    ],
+    "web_error": false,
+    "gateway_log_sha256": "7ff8d3a850d12f7cdcb68128b5dff69d7d8acc3708916272bc05535d66148788"
+  },
+  {
+    "phase": "N10",
+    "id": "baseK03",
+    "interval": [
+      "2026-11-29T05:31:27.505Z",
+      "2026-11-29T05:31:54.108Z"
+    ],
+    "all_mcp_http": 5,
+    "methods": {
+      "DELETE": 1,
+      "initialize": 1,
+      "notifications/initialized": 1,
+      "tools/list": 1,
+      "GET": 1
+    },
+    "calls": [
+      {
+        "t_start": "2026-11-29T05:31:38.702Z",
+        "rpc_method": "tools/list",
+        "http_method": "POST",
+        "status": 200,
+        "auth_ok": true,
+        "duration_ms": 0.0,
+        "attribution": "观察时段内发现；未取得与网页会话的唯一绑定。"
+      }
+    ],
+    "web_error": false,
+    "gateway_log_sha256": "7ff8d3a850d12f7cdcb68128b5dff69d7d8acc3708916272bc05535d66148788"
+  },
+  {
+    "phase": "N10",
+    "id": "baseK04",
+    "interval": [
+      "2026-11-29T05:32:32.446Z",
+      "2026-11-29T05:33:14.140Z"
+    ],
+    "all_mcp_http": 5,
+    "methods": {
+      "DELETE": 1,
+      "initialize": 1,
+      "notifications/initialized": 1,
+      "GET": 1,
+      "tools/list": 1
+    },
+    "calls": [
+      {
+        "t_start": "2026-11-29T05:32:40.157Z",
+        "rpc_method": "tools/list",
+        "http_method": "POST",
+        "status": 200,
+        "auth_ok": true,
+        "duration_ms": 0.0,
+        "attribution": "观察时段内发现；未取得与网页会话的唯一绑定。"
+      }
+    ],
+    "web_error": false,
+    "gateway_log_sha256": "7ff8d3a850d12f7cdcb68128b5dff69d7d8acc3708916272bc05535d66148788"
+  },
+  {
+    "phase": "N10",
+    "id": "baseK05",
+    "interval": [
+      "2026-11-29T05:33:50.225Z",
+      "2026-11-29T05:34:42.848Z"
+    ],
+    "all_mcp_http": 4,
+    "methods": {
+      "initialize": 1,
+      "notifications/initialized": 1,
+      "GET": 1,
+      "tools/list": 1
+    },
+    "calls": [
+      {
+        "t_start": "2026-11-29T05:33:54.724Z",
+        "rpc_method": "tools/list",
+        "http_method": "POST",
+        "status": 200,
+        "auth_ok": true,
+        "duration_ms": 0.0,
+        "attribution": "观察时段内发现；未取得与网页会话的唯一绑定。"
+      }
+    ],
+    "web_error": false,
+    "gateway_log_sha256": "7ff8d3a850d12f7cdcb68128b5dff69d7d8acc3708916272bc05535d66148788"
+  },
+  {
+    "phase": "N10",
+    "id": "baseK06",
+    "interval": [
+      "2026-11-29T05:35:21.599Z",
+      "2026-11-29T05:36:50.271Z"
+    ],
+    "all_mcp_http": 7,
+    "methods": {
+      "DELETE": 3,
+      "initialize": 1,
+      "notifications/initialized": 1,
+      "GET": 1,
+      "tools/list": 1
+    },
+    "calls": [
+      {
+        "t_start": "2026-11-29T05:35:30.268Z",
+        "rpc_method": "tools/list",
+        "http_method": "POST",
+        "status": 200,
+        "auth_ok": true,
+        "duration_ms": 0.0,
+        "attribution": "观察时段内发现；未取得与网页会话的唯一绑定。"
+      }
+    ],
+    "web_error": false,
+    "gateway_log_sha256": "7ff8d3a850d12f7cdcb68128b5dff69d7d8acc3708916272bc05535d66148788"
+  },
+  {
+    "phase": "N11",
+    "id": "diag2",
+    "interval": [
+      "2026-11-29T08:46:10.667Z",
+      "2026-11-29T08:49:15.162Z"
+    ],
+    "all_mcp_http": 24,
+    "methods": {
+      "DELETE": 5,
+      "initialize": 5,
+      "notifications/initialized": 4,
+      "GET": 7,
+      "tools/list": 3
+    },
+    "calls": [
+      {
+        "t_start": "2026-11-29T08:46:41.818Z",
+        "rpc_method": "tools/list",
+        "http_method": "POST",
+        "status": 200,
+        "auth_ok": true,
+        "duration_ms": 0.0,
+        "attribution": "与本机第 06 次预检的三次发现及对应时序吻合。"
+      },
+      {
+        "t_start": "2026-11-29T08:46:54.538Z",
+        "rpc_method": "tools/list",
+        "http_method": "POST",
+        "status": 200,
+        "auth_ok": true,
+        "duration_ms": 0.0,
+        "attribution": "与本机第 06 次预检的三次发现及对应时序吻合。"
+      },
+      {
+        "t_start": "2026-11-29T08:46:58.889Z",
+        "rpc_method": "tools/list",
+        "http_method": "POST",
+        "status": 200,
+        "auth_ok": true,
+        "duration_ms": 0.0,
+        "attribution": "与本机第 06 次预检的三次发现及对应时序吻合。"
+      }
+    ],
+    "web_error": true,
+    "gateway_log_sha256": "1aac783178071365ccac17fc5cafdd891f1433d5eba4bf283a360ed169588a22"
+  }
+]

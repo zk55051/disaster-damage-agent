@@ -1,0 +1,234 @@
+{
+  "scope": "local_runner",
+  "model": "deepseek-flash",
+  "thinking": "disabled",
+  "max_tokens": 4096,
+  "temperature": 0,
+  "top_p": 1,
+  "tool_definitions_sha256": "23275b64d7a0a8fb510530955e134f8072bf3655c6a7613ed3251be3a8c6c6ca",
+  "preflight_sha256": "bdb2e3c95084321f967bb9b5b338a48f62c7986b887d465e86e65767b4ef1093",
+  "runner_sha256": "7b21df9db94ced86c9ba2263a456cc1ef3c0bbc0cb74e1dfecf176bcea73a148",
+  "owner_sha256": "6b064f2f847b9490521a93718381520596b5b16ea5feeb5329011917c63c87bf",
+  "estimated_usd": "0.1619529",
+  "actual_billed_usd": null,
+  "estimated_input_usd_per_million": "0.30",
+  "estimated_output_usd_per_million": "1.20",
+  "owner_terminated_children": true,
+  "loopback_port_closed": true,
+  "public_tunnel_started": false,
+  "closure_sha256": "ae1ad9c46c8748592f69a10765c16015c9d3eef2dd40d7a7db08aed96d62bc37",
+  "runs": [
+    {
+      "prompt": "v2",
+      "case": "santa-rosa",
+      "id": "R01",
+      "prompt_sha256": "8422d472cb6774f0751a3e5759a626e179d18848f6a6bd39a2b0bef84766736f",
+      "sent_utc": "2026-11-29T09:19:19.584210+00:00",
+      "terminal_utc": "2026-11-29T09:20:53.859311+00:00",
+      "elapsed_s": 94.265,
+      "model_calls": 25,
+      "gateway_calls": 31,
+      "e05_count": 22,
+      "e05_steps": [
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30
+      ],
+      "accepted": false,
+      "complete_report": false,
+      "measurements": {},
+      "returned_local_link_marker": false,
+      "terminal_reply": false,
+      "submit_s": null,
+      "prompt_tokens": 211909,
+      "completion_tokens": 8930,
+      "estimated_usd": "0.0742887",
+      "session_state": "aborted",
+      "calls_sha256": "8281b58778ce7e8bd0ca5a031b48b22e621b19bdfd8726af37875872f40d0c5b",
+      "result_sha256": "b2b463e1b54227baea7c20e17b685656f2df7ef8f21f71444e70c2fd75c2c0c1",
+      "reference_sha256": "918c5c96af31fda921421c48614b398a0ef92f983b98bb22b0bd19fb6b2ae9a5",
+      "receipt_sha256": null
+    },
+    {
+      "prompt": "v2",
+      "case": "florence",
+      "id": "R02",
+      "prompt_sha256": "8422d472cb6774f0751a3e5759a626e179d18848f6a6bd39a2b0bef84766736f",
+      "sent_utc": "2026-11-29T09:20:58.002835+00:00",
+      "terminal_utc": "2026-11-29T09:22:40.249489+00:00",
+      "elapsed_s": 102.25,
+      "model_calls": 25,
+      "gateway_calls": 31,
+      "e05_count": 22,
+      "e05_steps": [
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30
+      ],
+      "accepted": false,
+      "complete_report": false,
+      "measurements": {},
+      "returned_local_link_marker": false,
+      "terminal_reply": false,
+      "submit_s": null,
+      "prompt_tokens": 210037,
+      "completion_tokens": 8772,
+      "estimated_usd": "0.0735375",
+      "session_state": "aborted",
+      "calls_sha256": "8c1029f113da7b4802fa76183c10be8e395c954d25ad8e9799aefe11bd16eac8",
+      "result_sha256": "bda521ee6b26f400339aba1fa1775b94a6b93390803a0a7d2335337ffea85b0b",
+      "reference_sha256": "9f9715d97d95275f8aac3751f515c0b9e2304aeebe4226c9720bca7fae1d237e",
+      "receipt_sha256": null
+    },
+    {
+      "prompt": "v3",
+      "case": "santa-rosa",
+      "id": "R01",
+      "prompt_sha256": "994e9ba3a0d0a83133df8c2cafe003b9c2420e24944cefb09b04faa8b1490860",
+      "sent_utc": "2026-11-29T09:22:43.670061+00:00",
+      "terminal_utc": "2026-11-29T09:23:48.980137+00:00",
+      "elapsed_s": 65.312,
+      "model_calls": 5,
+      "gateway_calls": 10,
+      "e05_count": 0,
+      "e05_steps": [],
+      "accepted": true,
+      "complete_report": true,
+      "measurements": {
+        "level_1_area_m2": {
+          "value": 86122.88000000002,
+          "ref": "@s5.area_m2"
+        },
+        "level_1_count": {
+          "value": 121,
+          "ref": "@s2.count"
+        },
+        "level_2_area_m2": {
+          "value": 814.7200000000001,
+          "ref": "@s6.area_m2"
+        },
+        "level_2_count": {
+          "value": 1,
+          "ref": "@s3.count"
+        },
+        "level_3_area_m2": {
+          "value": 39292.16000000001,
+          "ref": "@s7.area_m2"
+        },
+        "level_3_count": {
+          "value": 49,
+          "ref": "@s4.count"
+        },
+        "total_damaged_area_m2": {
+          "value": 40106.880000000005,
+          "ref": "@s8.area_m2"
+        }
+      },
+      "returned_local_link_marker": true,
+      "terminal_reply": true,
+      "submit_s": 62.89,
+      "prompt_tokens": 16357,
+      "completion_tokens": 1773,
+      "estimated_usd": "0.0070347",
+      "session_state": "closed",
+      "calls_sha256": "f9bde0c8f7c34347ffdfa91e679f35b85d70e82e7af9e1c459323b5e995bb8b1",
+      "result_sha256": "1a703f2137c52e0473030dd74f61df92409c348c771de00b2baf8dc2bbee5ddb",
+      "reference_sha256": "918c5c96af31fda921421c48614b398a0ef92f983b98bb22b0bd19fb6b2ae9a5",
+      "receipt_sha256": "8871d44bd792262ddd0850dfa525db77fdfe2447f98c7e859fbb6adfc2dafdbc"
+    },
+    {
+      "prompt": "v3",
+      "case": "florence",
+      "id": "R02",
+      "prompt_sha256": "994e9ba3a0d0a83133df8c2cafe003b9c2420e24944cefb09b04faa8b1490860",
+      "sent_utc": "2026-11-29T09:23:49.053858+00:00",
+      "terminal_utc": "2026-11-29T09:24:43.053805+00:00",
+      "elapsed_s": 54.0,
+      "model_calls": 5,
+      "gateway_calls": 10,
+      "e05_count": 0,
+      "e05_steps": [],
+      "accepted": true,
+      "complete_report": true,
+      "measurements": {
+        "level_1_area_m2": {
+          "value": 7293.440000000001,
+          "ref": "@s5.area_m2"
+        },
+        "level_1_count": {
+          "value": 20,
+          "ref": "@s2.count"
+        },
+        "level_2_area_m2": {
+          "value": 5982.720000000001,
+          "ref": "@s6.area_m2"
+        },
+        "level_2_count": {
+          "value": 2,
+          "ref": "@s3.count"
+        },
+        "level_3_area_m2": {
+          "value": 0.0,
+          "ref": "@s7.area_m2"
+        },
+        "level_3_count": {
+          "value": 0,
+          "ref": "@s4.count"
+        },
+        "total_damaged_area_m2": {
+          "value": 5982.720000000001,
+          "ref": "@s8.area_m2"
+        }
+      },
+      "returned_local_link_marker": true,
+      "terminal_reply": true,
+      "submit_s": 51.235,
+      "prompt_tokens": 16388,
+      "completion_tokens": 1813,
+      "estimated_usd": "0.0070920",
+      "session_state": "closed",
+      "calls_sha256": "2c2c11a6aba67f52097f4d7ddb27805c48382a937095278e8f43a15b1863da6b",
+      "result_sha256": "eed23a9b764206680b7cc35718becd460ab6a07be6016ec26aa5906cf909ba8b",
+      "reference_sha256": "9f9715d97d95275f8aac3751f515c0b9e2304aeebe4226c9720bca7fae1d237e",
+      "receipt_sha256": "b861deb9a4c414912f4603ce9050ee7579121f2ae50329633f318cdbc860976b"
+    }
+  ]
+}

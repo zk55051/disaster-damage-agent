@@ -180,7 +180,7 @@
 
 **分类统计须逐项核对类别参数和原始回执步骤。** N14 的四个面积节点均在画布绑定了分类，网关实际收到的请求却全部遗漏分类键。首次执行成功，其余三次按 §7.5 重放，控制台七个统计工具的错误标记均为 false，汇总代码仍拒绝重复步骤。以后逐项核查节点绑定、原始请求键及值类型、`executed`、重放来源和回执步骤。云端只显示通用异常时，用当次原始回执在未超时的条件下重放，保留原因尚未确定的平台行为。调试未受理时按发布条件停止，分别记录正式发送数和关闭后的实际版本。[云端复测](../../prep/N14/D/window-retest/debug-florence-02.json) · [离线复核与指纹](../../prep/N14/D/window-retest/aggregate-replay.json) · [关窗读回](../../prep/N14/D/window-retest/channel-closed.json)
 
-**工作流 MCP 节点可能无法正确传递「具体类型或 null」的可选字段。** N14 的可选数值被传为字符串，独立资产改报纯 number 并重建节点后，同案三次收到数值。声明为整数数组的矢量化分类正常到达，声明为「整数数组或 null」的面积分类四次均缺键。面积遗漏与该描述的因果关系仍待同案复测。工作流专用工具描述应保留字段可省略的约定，只列具体类型。同步后重新打开节点核实资产、字段类型和全部绑定，再逐次比对网关实收的参数类型、类别值与回执步骤。[原始五工具描述](../../prep/N14/D/window-retest/tool-definitions.json) · [独立资产字段读回](../../prep/N14/D/window-retest/asset-discovery.json) · [两次 Florence 调试及账本](codex_reports/N14.md#d--正式网页)
+**工作流 MCP 节点可能无法正确传递「具体类型或 null」的可选字段。** N14 的可选数值被传为字符串，独立资产改报纯 number 并重建节点后，同案三次收到数值。声明为整数数组的矢量化分类正常到达，声明为「整数数组或 null」的面积分类四次均缺键。面积描述改为可选整数数组并重建节点后，同一 Florence 案的四次调用均收到各自整数数组，回执指向四个独立步骤。Santa Rosa 也复现了该结果。工作流专用工具描述应保留字段可省略的约定，只列具体类型。同步后重新打开节点核实资产、字段类型和全部绑定，再逐次比对网关实收的参数类型、类别值与回执步骤。[原始五工具描述](../../prep/N14/D/window-retest/tool-definitions.json) · [独立资产字段读回](../../prep/N14/D/window-retest/asset-discovery.json) · [此前的 Florence 调试](codex_reports/N14.md#d--正式网页) · [本轮 Florence 实收类别与回执](../../prep/N14/D/area-retest/debug-florence-verification.json) · [Santa Rosa 复核](../../prep/N14/D/area-retest/debug-santa-rosa-verification.json)
 
 ## 12. 正式业务、证据页与性能口径
 

@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 def build_listing_server(config, contracts) -> Server:
     server = Server("ddagent")
     tools = public_tools(config, contracts)
-    workflow_tools = (public_tools(config, contracts, workflow_vector_number=True)
+    workflow_tools = (public_tools(config, contracts, workflow_view=True)
                       if config.product is not None else None)
 
     @server.list_tools()

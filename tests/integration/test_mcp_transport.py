@@ -1,6 +1,6 @@
 """N04: real gateway process, GET stream refusal, stateless mode and runtime-order probe."""
 
-import copy
+import hashlib
 import json
 
 import anyio
@@ -52,27 +52,42 @@ async def create_session(gateway, run):
     {"demo": True, "mcp": {"expose_tools": ["task_open", "seg_building_damage", "ras_vectorize",
                                              "ras_area", "task_submit_answer"]}},
 ], indirect=True)
-async def test_workflow_discovery_changes_only_optional_vector_scale(gateway_process):
+async def test_workflow_discovery_changes_only_optional_area_classes_and_vector_scale(gateway_process):
     g = gateway_process
-    async with httpx.AsyncClient(headers=g.agent, trust_env=False, timeout=20) as http:
-        async with streamable_http_client(g.url + "/mcp", http_client=http) as streams:
-            async with ClientSession(*streams[:2]) as client:
-                await client.initialize()
+    product = load_gateway(g.config).product is not None
+    async with httpx.AsyncClient(base_url=g.url, headers={**g.agent, **ACCEPT}, trust_env=False) as http:
+        init = await http.post("/mcp", json=INIT)
+        init.raise_for_status()
+        http.headers["Mcp-Session-Id"] = init.headers["Mcp-Session-Id"]
+        http.headers["MCP-Protocol-Version"] = INIT["params"]["protocolVersion"]
 
-                async def listing():
-                    return {tool.name: tool.model_dump() for tool in (await client.list_tools()).tools}
+        async def listing(view=None):
+            headers = {} if view is None else {"X-DDA-Tool-View": view}
+            # A fixed JSON-RPC id makes the complete response body byte-comparable.
+            reply = await http.post("/mcp", headers=headers, json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+            reply.raise_for_status()
+            return reply.content
 
-                original = await listing()
-                assert len(original) == 5
-                expected_listing = copy.deepcopy(original)
-                schema = expected_listing["ras_vectorize"]["inputSchema"]
-                assert "anyOf" in schema["properties"]["pixel_size_m"] and "pixel_size_m" not in schema["required"]
-                if load_gateway(g.config).product:
-                    schema["properties"]["pixel_size_m"] = {"type": "number"}
-                http.headers["X-DDA-Tool-View"] = "workflow-vector-number"
-                assert await listing() == expected_listing
-                del http.headers["X-DDA-Tool-View"]
-                assert await listing() == original
+        original = await listing()
+        # Raw default responses from the product and demo gateways at f882496.
+        baseline = ("b15ad8f716acb2b0096d8c10aababb55c86522e80cae23be1bc8fc60e77e1c39" if product else
+                    "e9fd3e4b99199da279786e1d9337164cff96d55f71627c3f0e90cbff37f1f519")
+        assert hashlib.sha256(original).hexdigest() == baseline
+        expected_body = json.loads(original)
+        schemas = {t["name"]: t["inputSchema"] for t in expected_body["result"]["tools"]}
+        for alias, field, concrete in [
+            ("ras_area", "classes", {"type": "array", "items": {"type": "integer"}}),
+            ("ras_vectorize", "pixel_size_m", {"type": "number"}),
+        ]:
+            schema = schemas[alias]
+            assert field not in schema["required"]
+            assert "anyOf" in schema["properties"][field]
+            if product:
+                schema["properties"][field] = concrete
+        expected_bytes = json.dumps(expected_body, ensure_ascii=False, separators=(",", ":")).encode()
+        assert await listing("workflow-vector-number") == expected_bytes
+        assert await listing("unrecognized") == original
+        assert await listing() == original
 
 
 @pytest.mark.parametrize("gateway_process,allow", [({}, "POST, DELETE"), (STATELESS, "POST")],

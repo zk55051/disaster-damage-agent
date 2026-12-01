@@ -10,6 +10,7 @@ from ddagent.guards.pre import schema_for
 HANDLE_DESCRIPTION = ("File parameters take handles (e.g. @in.pre_image.image_path, "
                       "@s0.mask_path); returned files are handles too.")
 JSON_TEXT = "传 JSON 文本 (JSON text); the server attempts JSON decoding before strict validation."
+WORKFLOW_TOOLS = {"task_open", "seg_building_damage", "ras_vectorize", "ras_area", "task_submit_answer"}
 
 
 def strict_schemas(contracts: Contracts, demo_enabled: bool) -> tuple[dict, dict]:
@@ -102,7 +103,18 @@ def decode_compat(value, schema: dict):
     return value
 
 
-def public_tools(config: GatewayConfig, contracts: Contracts, *, workflow_vector_number: bool = False):
+def _workflow_optional_types(schema: dict) -> None:
+    """N14 discovery uses the concrete branch of optional nullable parameters."""
+    for name, field in schema["properties"].items():
+        options = field.get("anyOf", [])
+        if name in schema["required"] or len(options) != 2 or {"type": "null"} not in options:
+            continue
+        concrete = nonnull_schema(field)
+        if isinstance(concrete.get("type"), str):
+            schema["properties"][name] = concrete
+
+
+def public_tools(config: GatewayConfig, contracts: Contracts, *, workflow_view: bool = False):
     from mcp import types
 
     dora, gateway = strict_schemas(contracts, config.demo.enabled)
@@ -123,9 +135,7 @@ def public_tools(config: GatewayConfig, contracts: Contracts, *, workflow_vector
         schema["additionalProperties"] = False
         if config.mcp.schema_profile == "compat":
             schema = compat_schema(schema)
-        if workflow_vector_number and alias == "ras_vectorize" and "pixel_size_m" not in schema["required"]:
-            scale = nonnull_schema(schema["properties"].get("pixel_size_m", {}))
-            if scale.get("type") == "number":
-                schema["properties"]["pixel_size_m"] = scale
+        if workflow_view and config.product is not None and alias in WORKFLOW_TOOLS:
+            _workflow_optional_types(schema)
         tools.append(types.Tool(name=alias, description=descriptions[alias], inputSchema=schema))
     return tools

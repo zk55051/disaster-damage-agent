@@ -3,12 +3,38 @@
 import json
 
 import httpx
+import numpy as np
 import pytest
+import rasterio
 
 from ddagent.gateway.executor import Executor
 from ddagent.gateway.sessions import NewSession
 
 SEG = {"pre_image_path": "@in.pre_image.image_path", "post_image_path": "@in.post_image.image_path"}
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("group", ["G1", "G2"])
+async def test_area_without_classes_preserves_profile_behavior(answer_gateway, group):
+    c = answer_gateway
+    state = await c.create(group)
+    seg = await c.call(state, "seg_building_damage", **SEG)
+    assert seg["status"] == "ok"
+    mask = seg["result"]["mask_path"]
+    area = await c.call(state, "ras_area", mask_path=mask, pixel_size_m=.3)
+    call = c.store.calls[state.session][-1]
+    assert "classes" not in call.llm_raw_args
+    if group == "G2":
+        assert area["status"] == "rejected" and area["error"]["code"] == "E-02"
+        assert call.guard_events[-1].check == "P5" and not call.executed
+    else:
+        assert area["status"] == "ok" and call.executed
+        with rasterio.open(c.store.artifacts[state.session][mask].path) as src:
+            values = src.read(1)
+        assert 0 in values and len(np.unique(values)) > 2
+        count = np.count_nonzero(values)
+        assert area["result"]["pixel_count"] == count
+        assert area["result"]["area_m2"] == pytest.approx(count * .3 ** 2)
 
 
 @pytest.mark.anyio

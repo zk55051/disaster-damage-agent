@@ -1,0 +1,4558 @@
+{
+  "unit": "second",
+  "clock": "UTC",
+  "window_request_fields": [
+    "gateway_log_line",
+    "t_start",
+    "method",
+    "duration_ms"
+  ],
+  "method_abbreviations": {
+    "initialize": "init",
+    "notifications/initialized": "ready",
+    "tools/list": "list",
+    "tools/call": "call"
+  },
+  "source_logs": {
+    "N08": {
+      "path": "prep/N08/D/resume03/logs/gateway.log",
+      "sha256": "0be4a688dafd50e5087cc282dbe609e0e1bb2569d2935d16d7c19cdfc42e712f",
+      "mcp_http_total": 139
+    },
+    "N10": {
+      "path": "prep/N10/C/window_20261129_1121/logs/gateway.log",
+      "sha256": "7ff8d3a850d12f7cdcb68128b5dff69d7d8acc3708916272bc05535d66148788",
+      "mcp_http_total": 806
+    },
+    "N11": {
+      "path": "prep/N11/C/window_20261129_1508/logs/gateway.log",
+      "sha256": "1aac783178071365ccac17fc5cafdd891f1433d5eba4bf283a360ed169588a22",
+      "mcp_http_total": 217
+    },
+    "N12": {
+      "path": "prep/N12/C/window_20261129_1751/logs/gateway.log",
+      "sha256": "538e51cc92c02ffd178f4feebc794fed137a025a7ec0d0f1cae1d2221d0da749",
+      "mcp_http_total": 202
+    }
+  },
+  "rows": [
+    {
+      "campaign": "N08",
+      "id": "santa-rosa",
+      "web_error": false,
+      "thinking_setting": false,
+      "thinking_status_ever_observed": true,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [
+        {
+          "utc_seen_by": "2026-11-28T04:51:39.740Z",
+          "kind": "thinking_status",
+          "visible_excerpt": "正在深度思考",
+          "browser_tool_text_blocks_sha256": "91e2fd5cf9329fe30aaba1380ec475f0f66e21cd0f15854e9e1ed6eed866ec88"
+        },
+        {
+          "utc_seen_by": "2026-11-28T04:52:39.143Z",
+          "kind": "thinking_status",
+          "visible_excerpt": "已深度思考",
+          "browser_tool_text_blocks_sha256": "4b00668f5197e85af6e8a0bb430fdf7c1c5e0d22830a13ff2cf7c757ac91c620"
+        }
+      ],
+      "sent_utc": "2026-11-28T04:50:47.218Z",
+      "terminal_observed_by_utc": "2026-11-28T04:53:34.275Z",
+      "archive_capture_utc": "2026-11-28T04:53:34.275Z",
+      "terminal_upper_s": 167.057,
+      "attribution": "ledger_sequence",
+      "matched_calls_file_sha256": "149e2ff961e14a64d8f54c3f1fb9e65eb349adf8a92275e7aa733b77195a7c9f",
+      "web_receipt_path": "prep/N08/D/resume03/santa-rosa/formal-evidence.json",
+      "web_receipt_sha256": "1181b63bd8d51158da009985c4b16a89075e5326582fcd0752b437b2bed584d4",
+      "screenshot_sha256": "18c30f4ca9ab4d39ebff2d95eaa24e15e1f5fa51e35c2ef816ea95b3886ef2f8",
+      "transport_h8": "93e83145",
+      "session_timing": {
+        "count": 14,
+        "send_to_first_s": 18.917,
+        "max_start_gap_s": 51.91,
+        "max_gap_log_lines": [
+          321,
+          325
+        ],
+        "last_start_to_terminal_s": 50.969,
+        "last_response_end_to_terminal_s": 46.375
+      },
+      "session_request_log_lines": [
+        304,
+        306,
+        310,
+        312,
+        316,
+        321,
+        325,
+        330,
+        334,
+        338,
+        342,
+        346,
+        350,
+        354
+      ],
+      "all_interval_timing": {
+        "count": 14,
+        "send_to_first_s": 18.917,
+        "max_start_gap_s": 51.91,
+        "max_gap_log_lines": [
+          321,
+          325
+        ],
+        "last_start_to_terminal_s": 50.969,
+        "last_response_end_to_terminal_s": 46.375
+      },
+      "interval_requests": [
+        [
+          304,
+          "2026-11-28T04:51:06.135Z",
+          "init",
+          15.0
+        ],
+        [
+          306,
+          "2026-11-28T04:51:07.170Z",
+          "ready",
+          0.0
+        ],
+        [
+          310,
+          "2026-11-28T04:51:09.478Z",
+          "list",
+          0.0
+        ],
+        [
+          312,
+          "2026-11-28T04:51:10.250Z",
+          "GET",
+          0.0
+        ],
+        [
+          316,
+          "2026-11-28T04:51:13.690Z",
+          "call",
+          4016.0
+        ],
+        [
+          321,
+          "2026-11-28T04:51:20.660Z",
+          "call",
+          49016.0
+        ],
+        [
+          325,
+          "2026-11-28T04:52:12.570Z",
+          "call",
+          609.0
+        ],
+        [
+          330,
+          "2026-11-28T04:52:15.094Z",
+          "call",
+          109.0
+        ],
+        [
+          334,
+          "2026-11-28T04:52:16.889Z",
+          "call",
+          468.0
+        ],
+        [
+          338,
+          "2026-11-28T04:52:18.110Z",
+          "call",
+          375.0
+        ],
+        [
+          342,
+          "2026-11-28T04:52:36.781Z",
+          "call",
+          47.0
+        ],
+        [
+          346,
+          "2026-11-28T04:52:37.592Z",
+          "call",
+          62.0
+        ],
+        [
+          350,
+          "2026-11-28T04:52:38.730Z",
+          "call",
+          47.0
+        ],
+        [
+          354,
+          "2026-11-28T04:52:43.306Z",
+          "call",
+          4594.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 14,
+        "send_to_first_s": 18.917,
+        "max_start_gap_s": 51.91,
+        "max_gap_log_lines": [
+          321,
+          325
+        ],
+        "last_start_to_terminal_s": 50.969,
+        "last_response_end_to_terminal_s": 46.375
+      },
+      "bound_tools_call_total": 10,
+      "bound_tools_calls_after_terminal": [],
+      "final_bound_tool_start_to_terminal_s": 50.969
+    },
+    {
+      "campaign": "N08",
+      "id": "florence",
+      "web_error": false,
+      "thinking_setting": false,
+      "thinking_status_ever_observed": null,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [],
+      "sent_utc": "2026-11-28T04:58:10.985Z",
+      "terminal_observed_by_utc": "2026-11-28T05:00:19.553Z",
+      "archive_capture_utc": "2026-11-28T05:00:19.553Z",
+      "terminal_upper_s": 128.568,
+      "attribution": "ledger_sequence",
+      "matched_calls_file_sha256": "cc7320e5cc86daae8b6573ad9e2214b671ad55a1a4d721c7cd1975f5fa9c5e56",
+      "web_receipt_path": "prep/N08/D/resume03/florence/formal-evidence.json",
+      "web_receipt_sha256": "fe8f5ac4c462095388620275caf88fe4c7260a0dd7f35837b20fcef036172336",
+      "screenshot_sha256": "0034396c8da8b509d714943268f008c51b0bb0b3c7e9d5bfc4a28302c1bb17f1",
+      "transport_h8": "1f1980aa",
+      "session_timing": {
+        "count": 14,
+        "send_to_first_s": 10.508,
+        "max_start_gap_s": 49.815,
+        "max_gap_log_lines": [
+          476,
+          480
+        ],
+        "last_start_to_terminal_s": 35.256,
+        "last_response_end_to_terminal_s": 30.194
+      },
+      "session_request_log_lines": [
+        459,
+        461,
+        463,
+        467,
+        471,
+        476,
+        480,
+        484,
+        489,
+        493,
+        497,
+        501,
+        505,
+        509
+      ],
+      "all_interval_timing": {
+        "count": 14,
+        "send_to_first_s": 10.508,
+        "max_start_gap_s": 49.815,
+        "max_gap_log_lines": [
+          476,
+          480
+        ],
+        "last_start_to_terminal_s": 35.256,
+        "last_response_end_to_terminal_s": 30.194
+      },
+      "interval_requests": [
+        [
+          459,
+          "2026-11-28T04:58:21.493Z",
+          "init",
+          125.0
+        ],
+        [
+          461,
+          "2026-11-28T04:58:23.823Z",
+          "ready",
+          31.0
+        ],
+        [
+          463,
+          "2026-11-28T04:58:24.866Z",
+          "GET",
+          16.0
+        ],
+        [
+          467,
+          "2026-11-28T04:58:25.218Z",
+          "list",
+          15.0
+        ],
+        [
+          471,
+          "2026-11-28T04:58:35.572Z",
+          "call",
+          6859.0
+        ],
+        [
+          476,
+          "2026-11-28T04:58:44.268Z",
+          "call",
+          45078.0
+        ],
+        [
+          480,
+          "2026-11-28T04:59:34.083Z",
+          "call",
+          188.0
+        ],
+        [
+          484,
+          "2026-11-28T04:59:34.974Z",
+          "call",
+          93.0
+        ],
+        [
+          489,
+          "2026-11-28T04:59:35.809Z",
+          "call",
+          79.0
+        ],
+        [
+          493,
+          "2026-11-28T04:59:37.641Z",
+          "call",
+          62.0
+        ],
+        [
+          497,
+          "2026-11-28T04:59:38.763Z",
+          "call",
+          46.0
+        ],
+        [
+          501,
+          "2026-11-28T04:59:40.282Z",
+          "call",
+          47.0
+        ],
+        [
+          505,
+          "2026-11-28T04:59:41.049Z",
+          "call",
+          140.0
+        ],
+        [
+          509,
+          "2026-11-28T04:59:44.297Z",
+          "call",
+          5062.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 14,
+        "send_to_first_s": 10.508,
+        "max_start_gap_s": 49.815,
+        "max_gap_log_lines": [
+          476,
+          480
+        ],
+        "last_start_to_terminal_s": 35.256,
+        "last_response_end_to_terminal_s": 30.194
+      },
+      "bound_tools_call_total": 10,
+      "bound_tools_calls_after_terminal": [],
+      "final_bound_tool_start_to_terminal_s": 35.256
+    },
+    {
+      "campaign": "N10",
+      "id": "demo1",
+      "web_error": true,
+      "thinking_setting": true,
+      "thinking_status_ever_observed": null,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [
+        {
+          "utc_seen_by": "2026-11-29T05:03:08.488Z",
+          "kind": "platform_status",
+          "visible_excerpt": "正在识别您要做什么",
+          "browser_tool_text_blocks_sha256": "df9e8d47bdec2b9eb52e269ee736cea4ab9a563f12c9eb1ff85bfc4294160bbc"
+        },
+        {
+          "utc_seen_by": "2026-11-29T05:04:24.549Z",
+          "kind": "answer_body",
+          "visible_excerpt": "分割已完成",
+          "browser_tool_text_blocks_sha256": "e0d72256818cfdaaea681b7d17177c5b22cf6e3a08ec4361d3f56e159fb551b8"
+        },
+        {
+          "utc_seen_by": "2026-11-29T05:04:56.452Z",
+          "kind": "answer_body",
+          "visible_excerpt": "分割已完成",
+          "browser_tool_text_blocks_sha256": "6718acf1235f47d3fcf2581546fb59fe6d3250d442813cbdc3b58f8c655dd2cb"
+        },
+        {
+          "utc_seen_by": "2026-11-29T05:05:57.086Z",
+          "kind": "terminal_error",
+          "visible_excerpt": "系统出现故障或错误",
+          "browser_tool_text_blocks_sha256": "c32076ec65d071ebe59fa496b14ca13de16196911fe0b1eb966a4c19c85cd4df"
+        }
+      ],
+      "sent_utc": "2026-11-29T05:02:45.264Z",
+      "terminal_observed_by_utc": "2026-11-29T05:05:57.086Z",
+      "archive_capture_utc": "2026-11-29T05:06:28.103Z",
+      "terminal_upper_s": 191.822,
+      "attribution": "ledger_sequence",
+      "matched_calls_file_sha256": "14ae1e767501933072ec7f387c7789cea114314c2f63fc29fb985f5dba63fdbb",
+      "web_receipt_path": "prep/N10/C/window_20261129_1121/reply-demo1.json",
+      "web_receipt_sha256": "0c04c2a83b41406c4190bd9a9261a22c49849878e1fe1a22a3cd9c5064a0aa8d",
+      "screenshot_sha256": "f96a778ca555bc270ff5bb5afcab33240ba6b47ee409fccaab1f286c70045203",
+      "transport_h8": "8642b5f4",
+      "session_timing": {
+        "count": 15,
+        "send_to_first_s": 16.496,
+        "max_start_gap_s": 62.817,
+        "max_gap_log_lines": [
+          306,
+          310
+        ],
+        "last_start_to_terminal_s": 4.511,
+        "last_response_end_to_terminal_s": -1.192
+      },
+      "session_request_log_lines": [
+        261,
+        263,
+        265,
+        269,
+        273,
+        278,
+        282,
+        286,
+        290,
+        294,
+        298,
+        302,
+        306,
+        310,
+        314
+      ],
+      "all_interval_timing": {
+        "count": 15,
+        "send_to_first_s": 16.496,
+        "max_start_gap_s": 62.817,
+        "max_gap_log_lines": [
+          306,
+          310
+        ],
+        "last_start_to_terminal_s": 4.511,
+        "last_response_end_to_terminal_s": -1.192
+      },
+      "interval_requests": [
+        [
+          261,
+          "2026-11-29T05:03:01.760Z",
+          "init",
+          0.0
+        ],
+        [
+          263,
+          "2026-11-29T05:03:02.398Z",
+          "ready",
+          0.0
+        ],
+        [
+          265,
+          "2026-11-29T05:03:05.060Z",
+          "GET",
+          0.0
+        ],
+        [
+          269,
+          "2026-11-29T05:03:08.537Z",
+          "list",
+          0.0
+        ],
+        [
+          273,
+          "2026-11-29T05:03:21.920Z",
+          "call",
+          4031.0
+        ],
+        [
+          278,
+          "2026-11-29T05:03:27.135Z",
+          "call",
+          52329.0
+        ],
+        [
+          282,
+          "2026-11-29T05:04:24.201Z",
+          "call",
+          375.0
+        ],
+        [
+          286,
+          "2026-11-29T05:04:25.270Z",
+          "call",
+          110.0
+        ],
+        [
+          290,
+          "2026-11-29T05:04:28.479Z",
+          "call",
+          188.0
+        ],
+        [
+          294,
+          "2026-11-29T05:04:32.720Z",
+          "call",
+          78.0
+        ],
+        [
+          298,
+          "2026-11-29T05:04:34.254Z",
+          "call",
+          62.0
+        ],
+        [
+          302,
+          "2026-11-29T05:04:36.508Z",
+          "call",
+          47.0
+        ],
+        [
+          306,
+          "2026-11-29T05:04:38.143Z",
+          "call",
+          47.0
+        ],
+        [
+          310,
+          "2026-11-29T05:05:40.960Z",
+          "call",
+          15.0
+        ],
+        [
+          314,
+          "2026-11-29T05:05:52.575Z",
+          "call",
+          5703.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 15,
+        "send_to_first_s": 16.496,
+        "max_start_gap_s": 62.817,
+        "max_gap_log_lines": [
+          306,
+          310
+        ],
+        "last_start_to_terminal_s": 35.528,
+        "last_response_end_to_terminal_s": 29.825
+      },
+      "bound_tools_call_total": 11,
+      "bound_tools_calls_after_terminal": [],
+      "final_bound_tool_start_to_terminal_s": 4.511
+    },
+    {
+      "campaign": "N10",
+      "id": "demo2",
+      "web_error": true,
+      "thinking_setting": true,
+      "thinking_status_ever_observed": null,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [
+        {
+          "utc_seen_by": "2026-11-29T05:08:39.407Z",
+          "kind": "platform_status",
+          "visible_excerpt": "正在识别您要做什么",
+          "browser_tool_text_blocks_sha256": "bfb013782a48b456c14d2da0af90e6b60ebc441d0d4d0572137be07a8b2f462f"
+        },
+        {
+          "utc_seen_by": "2026-11-29T05:10:08.187Z",
+          "kind": "terminal_error",
+          "visible_excerpt": "系统出现故障或错误",
+          "browser_tool_text_blocks_sha256": "88ce4d9b74d404e087099f33556141327024621516e3f53a0ceb9b6192c2902b"
+        }
+      ],
+      "sent_utc": "2026-11-29T05:07:47.643Z",
+      "terminal_observed_by_utc": "2026-11-29T05:10:08.187Z",
+      "archive_capture_utc": "2026-11-29T05:10:59.947Z",
+      "terminal_upper_s": 140.544,
+      "attribution": "unbound",
+      "matched_calls_file_sha256": null,
+      "web_receipt_path": "prep/N10/C/window_20261129_1121/reply-demo2.json",
+      "web_receipt_sha256": "fb565d13c3fbca6c5c8d07eb2ddff9bceb14c9c8a440a773d009558f0bae5952",
+      "screenshot_sha256": "49727123b9d5385127a680e249a02c9ea2f39256a9289bb12b24566cb22b82f7",
+      "transport_h8": null,
+      "session_timing": {
+        "count": 0,
+        "send_to_first_s": null,
+        "max_start_gap_s": null,
+        "max_gap_log_lines": [],
+        "last_start_to_terminal_s": null,
+        "last_response_end_to_terminal_s": null
+      },
+      "session_request_log_lines": [],
+      "all_interval_timing": {
+        "count": 2,
+        "send_to_first_s": 0.248,
+        "max_start_gap_s": 12.745,
+        "max_gap_log_lines": [
+          390,
+          393
+        ],
+        "last_start_to_terminal_s": 127.551,
+        "last_response_end_to_terminal_s": 127.551
+      },
+      "interval_requests": [
+        [
+          390,
+          "2026-11-29T05:07:47.891Z",
+          "DELETE",
+          0.0
+        ],
+        [
+          393,
+          "2026-11-29T05:08:00.636Z",
+          "DELETE",
+          0.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 2,
+        "send_to_first_s": 0.248,
+        "max_start_gap_s": 12.745,
+        "max_gap_log_lines": [
+          390,
+          393
+        ],
+        "last_start_to_terminal_s": 179.311,
+        "last_response_end_to_terminal_s": 179.311
+      },
+      "bound_tools_call_total": 0,
+      "bound_tools_calls_after_terminal": [],
+      "final_bound_tool_start_to_terminal_s": null
+    },
+    {
+      "campaign": "N10",
+      "id": "demo3",
+      "web_error": false,
+      "thinking_setting": true,
+      "thinking_status_ever_observed": null,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [],
+      "sent_utc": "2026-11-29T05:12:38.394Z",
+      "terminal_observed_by_utc": "2026-11-29T05:14:20.231Z",
+      "archive_capture_utc": "2026-11-29T05:14:20.231Z",
+      "terminal_upper_s": 101.837,
+      "attribution": "discovery_candidate",
+      "matched_calls_file_sha256": null,
+      "web_receipt_path": "prep/N10/C/window_20261129_1121/reply-demo3.json",
+      "web_receipt_sha256": "82ecd3a2b48567045da61361e501551c36646a016ea0b8c3f456e51340cbd577",
+      "screenshot_sha256": "fb9b9768c3181401f46fa721710d20f0115fd49383097476d606a98c7de4ef38",
+      "transport_h8": "ae876915",
+      "session_timing": {
+        "count": 4,
+        "send_to_first_s": 1.84,
+        "max_start_gap_s": 9.724,
+        "max_gap_log_lines": [
+          481,
+          488
+        ],
+        "last_start_to_terminal_s": 87.285,
+        "last_response_end_to_terminal_s": 87.285
+      },
+      "session_request_log_lines": [
+        474,
+        479,
+        481,
+        488
+      ],
+      "all_interval_timing": {
+        "count": 8,
+        "send_to_first_s": 1.84,
+        "max_start_gap_s": 9.482,
+        "max_gap_log_lines": [
+          481,
+          484
+        ],
+        "last_start_to_terminal_s": 85.665,
+        "last_response_end_to_terminal_s": 85.665
+      },
+      "interval_requests": [
+        [
+          474,
+          "2026-11-29T05:12:40.234Z",
+          "init",
+          16.0
+        ],
+        [
+          477,
+          "2026-11-29T05:12:40.524Z",
+          "DELETE",
+          0.0
+        ],
+        [
+          479,
+          "2026-11-29T05:12:41.017Z",
+          "ready",
+          0.0
+        ],
+        [
+          481,
+          "2026-11-29T05:12:43.222Z",
+          "GET",
+          0.0
+        ],
+        [
+          484,
+          "2026-11-29T05:12:52.704Z",
+          "init",
+          0.0
+        ],
+        [
+          488,
+          "2026-11-29T05:12:52.946Z",
+          "list",
+          0.0
+        ],
+        [
+          490,
+          "2026-11-29T05:12:54.564Z",
+          "ready",
+          0.0
+        ],
+        [
+          492,
+          "2026-11-29T05:12:54.566Z",
+          "GET",
+          0.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 8,
+        "send_to_first_s": 1.84,
+        "max_start_gap_s": 9.482,
+        "max_gap_log_lines": [
+          481,
+          484
+        ],
+        "last_start_to_terminal_s": 85.665,
+        "last_response_end_to_terminal_s": 85.665
+      },
+      "bound_tools_call_total": 0,
+      "bound_tools_calls_after_terminal": [],
+      "final_bound_tool_start_to_terminal_s": null
+    },
+    {
+      "campaign": "N10",
+      "id": "baseR01",
+      "web_error": false,
+      "thinking_setting": true,
+      "thinking_status_ever_observed": null,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [],
+      "sent_utc": "2026-11-29T05:15:09.074Z",
+      "terminal_observed_by_utc": "2026-11-29T05:16:36.692Z",
+      "archive_capture_utc": "2026-11-29T05:16:36.692Z",
+      "terminal_upper_s": 87.618,
+      "attribution": "ledger_sequence",
+      "matched_calls_file_sha256": "a937ea2eb14679a5c31712cdee9eeb60900ef52b4d241bb1decab9181af04d5a",
+      "web_receipt_path": "prep/N10/C/window_20261129_1121/reply-baseR01.json",
+      "web_receipt_sha256": "b82cfd088a1f1a273d497b1ea8b9bda3ca7707c6fe95efdd483dcd801d38eb26",
+      "screenshot_sha256": "67fbb6d218191f259e180c9ca38d900a66d7f655a8de6e1f4ab1882bd0fbf4a4",
+      "transport_h8": "cbd034ed",
+      "session_timing": {
+        "count": 16,
+        "send_to_first_s": 5.333,
+        "max_start_gap_s": 14.393,
+        "max_gap_log_lines": [
+          652,
+          656
+        ],
+        "last_start_to_terminal_s": 11.291,
+        "last_response_end_to_terminal_s": 10.775
+      },
+      "session_request_log_lines": [
+        596,
+        598,
+        600,
+        604,
+        608,
+        613,
+        617,
+        621,
+        625,
+        629,
+        633,
+        637,
+        641,
+        645,
+        652,
+        656
+      ],
+      "all_interval_timing": {
+        "count": 18,
+        "send_to_first_s": 2.261,
+        "max_start_gap_s": 14.393,
+        "max_gap_log_lines": [
+          652,
+          656
+        ],
+        "last_start_to_terminal_s": 11.291,
+        "last_response_end_to_terminal_s": 10.775
+      },
+      "interval_requests": [
+        [
+          593,
+          "2026-11-29T05:15:11.335Z",
+          "DELETE",
+          0.0
+        ],
+        [
+          596,
+          "2026-11-29T05:15:14.407Z",
+          "init",
+          0.0
+        ],
+        [
+          598,
+          "2026-11-29T05:15:16.128Z",
+          "ready",
+          0.0
+        ],
+        [
+          600,
+          "2026-11-29T05:15:20.747Z",
+          "GET",
+          0.0
+        ],
+        [
+          604,
+          "2026-11-29T05:15:23.265Z",
+          "list",
+          0.0
+        ],
+        [
+          608,
+          "2026-11-29T05:15:25.485Z",
+          "call",
+          1844.0
+        ],
+        [
+          613,
+          "2026-11-29T05:15:30.530Z",
+          "call",
+          5281.0
+        ],
+        [
+          617,
+          "2026-11-29T05:15:38.081Z",
+          "call",
+          469.0
+        ],
+        [
+          621,
+          "2026-11-29T05:15:43.174Z",
+          "call",
+          109.0
+        ],
+        [
+          625,
+          "2026-11-29T05:15:46.365Z",
+          "call",
+          125.0
+        ],
+        [
+          629,
+          "2026-11-29T05:15:49.028Z",
+          "call",
+          47.0
+        ],
+        [
+          633,
+          "2026-11-29T05:15:50.490Z",
+          "call",
+          47.0
+        ],
+        [
+          637,
+          "2026-11-29T05:15:53.499Z",
+          "call",
+          47.0
+        ],
+        [
+          641,
+          "2026-11-29T05:15:56.560Z",
+          "call",
+          47.0
+        ],
+        [
+          645,
+          "2026-11-29T05:16:02.648Z",
+          "call",
+          31.0
+        ],
+        [
+          648,
+          "2026-11-29T05:16:05.722Z",
+          "DELETE",
+          15.0
+        ],
+        [
+          652,
+          "2026-11-29T05:16:11.008Z",
+          "call",
+          16.0
+        ],
+        [
+          656,
+          "2026-11-29T05:16:25.401Z",
+          "call",
+          516.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 18,
+        "send_to_first_s": 2.261,
+        "max_start_gap_s": 14.393,
+        "max_gap_log_lines": [
+          652,
+          656
+        ],
+        "last_start_to_terminal_s": 11.291,
+        "last_response_end_to_terminal_s": 10.775
+      },
+      "bound_tools_call_total": 12,
+      "bound_tools_calls_after_terminal": [],
+      "final_bound_tool_start_to_terminal_s": 11.291
+    },
+    {
+      "campaign": "N10",
+      "id": "baseR02",
+      "web_error": false,
+      "thinking_setting": true,
+      "thinking_status_ever_observed": null,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [],
+      "sent_utc": "2026-11-29T05:17:22.584Z",
+      "terminal_observed_by_utc": "2026-11-29T05:19:04.864Z",
+      "archive_capture_utc": "2026-11-29T05:19:04.864Z",
+      "terminal_upper_s": 102.28,
+      "attribution": "ledger_sequence",
+      "matched_calls_file_sha256": "79bdb2315a2635e6050476583d37a70e79c5dc9d9ded9ae292c1e02109f70aff",
+      "web_receipt_path": "prep/N10/C/window_20261129_1121/reply-baseR02.json",
+      "web_receipt_sha256": "6fa1d29416becde817f44bd1155db4d56b4f41eb7e06f1ca16e7f48faffad2f0",
+      "screenshot_sha256": "625eeccc8479847581e76c47d6989cac26010fa7829a19db0f4d890dd0036672",
+      "transport_h8": "d1b0cb21",
+      "session_timing": {
+        "count": 15,
+        "send_to_first_s": 1.417,
+        "max_start_gap_s": 53.213,
+        "max_gap_log_lines": [
+          776,
+          780
+        ],
+        "last_start_to_terminal_s": 19.018,
+        "last_response_end_to_terminal_s": 15.722
+      },
+      "session_request_log_lines": [
+        733,
+        735,
+        737,
+        741,
+        745,
+        776,
+        780,
+        784,
+        789,
+        793,
+        797,
+        801,
+        805,
+        809,
+        813
+      ],
+      "all_interval_timing": {
+        "count": 16,
+        "send_to_first_s": 1.417,
+        "max_start_gap_s": 35.543,
+        "max_gap_log_lines": [
+          750,
+          780
+        ],
+        "last_start_to_terminal_s": 19.018,
+        "last_response_end_to_terminal_s": 15.722
+      },
+      "interval_requests": [
+        [
+          733,
+          "2026-11-29T05:17:24.001Z",
+          "init",
+          15.0
+        ],
+        [
+          735,
+          "2026-11-29T05:17:25.341Z",
+          "ready",
+          0.0
+        ],
+        [
+          737,
+          "2026-11-29T05:17:25.965Z",
+          "GET",
+          0.0
+        ],
+        [
+          741,
+          "2026-11-29T05:17:28.061Z",
+          "list",
+          0.0
+        ],
+        [
+          745,
+          "2026-11-29T05:17:30.879Z",
+          "call",
+          6406.0
+        ],
+        [
+          776,
+          "2026-11-29T05:17:38.690Z",
+          "call",
+          48016.0
+        ],
+        [
+          750,
+          "2026-11-29T05:17:56.360Z",
+          "init",
+          125.0
+        ],
+        [
+          780,
+          "2026-11-29T05:18:31.903Z",
+          "call",
+          156.0
+        ],
+        [
+          784,
+          "2026-11-29T05:18:32.844Z",
+          "call",
+          109.0
+        ],
+        [
+          789,
+          "2026-11-29T05:18:33.566Z",
+          "call",
+          125.0
+        ],
+        [
+          793,
+          "2026-11-29T05:18:34.323Z",
+          "call",
+          141.0
+        ],
+        [
+          797,
+          "2026-11-29T05:18:35.757Z",
+          "call",
+          32.0
+        ],
+        [
+          801,
+          "2026-11-29T05:18:36.985Z",
+          "call",
+          360.0
+        ],
+        [
+          805,
+          "2026-11-29T05:18:37.963Z",
+          "call",
+          359.0
+        ],
+        [
+          809,
+          "2026-11-29T05:18:41.327Z",
+          "call",
+          16.0
+        ],
+        [
+          813,
+          "2026-11-29T05:18:45.846Z",
+          "call",
+          3296.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 16,
+        "send_to_first_s": 1.417,
+        "max_start_gap_s": 35.543,
+        "max_gap_log_lines": [
+          750,
+          780
+        ],
+        "last_start_to_terminal_s": 19.018,
+        "last_response_end_to_terminal_s": 15.722
+      },
+      "bound_tools_call_total": 11,
+      "bound_tools_calls_after_terminal": [],
+      "final_bound_tool_start_to_terminal_s": 19.018
+    },
+    {
+      "campaign": "N10",
+      "id": "baseS01",
+      "web_error": true,
+      "thinking_setting": true,
+      "thinking_status_ever_observed": null,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [],
+      "sent_utc": "2026-11-29T05:19:39.604Z",
+      "terminal_observed_by_utc": "2026-11-29T05:21:18.099Z",
+      "archive_capture_utc": "2026-11-29T05:21:18.099Z",
+      "terminal_upper_s": 98.495,
+      "attribution": "ledger_sequence",
+      "matched_calls_file_sha256": "6a93d145803441111d80dd5321ba56a38964741991f3c6c5491d07938d2b60c7",
+      "web_receipt_path": "prep/N10/C/window_20261129_1121/reply-baseS01.json",
+      "web_receipt_sha256": "18d0e1e2b7b9e074ce3ea445cdb34e8fad02705e337312b6ae399893e88196f1",
+      "screenshot_sha256": "49727123b9d5385127a680e249a02c9ea2f39256a9289bb12b24566cb22b82f7",
+      "transport_h8": "7b831ba6",
+      "session_timing": {
+        "count": 6,
+        "send_to_first_s": 11.192,
+        "max_start_gap_s": 12.04,
+        "max_gap_log_lines": [
+          898,
+          900
+        ],
+        "last_start_to_terminal_s": 65.024,
+        "last_response_end_to_terminal_s": 20.758
+      },
+      "session_request_log_lines": [
+        898,
+        900,
+        902,
+        906,
+        910,
+        942
+      ],
+      "all_interval_timing": {
+        "count": 8,
+        "send_to_first_s": 1.043,
+        "max_start_gap_s": 60.279,
+        "max_gap_log_lines": [
+          942,
+          945
+        ],
+        "last_start_to_terminal_s": 4.745,
+        "last_response_end_to_terminal_s": 4.745
+      },
+      "interval_requests": [
+        [
+          895,
+          "2026-11-29T05:19:40.647Z",
+          "DELETE",
+          0.0
+        ],
+        [
+          898,
+          "2026-11-29T05:19:50.796Z",
+          "init",
+          15.0
+        ],
+        [
+          900,
+          "2026-11-29T05:20:02.836Z",
+          "ready",
+          0.0
+        ],
+        [
+          902,
+          "2026-11-29T05:20:04.218Z",
+          "GET",
+          0.0
+        ],
+        [
+          906,
+          "2026-11-29T05:20:05.212Z",
+          "list",
+          62.0
+        ],
+        [
+          910,
+          "2026-11-29T05:20:07.367Z",
+          "call",
+          3078.0
+        ],
+        [
+          942,
+          "2026-11-29T05:20:13.075Z",
+          "call",
+          44266.0
+        ],
+        [
+          945,
+          "2026-11-29T05:21:13.354Z",
+          "DELETE",
+          0.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 8,
+        "send_to_first_s": 1.043,
+        "max_start_gap_s": 60.279,
+        "max_gap_log_lines": [
+          942,
+          945
+        ],
+        "last_start_to_terminal_s": 4.745,
+        "last_response_end_to_terminal_s": 4.745
+      },
+      "bound_tools_call_total": 12,
+      "bound_tools_calls_after_terminal": [
+        [
+          949,
+          "2026-11-29T05:21:20.256Z",
+          "call",
+          157.0
+        ],
+        [
+          953,
+          "2026-11-29T05:21:21.744Z",
+          "call",
+          172.0
+        ],
+        [
+          957,
+          "2026-11-29T05:21:23.603Z",
+          "call",
+          188.0
+        ],
+        [
+          961,
+          "2026-11-29T05:21:25.517Z",
+          "call",
+          94.0
+        ],
+        [
+          980,
+          "2026-11-29T05:21:30.884Z",
+          "call",
+          47.0
+        ],
+        [
+          996,
+          "2026-11-29T05:21:33.133Z",
+          "call",
+          47.0
+        ],
+        [
+          1006,
+          "2026-11-29T05:21:36.031Z",
+          "call",
+          47.0
+        ],
+        [
+          1030,
+          "2026-11-29T05:21:49.472Z",
+          "call",
+          31.0
+        ],
+        [
+          1043,
+          "2026-11-29T05:22:01.439Z",
+          "call",
+          141.0
+        ],
+        [
+          1050,
+          "2026-11-29T05:22:06.193Z",
+          "call",
+          16.0
+        ]
+      ],
+      "final_bound_tool_start_to_terminal_s": -48.094
+    },
+    {
+      "campaign": "N10",
+      "id": "baseS02",
+      "web_error": true,
+      "thinking_setting": true,
+      "thinking_status_ever_observed": null,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [],
+      "sent_utc": "2026-11-29T05:22:10.040Z",
+      "terminal_observed_by_utc": "2026-11-29T05:23:51.261Z",
+      "archive_capture_utc": "2026-11-29T05:23:51.261Z",
+      "terminal_upper_s": 101.221,
+      "attribution": "unbound",
+      "matched_calls_file_sha256": null,
+      "web_receipt_path": "prep/N10/C/window_20261129_1121/reply-baseS02.json",
+      "web_receipt_sha256": "cb2a4ff4bb5d1978e41797f8362138ed2f4415a786a4241283b2cce8ed04fde0",
+      "screenshot_sha256": "49727123b9d5385127a680e249a02c9ea2f39256a9289bb12b24566cb22b82f7",
+      "transport_h8": null,
+      "session_timing": {
+        "count": 0,
+        "send_to_first_s": null,
+        "max_start_gap_s": null,
+        "max_gap_log_lines": [],
+        "last_start_to_terminal_s": null,
+        "last_response_end_to_terminal_s": null
+      },
+      "session_request_log_lines": [],
+      "all_interval_timing": {
+        "count": 4,
+        "send_to_first_s": 1.056,
+        "max_start_gap_s": 0.728,
+        "max_gap_log_lines": [
+          1067,
+          1069
+        ],
+        "last_start_to_terminal_s": 98.588,
+        "last_response_end_to_terminal_s": 98.588
+      },
+      "interval_requests": [
+        [
+          1064,
+          "2026-11-29T05:22:11.096Z",
+          "DELETE",
+          15.0
+        ],
+        [
+          1067,
+          "2026-11-29T05:22:11.436Z",
+          "init",
+          0.0
+        ],
+        [
+          1069,
+          "2026-11-29T05:22:12.164Z",
+          "ready",
+          0.0
+        ],
+        [
+          1071,
+          "2026-11-29T05:22:12.673Z",
+          "GET",
+          0.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 4,
+        "send_to_first_s": 1.056,
+        "max_start_gap_s": 0.728,
+        "max_gap_log_lines": [
+          1067,
+          1069
+        ],
+        "last_start_to_terminal_s": 98.588,
+        "last_response_end_to_terminal_s": 98.588
+      },
+      "bound_tools_call_total": 0,
+      "bound_tools_calls_after_terminal": [],
+      "final_bound_tool_start_to_terminal_s": null
+    },
+    {
+      "campaign": "N10",
+      "id": "baseS03",
+      "web_error": false,
+      "thinking_setting": true,
+      "thinking_status_ever_observed": null,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [],
+      "sent_utc": "2026-11-29T05:24:27.082Z",
+      "terminal_observed_by_utc": "2026-11-29T05:26:13.382Z",
+      "archive_capture_utc": "2026-11-29T05:26:13.382Z",
+      "terminal_upper_s": 106.3,
+      "attribution": "ledger_sequence",
+      "matched_calls_file_sha256": "9ae501f63fd4a2f17a574655902b5edf3cd33cf4d9facfdc97dc64fe82a1ed92",
+      "web_receipt_path": "prep/N10/C/window_20261129_1121/reply-baseS03.json",
+      "web_receipt_sha256": "ab22504d83f0db5d2ca93b84fcba4f2b9708d186fb56a7c38417d234efa949c0",
+      "screenshot_sha256": "9332d9bb30307b11e38d8e2088b6cfcce36843965bb84cf43c338addf86b57e1",
+      "transport_h8": "d43ea398",
+      "session_timing": {
+        "count": 9,
+        "send_to_first_s": 1.629,
+        "max_start_gap_s": 50.586,
+        "max_gap_log_lines": [
+          1169,
+          1173
+        ],
+        "last_start_to_terminal_s": 20.027,
+        "last_response_end_to_terminal_s": 19.511
+      },
+      "session_request_log_lines": [
+        1150,
+        1152,
+        1156,
+        1158,
+        1162,
+        1169,
+        1173,
+        1178,
+        1182
+      ],
+      "all_interval_timing": {
+        "count": 11,
+        "send_to_first_s": 0.911,
+        "max_start_gap_s": 50.586,
+        "max_gap_log_lines": [
+          1169,
+          1173
+        ],
+        "last_start_to_terminal_s": 20.027,
+        "last_response_end_to_terminal_s": 19.511
+      },
+      "interval_requests": [
+        [
+          1144,
+          "2026-11-29T05:24:27.993Z",
+          "GET",
+          0.0
+        ],
+        [
+          1147,
+          "2026-11-29T05:24:28.190Z",
+          "DELETE",
+          0.0
+        ],
+        [
+          1150,
+          "2026-11-29T05:24:28.711Z",
+          "init",
+          0.0
+        ],
+        [
+          1152,
+          "2026-11-29T05:24:30.008Z",
+          "ready",
+          0.0
+        ],
+        [
+          1156,
+          "2026-11-29T05:24:31.433Z",
+          "list",
+          0.0
+        ],
+        [
+          1158,
+          "2026-11-29T05:24:31.994Z",
+          "GET",
+          0.0
+        ],
+        [
+          1162,
+          "2026-11-29T05:24:34.416Z",
+          "call",
+          1734.0
+        ],
+        [
+          1169,
+          "2026-11-29T05:24:39.469Z",
+          "call",
+          44000.0
+        ],
+        [
+          1173,
+          "2026-11-29T05:25:30.055Z",
+          "call",
+          47.0
+        ],
+        [
+          1178,
+          "2026-11-29T05:25:49.640Z",
+          "call",
+          110.0
+        ],
+        [
+          1182,
+          "2026-11-29T05:25:53.355Z",
+          "call",
+          516.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 11,
+        "send_to_first_s": 0.911,
+        "max_start_gap_s": 50.586,
+        "max_gap_log_lines": [
+          1169,
+          1173
+        ],
+        "last_start_to_terminal_s": 20.027,
+        "last_response_end_to_terminal_s": 19.511
+      },
+      "bound_tools_call_total": 5,
+      "bound_tools_calls_after_terminal": [],
+      "final_bound_tool_start_to_terminal_s": 20.027
+    },
+    {
+      "campaign": "N10",
+      "id": "baseS04",
+      "web_error": false,
+      "thinking_setting": true,
+      "thinking_status_ever_observed": null,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [],
+      "sent_utc": "2026-11-29T05:26:48.484Z",
+      "terminal_observed_by_utc": "2026-11-29T05:27:56.336Z",
+      "archive_capture_utc": "2026-11-29T05:27:56.336Z",
+      "terminal_upper_s": 67.852,
+      "attribution": "ledger_sequence",
+      "matched_calls_file_sha256": "2bfdc0628b943c37c9db88b53a47467c5d1f02e068bb5b2a5e863e155750fa8b",
+      "web_receipt_path": "prep/N10/C/window_20261129_1121/reply-baseS04.json",
+      "web_receipt_sha256": "773a91d4fc252cdb01664b83937c72d4a1747c1790c004cb2f1613c0e47fdd70",
+      "screenshot_sha256": "2bccc7c6dd271ae41b6afd593ef093fddf5fc089f68e2a46c634525d4b403edf",
+      "transport_h8": "f7faed3d",
+      "session_timing": {
+        "count": 7,
+        "send_to_first_s": 1.544,
+        "max_start_gap_s": 12.961,
+        "max_gap_log_lines": [
+          1278,
+          1297
+        ],
+        "last_start_to_terminal_s": 36.409,
+        "last_response_end_to_terminal_s": 35.112
+      },
+      "session_request_log_lines": [
+        1261,
+        1263,
+        1265,
+        1269,
+        1273,
+        1278,
+        1297
+      ],
+      "all_interval_timing": {
+        "count": 14,
+        "send_to_first_s": 0.676,
+        "max_start_gap_s": 7.34,
+        "max_gap_log_lines": [
+          1278,
+          1281
+        ],
+        "last_start_to_terminal_s": 31.741,
+        "last_response_end_to_terminal_s": -13.29
+      },
+      "interval_requests": [
+        [
+          1258,
+          "2026-11-29T05:26:49.160Z",
+          "DELETE",
+          0.0
+        ],
+        [
+          1261,
+          "2026-11-29T05:26:50.028Z",
+          "init",
+          0.0
+        ],
+        [
+          1263,
+          "2026-11-29T05:26:53.708Z",
+          "ready",
+          16.0
+        ],
+        [
+          1265,
+          "2026-11-29T05:26:55.107Z",
+          "GET",
+          0.0
+        ],
+        [
+          1269,
+          "2026-11-29T05:26:58.632Z",
+          "list",
+          0.0
+        ],
+        [
+          1273,
+          "2026-11-29T05:27:00.839Z",
+          "call",
+          2078.0
+        ],
+        [
+          1278,
+          "2026-11-29T05:27:06.966Z",
+          "call",
+          7031.0
+        ],
+        [
+          1281,
+          "2026-11-29T05:27:14.306Z",
+          "init",
+          0.0
+        ],
+        [
+          1283,
+          "2026-11-29T05:27:14.988Z",
+          "ready",
+          16.0
+        ],
+        [
+          1287,
+          "2026-11-29T05:27:16.275Z",
+          "list",
+          0.0
+        ],
+        [
+          1289,
+          "2026-11-29T05:27:17.245Z",
+          "GET",
+          0.0
+        ],
+        [
+          1295,
+          "2026-11-29T05:27:19.427Z",
+          "call",
+          1687.0
+        ],
+        [
+          1297,
+          "2026-11-29T05:27:19.927Z",
+          "call",
+          1297.0
+        ],
+        [
+          1303,
+          "2026-11-29T05:27:24.595Z",
+          "call",
+          45031.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 14,
+        "send_to_first_s": 0.676,
+        "max_start_gap_s": 7.34,
+        "max_gap_log_lines": [
+          1278,
+          1281
+        ],
+        "last_start_to_terminal_s": 31.741,
+        "last_response_end_to_terminal_s": -13.29
+      },
+      "bound_tools_call_total": 3,
+      "bound_tools_calls_after_terminal": [],
+      "final_bound_tool_start_to_terminal_s": 36.409
+    },
+    {
+      "campaign": "N10",
+      "id": "baseK01",
+      "web_error": false,
+      "thinking_setting": true,
+      "thinking_status_ever_observed": true,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [
+        {
+          "utc_seen_by": "2026-11-29T05:29:08.336Z",
+          "kind": "thinking_status",
+          "visible_excerpt": "正在深度思考",
+          "browser_tool_text_blocks_sha256": "87a8ee6d948ad980827c2f6d25e3d3e9b34a4b7a77f98fdc4b647f732cc53a7d"
+        }
+      ],
+      "sent_utc": "2026-11-29T05:28:48.052Z",
+      "terminal_observed_by_utc": "2026-11-29T05:29:20.033Z",
+      "archive_capture_utc": "2026-11-29T05:29:20.033Z",
+      "terminal_upper_s": 31.981,
+      "attribution": "discovery_candidate",
+      "matched_calls_file_sha256": null,
+      "web_receipt_path": "prep/N10/C/window_20261129_1121/reply-baseK01.json",
+      "web_receipt_sha256": "1e4ca0420fa709c4bdd3592194c5e2b5b5b90d6c7d480c32c2c22823b52053ab",
+      "screenshot_sha256": "f6f5d339fab953ee9272a3470f876fe32dba16f3d8749a229ac0010382fda40d",
+      "transport_h8": "a62caa07",
+      "session_timing": {
+        "count": 4,
+        "send_to_first_s": 3.012,
+        "max_start_gap_s": 2.025,
+        "max_gap_log_lines": [
+          1416,
+          1418
+        ],
+        "last_start_to_terminal_s": 24.797,
+        "last_response_end_to_terminal_s": 24.797
+      },
+      "session_request_log_lines": [
+        1416,
+        1418,
+        1420,
+        1428
+      ],
+      "all_interval_timing": {
+        "count": 7,
+        "send_to_first_s": 0.416,
+        "max_start_gap_s": 3.83,
+        "max_gap_log_lines": [
+          1428,
+          1432
+        ],
+        "last_start_to_terminal_s": 20.967,
+        "last_response_end_to_terminal_s": 20.935
+      },
+      "interval_requests": [
+        [
+          1413,
+          "2026-11-29T05:28:48.468Z",
+          "DELETE",
+          0.0
+        ],
+        [
+          1416,
+          "2026-11-29T05:28:51.064Z",
+          "init",
+          0.0
+        ],
+        [
+          1418,
+          "2026-11-29T05:28:53.089Z",
+          "ready",
+          0.0
+        ],
+        [
+          1420,
+          "2026-11-29T05:28:53.647Z",
+          "GET",
+          0.0
+        ],
+        [
+          1424,
+          "2026-11-29T05:28:54.584Z",
+          "call",
+          109.0
+        ],
+        [
+          1428,
+          "2026-11-29T05:28:55.236Z",
+          "list",
+          0.0
+        ],
+        [
+          1432,
+          "2026-11-29T05:28:59.066Z",
+          "call",
+          32.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 7,
+        "send_to_first_s": 0.416,
+        "max_start_gap_s": 3.83,
+        "max_gap_log_lines": [
+          1428,
+          1432
+        ],
+        "last_start_to_terminal_s": 20.967,
+        "last_response_end_to_terminal_s": 20.935
+      },
+      "bound_tools_call_total": 0,
+      "bound_tools_calls_after_terminal": [],
+      "final_bound_tool_start_to_terminal_s": null
+    },
+    {
+      "campaign": "N10",
+      "id": "baseK02",
+      "web_error": false,
+      "thinking_setting": true,
+      "thinking_status_ever_observed": null,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [],
+      "sent_utc": "2026-11-29T05:29:57.047Z",
+      "terminal_observed_by_utc": "2026-11-29T05:30:50.829Z",
+      "archive_capture_utc": "2026-11-29T05:30:50.829Z",
+      "terminal_upper_s": 53.782,
+      "attribution": "discovery_candidate",
+      "matched_calls_file_sha256": null,
+      "web_receipt_path": "prep/N10/C/window_20261129_1121/reply-baseK02.json",
+      "web_receipt_sha256": "efa4e49bf0803c1ac9c0ed237b71590ff3421df7487015363ed0e81a06ae78df",
+      "screenshot_sha256": "cfe8f25f502b486242b18adf1d8b291c9cc263310b9ff01ae8a46eee59dcd5ff",
+      "transport_h8": "a367d2a0",
+      "session_timing": {
+        "count": 4,
+        "send_to_first_s": 6.021,
+        "max_start_gap_s": 1.085,
+        "max_gap_log_lines": [
+          1519,
+          1521
+        ],
+        "last_start_to_terminal_s": 44.794,
+        "last_response_end_to_terminal_s": 44.778
+      },
+      "session_request_log_lines": [
+        1519,
+        1521,
+        1523,
+        1527
+      ],
+      "all_interval_timing": {
+        "count": 6,
+        "send_to_first_s": 0.537,
+        "max_start_gap_s": 9.808,
+        "max_gap_log_lines": [
+          1527,
+          1530
+        ],
+        "last_start_to_terminal_s": 34.986,
+        "last_response_end_to_terminal_s": 34.986
+      },
+      "interval_requests": [
+        [
+          1516,
+          "2026-11-29T05:29:57.584Z",
+          "DELETE",
+          0.0
+        ],
+        [
+          1519,
+          "2026-11-29T05:30:03.068Z",
+          "init",
+          0.0
+        ],
+        [
+          1521,
+          "2026-11-29T05:30:04.153Z",
+          "ready",
+          0.0
+        ],
+        [
+          1523,
+          "2026-11-29T05:30:05.074Z",
+          "GET",
+          0.0
+        ],
+        [
+          1527,
+          "2026-11-29T05:30:06.035Z",
+          "list",
+          16.0
+        ],
+        [
+          1530,
+          "2026-11-29T05:30:15.843Z",
+          "DELETE",
+          0.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 6,
+        "send_to_first_s": 0.537,
+        "max_start_gap_s": 9.808,
+        "max_gap_log_lines": [
+          1527,
+          1530
+        ],
+        "last_start_to_terminal_s": 34.986,
+        "last_response_end_to_terminal_s": 34.986
+      },
+      "bound_tools_call_total": 0,
+      "bound_tools_calls_after_terminal": [],
+      "final_bound_tool_start_to_terminal_s": null
+    },
+    {
+      "campaign": "N10",
+      "id": "baseK03",
+      "web_error": false,
+      "thinking_setting": true,
+      "thinking_status_ever_observed": null,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [],
+      "sent_utc": "2026-11-29T05:31:27.505Z",
+      "terminal_observed_by_utc": "2026-11-29T05:31:54.108Z",
+      "archive_capture_utc": "2026-11-29T05:31:54.108Z",
+      "terminal_upper_s": 26.603,
+      "attribution": "discovery_candidate",
+      "matched_calls_file_sha256": null,
+      "web_receipt_path": "prep/N10/C/window_20261129_1121/reply-baseK03.json",
+      "web_receipt_sha256": "146ded949907f57b827f17adac2c5de3da03e2124998c9bddd518e871aa409ec",
+      "screenshot_sha256": "ae93c163eb5034e19a266de483709bddaeaaeefd0a33e1403eb3906595818061",
+      "transport_h8": "573ff8a8",
+      "session_timing": {
+        "count": 4,
+        "send_to_first_s": 5.443,
+        "max_start_gap_s": 3.894,
+        "max_gap_log_lines": [
+          1615,
+          1619
+        ],
+        "last_start_to_terminal_s": 14.246,
+        "last_response_end_to_terminal_s": 14.246
+      },
+      "session_request_log_lines": [
+        1613,
+        1615,
+        1619,
+        1621
+      ],
+      "all_interval_timing": {
+        "count": 5,
+        "send_to_first_s": 0.621,
+        "max_start_gap_s": 4.822,
+        "max_gap_log_lines": [
+          1610,
+          1613
+        ],
+        "last_start_to_terminal_s": 14.246,
+        "last_response_end_to_terminal_s": 14.246
+      },
+      "interval_requests": [
+        [
+          1610,
+          "2026-11-29T05:31:28.126Z",
+          "DELETE",
+          0.0
+        ],
+        [
+          1613,
+          "2026-11-29T05:31:32.948Z",
+          "init",
+          0.0
+        ],
+        [
+          1615,
+          "2026-11-29T05:31:34.808Z",
+          "ready",
+          0.0
+        ],
+        [
+          1619,
+          "2026-11-29T05:31:38.702Z",
+          "list",
+          0.0
+        ],
+        [
+          1621,
+          "2026-11-29T05:31:39.862Z",
+          "GET",
+          0.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 5,
+        "send_to_first_s": 0.621,
+        "max_start_gap_s": 4.822,
+        "max_gap_log_lines": [
+          1610,
+          1613
+        ],
+        "last_start_to_terminal_s": 14.246,
+        "last_response_end_to_terminal_s": 14.246
+      },
+      "bound_tools_call_total": 0,
+      "bound_tools_calls_after_terminal": [],
+      "final_bound_tool_start_to_terminal_s": null
+    },
+    {
+      "campaign": "N10",
+      "id": "baseK04",
+      "web_error": false,
+      "thinking_setting": true,
+      "thinking_status_ever_observed": null,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [],
+      "sent_utc": "2026-11-29T05:32:32.446Z",
+      "terminal_observed_by_utc": "2026-11-29T05:33:14.140Z",
+      "archive_capture_utc": "2026-11-29T05:33:14.140Z",
+      "terminal_upper_s": 41.694,
+      "attribution": "discovery_candidate",
+      "matched_calls_file_sha256": null,
+      "web_receipt_path": "prep/N10/C/window_20261129_1121/reply-baseK04.json",
+      "web_receipt_sha256": "8349830a82d183f9be7d94f5643178b57816987e79e53967b370b79daf9f6f1a",
+      "screenshot_sha256": "292a13ce83e7eb27c8ae93263c85ae6f0d9b1ab3bd9c1d28b01327c0ff710cab",
+      "transport_h8": "5f3e8208",
+      "session_timing": {
+        "count": 4,
+        "send_to_first_s": 1.388,
+        "max_start_gap_s": 3.315,
+        "max_gap_log_lines": [
+          1705,
+          1707
+        ],
+        "last_start_to_terminal_s": 33.983,
+        "last_response_end_to_terminal_s": 33.983
+      },
+      "session_request_log_lines": [
+        1705,
+        1707,
+        1709,
+        1713
+      ],
+      "all_interval_timing": {
+        "count": 5,
+        "send_to_first_s": 0.271,
+        "max_start_gap_s": 3.315,
+        "max_gap_log_lines": [
+          1705,
+          1707
+        ],
+        "last_start_to_terminal_s": 33.983,
+        "last_response_end_to_terminal_s": 33.983
+      },
+      "interval_requests": [
+        [
+          1702,
+          "2026-11-29T05:32:32.717Z",
+          "DELETE",
+          0.0
+        ],
+        [
+          1705,
+          "2026-11-29T05:32:33.834Z",
+          "init",
+          0.0
+        ],
+        [
+          1707,
+          "2026-11-29T05:32:37.149Z",
+          "ready",
+          0.0
+        ],
+        [
+          1709,
+          "2026-11-29T05:32:39.443Z",
+          "GET",
+          0.0
+        ],
+        [
+          1713,
+          "2026-11-29T05:32:40.157Z",
+          "list",
+          0.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 5,
+        "send_to_first_s": 0.271,
+        "max_start_gap_s": 3.315,
+        "max_gap_log_lines": [
+          1705,
+          1707
+        ],
+        "last_start_to_terminal_s": 33.983,
+        "last_response_end_to_terminal_s": 33.983
+      },
+      "bound_tools_call_total": 0,
+      "bound_tools_calls_after_terminal": [],
+      "final_bound_tool_start_to_terminal_s": null
+    },
+    {
+      "campaign": "N10",
+      "id": "baseK05",
+      "web_error": false,
+      "thinking_setting": true,
+      "thinking_status_ever_observed": null,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [],
+      "sent_utc": "2026-11-29T05:33:50.225Z",
+      "terminal_observed_by_utc": "2026-11-29T05:34:42.848Z",
+      "archive_capture_utc": "2026-11-29T05:34:42.848Z",
+      "terminal_upper_s": 52.623,
+      "attribution": "discovery_candidate",
+      "matched_calls_file_sha256": null,
+      "web_receipt_path": "prep/N10/C/window_20261129_1121/reply-baseK05.json",
+      "web_receipt_sha256": "33996ca9393886abddf1bd6c157f7320a594562df9ec864207785538e5206f4b",
+      "screenshot_sha256": "63dbcb5b16d284a8a712d8b402b31d2d669c43d657915a7f443a21d9c88552af",
+      "transport_h8": "3958771b",
+      "session_timing": {
+        "count": 4,
+        "send_to_first_s": 1.634,
+        "max_start_gap_s": 1.24,
+        "max_gap_log_lines": [
+          1796,
+          1798
+        ],
+        "last_start_to_terminal_s": 48.124,
+        "last_response_end_to_terminal_s": 48.124
+      },
+      "session_request_log_lines": [
+        1796,
+        1798,
+        1800,
+        1804
+      ],
+      "all_interval_timing": {
+        "count": 4,
+        "send_to_first_s": 1.634,
+        "max_start_gap_s": 1.24,
+        "max_gap_log_lines": [
+          1796,
+          1798
+        ],
+        "last_start_to_terminal_s": 48.124,
+        "last_response_end_to_terminal_s": 48.124
+      },
+      "interval_requests": [
+        [
+          1796,
+          "2026-11-29T05:33:51.859Z",
+          "init",
+          0.0
+        ],
+        [
+          1798,
+          "2026-11-29T05:33:53.099Z",
+          "ready",
+          15.0
+        ],
+        [
+          1800,
+          "2026-11-29T05:33:53.741Z",
+          "GET",
+          0.0
+        ],
+        [
+          1804,
+          "2026-11-29T05:33:54.724Z",
+          "list",
+          0.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 4,
+        "send_to_first_s": 1.634,
+        "max_start_gap_s": 1.24,
+        "max_gap_log_lines": [
+          1796,
+          1798
+        ],
+        "last_start_to_terminal_s": 48.124,
+        "last_response_end_to_terminal_s": 48.124
+      },
+      "bound_tools_call_total": 0,
+      "bound_tools_calls_after_terminal": [],
+      "final_bound_tool_start_to_terminal_s": null
+    },
+    {
+      "campaign": "N10",
+      "id": "baseK06",
+      "web_error": false,
+      "thinking_setting": true,
+      "thinking_status_ever_observed": null,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [],
+      "sent_utc": "2026-11-29T05:35:21.599Z",
+      "terminal_observed_by_utc": "2026-11-29T05:36:50.271Z",
+      "archive_capture_utc": "2026-11-29T05:36:50.271Z",
+      "terminal_upper_s": 88.672,
+      "attribution": "discovery_candidate",
+      "matched_calls_file_sha256": null,
+      "web_receipt_path": "prep/N10/C/window_20261129_1121/reply-baseK06.json",
+      "web_receipt_sha256": "bb0ba98896c7e3e652cb059765a4301024c5ed3ab7524f705ee65fe7ef53285e",
+      "screenshot_sha256": "f098ce67b99e31a438b1ae488c59a196b208b3d5c9b95f762b42a151f99b5216",
+      "transport_h8": "b366dc21",
+      "session_timing": {
+        "count": 4,
+        "send_to_first_s": 1.388,
+        "max_start_gap_s": 3.469,
+        "max_gap_log_lines": [
+          1889,
+          1893
+        ],
+        "last_start_to_terminal_s": 80.003,
+        "last_response_end_to_terminal_s": 80.003
+      },
+      "session_request_log_lines": [
+        1885,
+        1887,
+        1889,
+        1893
+      ],
+      "all_interval_timing": {
+        "count": 7,
+        "send_to_first_s": 0.837,
+        "max_start_gap_s": 63.365,
+        "max_gap_log_lines": [
+          1896,
+          1899
+        ],
+        "last_start_to_terminal_s": 10.084,
+        "last_response_end_to_terminal_s": 10.084
+      },
+      "interval_requests": [
+        [
+          1882,
+          "2026-11-29T05:35:22.436Z",
+          "DELETE",
+          0.0
+        ],
+        [
+          1885,
+          "2026-11-29T05:35:22.987Z",
+          "init",
+          16.0
+        ],
+        [
+          1887,
+          "2026-11-29T05:35:26.300Z",
+          "ready",
+          0.0
+        ],
+        [
+          1889,
+          "2026-11-29T05:35:26.799Z",
+          "GET",
+          0.0
+        ],
+        [
+          1893,
+          "2026-11-29T05:35:30.268Z",
+          "list",
+          0.0
+        ],
+        [
+          1896,
+          "2026-11-29T05:35:36.822Z",
+          "DELETE",
+          0.0
+        ],
+        [
+          1899,
+          "2026-11-29T05:36:40.187Z",
+          "DELETE",
+          0.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 7,
+        "send_to_first_s": 0.837,
+        "max_start_gap_s": 63.365,
+        "max_gap_log_lines": [
+          1896,
+          1899
+        ],
+        "last_start_to_terminal_s": 10.084,
+        "last_response_end_to_terminal_s": 10.084
+      },
+      "bound_tools_call_total": 0,
+      "bound_tools_calls_after_terminal": [],
+      "final_bound_tool_start_to_terminal_s": null
+    },
+    {
+      "campaign": "N10",
+      "id": "baseU01",
+      "web_error": false,
+      "thinking_setting": true,
+      "thinking_status_ever_observed": null,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [],
+      "sent_utc": "2026-11-29T05:37:25.871Z",
+      "terminal_observed_by_utc": "2026-11-29T05:40:09.260Z",
+      "archive_capture_utc": "2026-11-29T05:40:09.260Z",
+      "terminal_upper_s": 163.389,
+      "attribution": "discovery_candidate",
+      "matched_calls_file_sha256": null,
+      "web_receipt_path": "prep/N10/C/window_20261129_1121/reply-baseU01.json",
+      "web_receipt_sha256": "d835339282ba9449e8192b3c18490abc07b106930264900c20f4e0305360b252",
+      "screenshot_sha256": "634fdc04d84ef65a717db41c035814ce25b8c8d3b283901004c84c128ad95c0a",
+      "transport_h8": "8f623175",
+      "session_timing": {
+        "count": 4,
+        "send_to_first_s": 1.522,
+        "max_start_gap_s": 133.701,
+        "max_gap_log_lines": [
+          1987,
+          1995
+        ],
+        "last_start_to_terminal_s": 24.463,
+        "last_response_end_to_terminal_s": 24.463
+      },
+      "session_request_log_lines": [
+        1981,
+        1983,
+        1987,
+        1995
+      ],
+      "all_interval_timing": {
+        "count": 6,
+        "send_to_first_s": 0.224,
+        "max_start_gap_s": 123.198,
+        "max_gap_log_lines": [
+          1990,
+          1995
+        ],
+        "last_start_to_terminal_s": 24.463,
+        "last_response_end_to_terminal_s": 24.463
+      },
+      "interval_requests": [
+        [
+          1978,
+          "2026-11-29T05:37:26.095Z",
+          "DELETE",
+          0.0
+        ],
+        [
+          1981,
+          "2026-11-29T05:37:27.393Z",
+          "init",
+          16.0
+        ],
+        [
+          1983,
+          "2026-11-29T05:37:29.815Z",
+          "ready",
+          0.0
+        ],
+        [
+          1987,
+          "2026-11-29T05:37:31.096Z",
+          "list",
+          15.0
+        ],
+        [
+          1990,
+          "2026-11-29T05:37:41.599Z",
+          "DELETE",
+          0.0
+        ],
+        [
+          1995,
+          "2026-11-29T05:39:44.797Z",
+          "DELETE",
+          0.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 6,
+        "send_to_first_s": 0.224,
+        "max_start_gap_s": 123.198,
+        "max_gap_log_lines": [
+          1990,
+          1995
+        ],
+        "last_start_to_terminal_s": 24.463,
+        "last_response_end_to_terminal_s": 24.463
+      },
+      "bound_tools_call_total": 0,
+      "bound_tools_calls_after_terminal": [],
+      "final_bound_tool_start_to_terminal_s": null
+    },
+    {
+      "campaign": "N10",
+      "id": "baseU02",
+      "web_error": false,
+      "thinking_setting": true,
+      "thinking_status_ever_observed": null,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [],
+      "sent_utc": "2026-11-29T05:40:49.852Z",
+      "terminal_observed_by_utc": "2026-11-29T05:41:28.487Z",
+      "archive_capture_utc": "2026-11-29T05:41:28.487Z",
+      "terminal_upper_s": 38.635,
+      "attribution": "discovery_candidate",
+      "matched_calls_file_sha256": null,
+      "web_receipt_path": "prep/N10/C/window_20261129_1121/reply-baseU02.json",
+      "web_receipt_sha256": "faab1a4ec44bb7be70d874df34740cb642b1a8f2c6b9b58fd546776d4d816063",
+      "screenshot_sha256": "27a661c9b5aef56955f84c23afe99ace2856e35909bbde3a6c28f94238289a88",
+      "transport_h8": "e8a94d28",
+      "session_timing": {
+        "count": 4,
+        "send_to_first_s": 2.004,
+        "max_start_gap_s": 4.463,
+        "max_gap_log_lines": [
+          2082,
+          2084
+        ],
+        "last_start_to_terminal_s": 28.757,
+        "last_response_end_to_terminal_s": 28.757
+      },
+      "session_request_log_lines": [
+        2076,
+        2078,
+        2082,
+        2084
+      ],
+      "all_interval_timing": {
+        "count": 5,
+        "send_to_first_s": 2.001,
+        "max_start_gap_s": 4.463,
+        "max_gap_log_lines": [
+          2082,
+          2084
+        ],
+        "last_start_to_terminal_s": 28.757,
+        "last_response_end_to_terminal_s": 28.757
+      },
+      "interval_requests": [
+        [
+          2073,
+          "2026-11-29T05:40:51.853Z",
+          "DELETE",
+          0.0
+        ],
+        [
+          2076,
+          "2026-11-29T05:40:51.856Z",
+          "init",
+          0.0
+        ],
+        [
+          2078,
+          "2026-11-29T05:40:52.579Z",
+          "ready",
+          0.0
+        ],
+        [
+          2082,
+          "2026-11-29T05:40:55.267Z",
+          "list",
+          0.0
+        ],
+        [
+          2084,
+          "2026-11-29T05:40:59.730Z",
+          "GET",
+          0.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 5,
+        "send_to_first_s": 2.001,
+        "max_start_gap_s": 4.463,
+        "max_gap_log_lines": [
+          2082,
+          2084
+        ],
+        "last_start_to_terminal_s": 28.757,
+        "last_response_end_to_terminal_s": 28.757
+      },
+      "bound_tools_call_total": 0,
+      "bound_tools_calls_after_terminal": [],
+      "final_bound_tool_start_to_terminal_s": null
+    },
+    {
+      "campaign": "N10",
+      "id": "baseU03",
+      "web_error": false,
+      "thinking_setting": true,
+      "thinking_status_ever_observed": null,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [],
+      "sent_utc": "2026-11-29T05:42:01.636Z",
+      "terminal_observed_by_utc": "2026-11-29T05:42:46.249Z",
+      "archive_capture_utc": "2026-11-29T05:42:46.249Z",
+      "terminal_upper_s": 44.613,
+      "attribution": "discovery_candidate",
+      "matched_calls_file_sha256": null,
+      "web_receipt_path": "prep/N10/C/window_20261129_1121/reply-baseU03.json",
+      "web_receipt_sha256": "92a487bd32a49a35c76c04e17bc1c7a9138ce343dfbb3468ab62395d4e533d1e",
+      "screenshot_sha256": "e35326868459aa45da7273c59896beb2a3ff7045ad19e9ec4abe49eee8871126",
+      "transport_h8": "20ed21ce",
+      "session_timing": {
+        "count": 4,
+        "send_to_first_s": 8.498,
+        "max_start_gap_s": 2.676,
+        "max_gap_log_lines": [
+          2161,
+          2163
+        ],
+        "last_start_to_terminal_s": 30.201,
+        "last_response_end_to_terminal_s": 30.201
+      },
+      "session_request_log_lines": [
+        2161,
+        2163,
+        2167,
+        2169
+      ],
+      "all_interval_timing": {
+        "count": 5,
+        "send_to_first_s": 2.003,
+        "max_start_gap_s": 6.495,
+        "max_gap_log_lines": [
+          2158,
+          2161
+        ],
+        "last_start_to_terminal_s": 30.201,
+        "last_response_end_to_terminal_s": 30.201
+      },
+      "interval_requests": [
+        [
+          2158,
+          "2026-11-29T05:42:03.639Z",
+          "DELETE",
+          16.0
+        ],
+        [
+          2161,
+          "2026-11-29T05:42:10.134Z",
+          "init",
+          0.0
+        ],
+        [
+          2163,
+          "2026-11-29T05:42:12.810Z",
+          "ready",
+          0.0
+        ],
+        [
+          2167,
+          "2026-11-29T05:42:14.023Z",
+          "list",
+          0.0
+        ],
+        [
+          2169,
+          "2026-11-29T05:42:16.048Z",
+          "GET",
+          0.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 5,
+        "send_to_first_s": 2.003,
+        "max_start_gap_s": 6.495,
+        "max_gap_log_lines": [
+          2158,
+          2161
+        ],
+        "last_start_to_terminal_s": 30.201,
+        "last_response_end_to_terminal_s": 30.201
+      },
+      "bound_tools_call_total": 0,
+      "bound_tools_calls_after_terminal": [],
+      "final_bound_tool_start_to_terminal_s": null
+    },
+    {
+      "campaign": "N10",
+      "id": "baseU04",
+      "web_error": false,
+      "thinking_setting": true,
+      "thinking_status_ever_observed": null,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [],
+      "sent_utc": "2026-11-29T05:43:19.637Z",
+      "terminal_observed_by_utc": "2026-11-29T05:43:35.051Z",
+      "archive_capture_utc": "2026-11-29T05:43:35.051Z",
+      "terminal_upper_s": 15.414,
+      "attribution": "discovery_candidate",
+      "matched_calls_file_sha256": null,
+      "web_receipt_path": "prep/N10/C/window_20261129_1121/reply-baseU04.json",
+      "web_receipt_sha256": "53a1596d854da89b39926c3a7ad3595998120b3103743542b1cdce983afde465",
+      "screenshot_sha256": "a848344647c5eaf99ec2106386436f3d58e3033134ec88421fe2d4a2028e1513",
+      "transport_h8": "886754fa",
+      "session_timing": {
+        "count": 4,
+        "send_to_first_s": 1.46,
+        "max_start_gap_s": 4.245,
+        "max_gap_log_lines": [
+          2256,
+          2260
+        ],
+        "last_start_to_terminal_s": 6.682,
+        "last_response_end_to_terminal_s": 6.682
+      },
+      "session_request_log_lines": [
+        2254,
+        2256,
+        2260,
+        2262
+      ],
+      "all_interval_timing": {
+        "count": 5,
+        "send_to_first_s": 0.453,
+        "max_start_gap_s": 4.245,
+        "max_gap_log_lines": [
+          2256,
+          2260
+        ],
+        "last_start_to_terminal_s": 6.682,
+        "last_response_end_to_terminal_s": 6.682
+      },
+      "interval_requests": [
+        [
+          2251,
+          "2026-11-29T05:43:20.090Z",
+          "DELETE",
+          0.0
+        ],
+        [
+          2254,
+          "2026-11-29T05:43:21.097Z",
+          "init",
+          15.0
+        ],
+        [
+          2256,
+          "2026-11-29T05:43:21.818Z",
+          "ready",
+          0.0
+        ],
+        [
+          2260,
+          "2026-11-29T05:43:26.063Z",
+          "list",
+          63.0
+        ],
+        [
+          2262,
+          "2026-11-29T05:43:28.369Z",
+          "GET",
+          0.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 5,
+        "send_to_first_s": 0.453,
+        "max_start_gap_s": 4.245,
+        "max_gap_log_lines": [
+          2256,
+          2260
+        ],
+        "last_start_to_terminal_s": 6.682,
+        "last_response_end_to_terminal_s": 6.682
+      },
+      "bound_tools_call_total": 0,
+      "bound_tools_calls_after_terminal": [],
+      "final_bound_tool_start_to_terminal_s": null
+    },
+    {
+      "campaign": "N10",
+      "id": "regR01",
+      "web_error": true,
+      "thinking_setting": true,
+      "thinking_status_ever_observed": null,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [],
+      "sent_utc": "2026-11-29T05:50:18.135Z",
+      "terminal_observed_by_utc": "2026-11-29T05:51:56.998Z",
+      "archive_capture_utc": "2026-11-29T05:51:56.998Z",
+      "terminal_upper_s": 98.863,
+      "attribution": "ledger_sequence",
+      "matched_calls_file_sha256": "d716d05651bcc0e03fc8cbf133e7f9b1027044415c87d413387d0b21073e7a65",
+      "web_receipt_path": "prep/N10/C/window_20261129_1121/reply-regR01.json",
+      "web_receipt_sha256": "9b440f47505c21948b737df028c444fb0ab2e8b918d456a4a7eaf653bd3d12ce",
+      "screenshot_sha256": "f96a778ca555bc270ff5bb5afcab33240ba6b47ee409fccaab1f286c70045203",
+      "transport_h8": "52b686ff",
+      "session_timing": {
+        "count": 15,
+        "send_to_first_s": 3.915,
+        "max_start_gap_s": 10.166,
+        "max_gap_log_lines": [
+          2408,
+          2412
+        ],
+        "last_start_to_terminal_s": 56.332,
+        "last_response_end_to_terminal_s": 56.317
+      },
+      "session_request_log_lines": [
+        2359,
+        2361,
+        2365,
+        2367,
+        2371,
+        2376,
+        2380,
+        2384,
+        2388,
+        2392,
+        2396,
+        2400,
+        2404,
+        2408,
+        2412
+      ],
+      "all_interval_timing": {
+        "count": 16,
+        "send_to_first_s": 0.149,
+        "max_start_gap_s": 10.166,
+        "max_gap_log_lines": [
+          2408,
+          2412
+        ],
+        "last_start_to_terminal_s": 56.332,
+        "last_response_end_to_terminal_s": 56.317
+      },
+      "interval_requests": [
+        [
+          2356,
+          "2026-11-29T05:50:18.284Z",
+          "DELETE",
+          16.0
+        ],
+        [
+          2359,
+          "2026-11-29T05:50:22.050Z",
+          "init",
+          15.0
+        ],
+        [
+          2361,
+          "2026-11-29T05:50:23.601Z",
+          "ready",
+          0.0
+        ],
+        [
+          2365,
+          "2026-11-29T05:50:24.850Z",
+          "list",
+          0.0
+        ],
+        [
+          2367,
+          "2026-11-29T05:50:26.688Z",
+          "GET",
+          0.0
+        ],
+        [
+          2371,
+          "2026-11-29T05:50:27.679Z",
+          "call",
+          3328.0
+        ],
+        [
+          2376,
+          "2026-11-29T05:50:32.371Z",
+          "call",
+          6453.0
+        ],
+        [
+          2380,
+          "2026-11-29T05:50:42.367Z",
+          "call",
+          234.0
+        ],
+        [
+          2384,
+          "2026-11-29T05:50:43.280Z",
+          "call",
+          109.0
+        ],
+        [
+          2388,
+          "2026-11-29T05:50:43.961Z",
+          "call",
+          140.0
+        ],
+        [
+          2392,
+          "2026-11-29T05:50:44.775Z",
+          "call",
+          47.0
+        ],
+        [
+          2396,
+          "2026-11-29T05:50:46.200Z",
+          "call",
+          47.0
+        ],
+        [
+          2400,
+          "2026-11-29T05:50:46.840Z",
+          "call",
+          31.0
+        ],
+        [
+          2404,
+          "2026-11-29T05:50:47.523Z",
+          "call",
+          47.0
+        ],
+        [
+          2408,
+          "2026-11-29T05:50:50.500Z",
+          "call",
+          31.0
+        ],
+        [
+          2412,
+          "2026-11-29T05:51:00.666Z",
+          "call",
+          15.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 16,
+        "send_to_first_s": 0.149,
+        "max_start_gap_s": 10.166,
+        "max_gap_log_lines": [
+          2408,
+          2412
+        ],
+        "last_start_to_terminal_s": 56.332,
+        "last_response_end_to_terminal_s": 56.317
+      },
+      "bound_tools_call_total": 13,
+      "bound_tools_calls_after_terminal": [
+        [
+          2490,
+          "2026-11-29T05:52:38.124Z",
+          "call",
+          15.0
+        ],
+        [
+          2508,
+          "2026-11-29T05:52:43.657Z",
+          "call",
+          516.0
+        ]
+      ],
+      "final_bound_tool_start_to_terminal_s": -46.659
+    },
+    {
+      "campaign": "N10",
+      "id": "regR02",
+      "web_error": false,
+      "thinking_setting": true,
+      "thinking_status_ever_observed": null,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [],
+      "sent_utc": "2026-11-29T05:52:40.493Z",
+      "terminal_observed_by_utc": "2026-11-29T05:54:26.238Z",
+      "archive_capture_utc": "2026-11-29T05:54:26.238Z",
+      "terminal_upper_s": 105.745,
+      "attribution": "ledger_sequence",
+      "matched_calls_file_sha256": "b39eb9acd04ee38276e4913465a5a9dc07e57a02cce9277cb17c5be51c7e0d54",
+      "web_receipt_path": "prep/N10/C/window_20261129_1121/reply-regR02.json",
+      "web_receipt_sha256": "f19043c6ac3e8faac14d57d96d0ca213f896503c68134908ae410e9e6441efae",
+      "screenshot_sha256": "a003a19b578769d66a54c06d02df86bd916e9aac44ba1cac6da9276202a324c7",
+      "transport_h8": "9c55071a",
+      "session_timing": {
+        "count": 14,
+        "send_to_first_s": 1.566,
+        "max_start_gap_s": 56.257,
+        "max_gap_log_lines": [
+          2523,
+          2527
+        ],
+        "last_start_to_terminal_s": 17.135,
+        "last_response_end_to_terminal_s": 15.447
+      },
+      "session_request_log_lines": [
+        2501,
+        2510,
+        2514,
+        2518,
+        2523,
+        2527,
+        2531,
+        2536,
+        2540,
+        2548,
+        2552,
+        2557,
+        2567,
+        2583
+      ],
+      "all_interval_timing": {
+        "count": 16,
+        "send_to_first_s": 1.566,
+        "max_start_gap_s": 56.257,
+        "max_gap_log_lines": [
+          2523,
+          2527
+        ],
+        "last_start_to_terminal_s": 17.135,
+        "last_response_end_to_terminal_s": 15.447
+      },
+      "interval_requests": [
+        [
+          2501,
+          "2026-11-29T05:52:42.059Z",
+          "init",
+          0.0
+        ],
+        [
+          2504,
+          "2026-11-29T05:52:42.263Z",
+          "DELETE",
+          0.0
+        ],
+        [
+          2508,
+          "2026-11-29T05:52:43.657Z",
+          "call",
+          516.0
+        ],
+        [
+          2510,
+          "2026-11-29T05:52:44.202Z",
+          "ready",
+          0.0
+        ],
+        [
+          2514,
+          "2026-11-29T05:52:47.483Z",
+          "list",
+          0.0
+        ],
+        [
+          2518,
+          "2026-11-29T05:52:48.920Z",
+          "call",
+          1172.0
+        ],
+        [
+          2523,
+          "2026-11-29T05:52:51.659Z",
+          "call",
+          52453.0
+        ],
+        [
+          2527,
+          "2026-11-29T05:53:47.916Z",
+          "call",
+          140.0
+        ],
+        [
+          2531,
+          "2026-11-29T05:53:51.835Z",
+          "call",
+          109.0
+        ],
+        [
+          2536,
+          "2026-11-29T05:53:53.296Z",
+          "call",
+          93.0
+        ],
+        [
+          2540,
+          "2026-11-29T05:53:54.995Z",
+          "call",
+          109.0
+        ],
+        [
+          2548,
+          "2026-11-29T05:53:55.835Z",
+          "call",
+          62.0
+        ],
+        [
+          2552,
+          "2026-11-29T05:53:56.581Z",
+          "call",
+          62.0
+        ],
+        [
+          2557,
+          "2026-11-29T05:53:57.351Z",
+          "call",
+          110.0
+        ],
+        [
+          2567,
+          "2026-11-29T05:54:00.798Z",
+          "call",
+          31.0
+        ],
+        [
+          2583,
+          "2026-11-29T05:54:09.103Z",
+          "call",
+          1688.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 16,
+        "send_to_first_s": 1.566,
+        "max_start_gap_s": 56.257,
+        "max_gap_log_lines": [
+          2523,
+          2527
+        ],
+        "last_start_to_terminal_s": 17.135,
+        "last_response_end_to_terminal_s": 15.447
+      },
+      "bound_tools_call_total": 11,
+      "bound_tools_calls_after_terminal": [],
+      "final_bound_tool_start_to_terminal_s": 17.135
+    },
+    {
+      "campaign": "N10",
+      "id": "regS01",
+      "web_error": true,
+      "thinking_setting": true,
+      "thinking_status_ever_observed": null,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [],
+      "sent_utc": "2026-11-29T05:54:57.248Z",
+      "terminal_observed_by_utc": "2026-11-29T05:59:05.699Z",
+      "archive_capture_utc": "2026-11-29T05:59:05.699Z",
+      "terminal_upper_s": 248.451,
+      "attribution": "ledger_sequence",
+      "matched_calls_file_sha256": "49201dffd1549de6873d33df4003ae98568983eb5a6014df8b6b33191bb2892c",
+      "web_receipt_path": "prep/N10/C/window_20261129_1121/reply-regS01.json",
+      "web_receipt_sha256": "dfc4e5855fc3e3018cf1cded8f6c49755e1322e165b81522bc47c0c7f0631b02",
+      "screenshot_sha256": "49727123b9d5385127a680e249a02c9ea2f39256a9289bb12b24566cb22b82f7",
+      "transport_h8": "13e67382",
+      "session_timing": {
+        "count": 14,
+        "send_to_first_s": 15.771,
+        "max_start_gap_s": 62.912,
+        "max_gap_log_lines": [
+          2706,
+          2713
+        ],
+        "last_start_to_terminal_s": 128.94,
+        "last_response_end_to_terminal_s": 128.924
+      },
+      "session_request_log_lines": [
+        2675,
+        2691,
+        2695,
+        2697,
+        2701,
+        2706,
+        2713,
+        2717,
+        2723,
+        2727,
+        2731,
+        2735,
+        2739,
+        2743
+      ],
+      "all_interval_timing": {
+        "count": 16,
+        "send_to_first_s": 0.328,
+        "max_start_gap_s": 55.651,
+        "max_gap_log_lines": [
+          2706,
+          2709
+        ],
+        "last_start_to_terminal_s": 128.94,
+        "last_response_end_to_terminal_s": 128.924
+      },
+      "interval_requests": [
+        [
+          2663,
+          "2026-11-29T05:54:57.576Z",
+          "DELETE",
+          0.0
+        ],
+        [
+          2675,
+          "2026-11-29T05:55:13.019Z",
+          "init",
+          16.0
+        ],
+        [
+          2691,
+          "2026-11-29T05:55:20.021Z",
+          "ready",
+          16.0
+        ],
+        [
+          2695,
+          "2026-11-29T05:55:22.161Z",
+          "list",
+          16.0
+        ],
+        [
+          2697,
+          "2026-11-29T05:55:23.062Z",
+          "GET",
+          0.0
+        ],
+        [
+          2701,
+          "2026-11-29T05:55:27.473Z",
+          "call",
+          1437.0
+        ],
+        [
+          2706,
+          "2026-11-29T05:55:32.563Z",
+          "call",
+          51657.0
+        ],
+        [
+          2709,
+          "2026-11-29T05:56:28.214Z",
+          "DELETE",
+          15.0
+        ],
+        [
+          2713,
+          "2026-11-29T05:56:35.475Z",
+          "call",
+          235.0
+        ],
+        [
+          2717,
+          "2026-11-29T05:56:39.152Z",
+          "call",
+          94.0
+        ],
+        [
+          2723,
+          "2026-11-29T05:56:45.434Z",
+          "call",
+          141.0
+        ],
+        [
+          2727,
+          "2026-11-29T05:56:47.577Z",
+          "call",
+          94.0
+        ],
+        [
+          2731,
+          "2026-11-29T05:56:49.407Z",
+          "call",
+          47.0
+        ],
+        [
+          2735,
+          "2026-11-29T05:56:50.528Z",
+          "call",
+          47.0
+        ],
+        [
+          2739,
+          "2026-11-29T05:56:53.630Z",
+          "call",
+          47.0
+        ],
+        [
+          2743,
+          "2026-11-29T05:56:56.759Z",
+          "call",
+          16.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 16,
+        "send_to_first_s": 0.328,
+        "max_start_gap_s": 55.651,
+        "max_gap_log_lines": [
+          2706,
+          2709
+        ],
+        "last_start_to_terminal_s": 128.94,
+        "last_response_end_to_terminal_s": 128.924
+      },
+      "bound_tools_call_total": 10,
+      "bound_tools_calls_after_terminal": [],
+      "final_bound_tool_start_to_terminal_s": 128.94
+    },
+    {
+      "campaign": "N10",
+      "id": "regS02",
+      "web_error": true,
+      "thinking_setting": true,
+      "thinking_status_ever_observed": null,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [],
+      "sent_utc": "2026-11-29T05:59:50.991Z",
+      "terminal_observed_by_utc": "2026-11-29T06:00:56.197Z",
+      "archive_capture_utc": "2026-11-29T06:00:56.197Z",
+      "terminal_upper_s": 65.206,
+      "attribution": "unbound",
+      "matched_calls_file_sha256": null,
+      "web_receipt_path": "prep/N10/C/window_20261129_1121/reply-regS02.json",
+      "web_receipt_sha256": "e8b5470e48416dc7c994b2586f3270f99df143c572022c7d0e63e6b5f04e85cc",
+      "screenshot_sha256": "49727123b9d5385127a680e249a02c9ea2f39256a9289bb12b24566cb22b82f7",
+      "transport_h8": null,
+      "session_timing": {
+        "count": 0,
+        "send_to_first_s": null,
+        "max_start_gap_s": null,
+        "max_gap_log_lines": [],
+        "last_start_to_terminal_s": null,
+        "last_response_end_to_terminal_s": null
+      },
+      "session_request_log_lines": [],
+      "all_interval_timing": {
+        "count": 0,
+        "send_to_first_s": null,
+        "max_start_gap_s": null,
+        "max_gap_log_lines": [],
+        "last_start_to_terminal_s": null,
+        "last_response_end_to_terminal_s": null
+      },
+      "interval_requests": [],
+      "archive_interval_timing": {
+        "count": 0,
+        "send_to_first_s": null,
+        "max_start_gap_s": null,
+        "max_gap_log_lines": [],
+        "last_start_to_terminal_s": null,
+        "last_response_end_to_terminal_s": null
+      },
+      "bound_tools_call_total": 0,
+      "bound_tools_calls_after_terminal": [],
+      "final_bound_tool_start_to_terminal_s": null
+    },
+    {
+      "campaign": "N11",
+      "id": "diag1",
+      "web_error": true,
+      "thinking_setting": false,
+      "thinking_status_ever_observed": null,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [
+        {
+          "utc_seen_by": "2026-11-29T08:42:58.483Z",
+          "kind": "answer_body",
+          "visible_excerpt": "我先打开该案例",
+          "browser_tool_text_blocks_sha256": "13b8c4056d387500d4f91ac906d274bfdde9212262cd3b37cebf6e41ce52c0d5"
+        },
+        {
+          "utc_seen_by": "2026-11-29T08:43:10.069Z",
+          "kind": "answer_body",
+          "visible_excerpt": "我先打开该案例",
+          "browser_tool_text_blocks_sha256": "0acecb0815153c1ec2dff28ed470da287599fbd1bddd23e10906d0d1a24e2030"
+        },
+        {
+          "utc_seen_by": "2026-11-29T08:43:38.008Z",
+          "kind": "terminal_error",
+          "visible_excerpt": "系统出现故障或错误",
+          "browser_tool_text_blocks_sha256": "4cb8763bd15b7ca3075636c11e61e92006fac870f22d92e0769d553c0707df06"
+        }
+      ],
+      "sent_utc": "2026-11-29T08:41:19.473Z",
+      "terminal_observed_by_utc": "2026-11-29T08:43:38.008Z",
+      "archive_capture_utc": "2026-11-29T08:45:08.565Z",
+      "terminal_upper_s": 138.535,
+      "attribution": "ledger_sequence",
+      "matched_calls_file_sha256": "63733cccdc16e5b3781ae76147a67036b7f37733cf9a89dd239a258b90954f89",
+      "web_receipt_path": "prep/N11/C/window_20261129_1508/reply-diag1.json",
+      "web_receipt_sha256": "27bd76c26a65a2f9394e8b0f4897eef0507e43147868fc6c1e1094d4be4b2ca0",
+      "screenshot_sha256": "b4e919b2093517a32be101e470be6bdd6873afdd1dc2ae0a691f03cc0588b02e",
+      "transport_h8": "d4b59449",
+      "session_timing": {
+        "count": 6,
+        "send_to_first_s": 16.026,
+        "max_start_gap_s": 22.387,
+        "max_gap_log_lines": [
+          258,
+          262
+        ],
+        "last_start_to_terminal_s": 73.899,
+        "last_response_end_to_terminal_s": 2.571
+      },
+      "session_request_log_lines": [
+        250,
+        252,
+        254,
+        258,
+        262,
+        328
+      ],
+      "all_interval_timing": {
+        "count": 24,
+        "send_to_first_s": 16.026,
+        "max_start_gap_s": 29.911,
+        "max_gap_log_lines": [
+          328,
+          269
+        ],
+        "last_start_to_terminal_s": 19.594,
+        "last_response_end_to_terminal_s": 19.594
+      },
+      "interval_requests": [
+        [
+          250,
+          "2026-11-29T08:41:35.499Z",
+          "init",
+          15.0
+        ],
+        [
+          252,
+          "2026-11-29T08:41:36.946Z",
+          "ready",
+          0.0
+        ],
+        [
+          254,
+          "2026-11-29T08:41:42.236Z",
+          "GET",
+          0.0
+        ],
+        [
+          258,
+          "2026-11-29T08:41:44.707Z",
+          "list",
+          16.0
+        ],
+        [
+          262,
+          "2026-11-29T08:42:07.094Z",
+          "call",
+          4625.0
+        ],
+        [
+          328,
+          "2026-11-29T08:42:24.109Z",
+          "call",
+          71328.0
+        ],
+        [
+          269,
+          "2026-11-29T08:42:54.020Z",
+          "init",
+          16.0
+        ],
+        [
+          274,
+          "2026-11-29T08:42:54.982Z",
+          "ready",
+          0.0
+        ],
+        [
+          276,
+          "2026-11-29T08:42:55.248Z",
+          "GET",
+          0.0
+        ],
+        [
+          283,
+          "2026-11-29T08:42:56.484Z",
+          "list",
+          0.0
+        ],
+        [
+          287,
+          "2026-11-29T08:42:57.204Z",
+          "DELETE",
+          0.0
+        ],
+        [
+          290,
+          "2026-11-29T08:42:57.557Z",
+          "GET",
+          0.0
+        ],
+        [
+          292,
+          "2026-11-29T08:42:57.895Z",
+          "GET",
+          16.0
+        ],
+        [
+          295,
+          "2026-11-29T08:42:59.538Z",
+          "init",
+          0.0
+        ],
+        [
+          300,
+          "2026-11-29T08:43:08.520Z",
+          "init",
+          204.0
+        ],
+        [
+          302,
+          "2026-11-29T08:43:09.565Z",
+          "ready",
+          0.0
+        ],
+        [
+          304,
+          "2026-11-29T08:43:10.210Z",
+          "GET",
+          0.0
+        ],
+        [
+          308,
+          "2026-11-29T08:43:11.371Z",
+          "list",
+          0.0
+        ],
+        [
+          311,
+          "2026-11-29T08:43:12.524Z",
+          "DELETE",
+          0.0
+        ],
+        [
+          314,
+          "2026-11-29T08:43:14.126Z",
+          "init",
+          156.0
+        ],
+        [
+          316,
+          "2026-11-29T08:43:15.838Z",
+          "ready",
+          0.0
+        ],
+        [
+          318,
+          "2026-11-29T08:43:16.289Z",
+          "GET",
+          109.0
+        ],
+        [
+          322,
+          "2026-11-29T08:43:17.632Z",
+          "list",
+          0.0
+        ],
+        [
+          325,
+          "2026-11-29T08:43:18.414Z",
+          "DELETE",
+          0.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 33,
+        "send_to_first_s": 16.026,
+        "max_start_gap_s": 29.911,
+        "max_gap_log_lines": [
+          328,
+          269
+        ],
+        "last_start_to_terminal_s": 64.689,
+        "last_response_end_to_terminal_s": 64.502
+      },
+      "bound_tools_call_total": 11,
+      "bound_tools_calls_after_terminal": [
+        [
+          332,
+          "2026-11-29T08:43:40.085Z",
+          "call",
+          578.0
+        ],
+        [
+          336,
+          "2026-11-29T08:43:41.523Z",
+          "call",
+          203.0
+        ],
+        [
+          340,
+          "2026-11-29T08:43:45.164Z",
+          "call",
+          234.0
+        ],
+        [
+          344,
+          "2026-11-29T08:43:47.026Z",
+          "call",
+          141.0
+        ],
+        [
+          348,
+          "2026-11-29T08:43:50.701Z",
+          "call",
+          78.0
+        ],
+        [
+          352,
+          "2026-11-29T08:43:52.854Z",
+          "call",
+          125.0
+        ],
+        [
+          356,
+          "2026-11-29T08:43:54.332Z",
+          "call",
+          94.0
+        ],
+        [
+          360,
+          "2026-11-29T08:44:00.906Z",
+          "call",
+          47.0
+        ],
+        [
+          364,
+          "2026-11-29T08:44:03.876Z",
+          "call",
+          187.0
+        ]
+      ],
+      "final_bound_tool_start_to_terminal_s": -25.868
+    },
+    {
+      "campaign": "N11",
+      "id": "diag2",
+      "web_error": true,
+      "thinking_setting": false,
+      "thinking_status_ever_observed": null,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [
+        {
+          "utc_seen_by": "2026-11-29T08:46:30.550Z",
+          "kind": "platform_status",
+          "visible_excerpt": "正在识别您要做什么",
+          "browser_tool_text_blocks_sha256": "64a6fafca687b82f35734c0841cacaf078f70319b9893c5e32f8242fd4f6ddcb"
+        },
+        {
+          "utc_seen_by": "2026-11-29T08:46:53.153Z",
+          "kind": "platform_status",
+          "visible_excerpt": "正在识别您要做什么",
+          "browser_tool_text_blocks_sha256": "7778069c6a6732f7d4dae1f0a7d9f84597ac53df5e105822b45df11c97af5600"
+        },
+        {
+          "utc_seen_by": "2026-11-29T08:47:20.119Z",
+          "kind": "terminal_error",
+          "visible_excerpt": "系统出现故障或错误",
+          "browser_tool_text_blocks_sha256": "5661402ef147c8e380c03a72547e23fa226de19cc7b6586b9cf126aeaeb463ef"
+        }
+      ],
+      "sent_utc": "2026-11-29T08:46:10.667Z",
+      "terminal_observed_by_utc": "2026-11-29T08:47:20.119Z",
+      "archive_capture_utc": "2026-11-29T08:49:15.162Z",
+      "terminal_upper_s": 69.452,
+      "attribution": "unbound",
+      "matched_calls_file_sha256": null,
+      "web_receipt_path": "prep/N11/C/window_20261129_1508/reply-diag2.json",
+      "web_receipt_sha256": "1776a6e33af58c7011e2a95271e793f5b88506f6acf7e086340cf9c500c16184",
+      "screenshot_sha256": "e55344cd861d8abbba2a60257a437c425f3aa1ac2e738a3258b5a063bfabda97",
+      "transport_h8": null,
+      "session_timing": {
+        "count": 0,
+        "send_to_first_s": null,
+        "max_start_gap_s": null,
+        "max_gap_log_lines": [],
+        "last_start_to_terminal_s": null,
+        "last_response_end_to_terminal_s": null
+      },
+      "session_request_log_lines": [],
+      "all_interval_timing": {
+        "count": 24,
+        "send_to_first_s": 2.15,
+        "max_start_gap_s": 15.952,
+        "max_gap_log_lines": [
+          450,
+          453
+        ],
+        "last_start_to_terminal_s": 20.386,
+        "last_response_end_to_terminal_s": 20.386
+      },
+      "interval_requests": [
+        [
+          443,
+          "2026-11-29T08:46:12.817Z",
+          "DELETE",
+          16.0
+        ],
+        [
+          446,
+          "2026-11-29T08:46:16.730Z",
+          "init",
+          0.0
+        ],
+        [
+          448,
+          "2026-11-29T08:46:17.803Z",
+          "ready",
+          16.0
+        ],
+        [
+          450,
+          "2026-11-29T08:46:18.575Z",
+          "GET",
+          0.0
+        ],
+        [
+          453,
+          "2026-11-29T08:46:34.527Z",
+          "DELETE",
+          0.0
+        ],
+        [
+          458,
+          "2026-11-29T08:46:39.782Z",
+          "init",
+          0.0
+        ],
+        [
+          463,
+          "2026-11-29T08:46:40.768Z",
+          "ready",
+          0.0
+        ],
+        [
+          466,
+          "2026-11-29T08:46:41.207Z",
+          "GET",
+          16.0
+        ],
+        [
+          472,
+          "2026-11-29T08:46:41.818Z",
+          "list",
+          0.0
+        ],
+        [
+          476,
+          "2026-11-29T08:46:42.920Z",
+          "DELETE",
+          0.0
+        ],
+        [
+          479,
+          "2026-11-29T08:46:43.467Z",
+          "GET",
+          0.0
+        ],
+        [
+          481,
+          "2026-11-29T08:46:44.481Z",
+          "GET",
+          0.0
+        ],
+        [
+          484,
+          "2026-11-29T08:46:45.648Z",
+          "init",
+          0.0
+        ],
+        [
+          489,
+          "2026-11-29T08:46:50.653Z",
+          "init",
+          0.0
+        ],
+        [
+          491,
+          "2026-11-29T08:46:51.325Z",
+          "ready",
+          0.0
+        ],
+        [
+          493,
+          "2026-11-29T08:46:52.038Z",
+          "GET",
+          0.0
+        ],
+        [
+          497,
+          "2026-11-29T08:46:54.538Z",
+          "list",
+          0.0
+        ],
+        [
+          500,
+          "2026-11-29T08:46:55.212Z",
+          "DELETE",
+          0.0
+        ],
+        [
+          503,
+          "2026-11-29T08:46:56.488Z",
+          "init",
+          16.0
+        ],
+        [
+          505,
+          "2026-11-29T08:46:57.141Z",
+          "ready",
+          0.0
+        ],
+        [
+          507,
+          "2026-11-29T08:46:57.533Z",
+          "GET",
+          0.0
+        ],
+        [
+          511,
+          "2026-11-29T08:46:58.889Z",
+          "list",
+          0.0
+        ],
+        [
+          513,
+          "2026-11-29T08:46:59.648Z",
+          "GET",
+          0.0
+        ],
+        [
+          516,
+          "2026-11-29T08:46:59.733Z",
+          "DELETE",
+          0.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 24,
+        "send_to_first_s": 2.15,
+        "max_start_gap_s": 15.952,
+        "max_gap_log_lines": [
+          450,
+          453
+        ],
+        "last_start_to_terminal_s": 135.429,
+        "last_response_end_to_terminal_s": 135.429
+      },
+      "bound_tools_call_total": 0,
+      "bound_tools_calls_after_terminal": [],
+      "final_bound_tool_start_to_terminal_s": null
+    },
+    {
+      "campaign": "N11",
+      "id": "diag3",
+      "web_error": false,
+      "thinking_setting": false,
+      "thinking_status_ever_observed": null,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [
+        {
+          "utc_seen_by": "2026-11-29T08:50:21.664Z",
+          "kind": "answer_body",
+          "visible_excerpt": "我先打开该案例，然后运行分割和面积测量",
+          "browser_tool_text_blocks_sha256": "683cc25fc1af39f4b03db3378c008fe7e2522f994109c75b8845fd53e48cbfe2"
+        }
+      ],
+      "sent_utc": "2026-11-29T08:49:56.338Z",
+      "terminal_observed_by_utc": "2026-11-29T08:51:00.980Z",
+      "archive_capture_utc": "2026-11-29T08:51:00.980Z",
+      "terminal_upper_s": 64.642,
+      "attribution": "ledger_sequence",
+      "matched_calls_file_sha256": "ca4d7ed6cd7da890c2c2aa95867f34d37b5b144575551a8502a2952c5e1b58b4",
+      "web_receipt_path": "prep/N11/C/window_20261129_1508/reply-diag3.json",
+      "web_receipt_sha256": "ea17730e1793f9bed3b8e3486a1e45911e74c6afa0b79b1aefec7211436b1488",
+      "screenshot_sha256": "e782aa064a5d147986681bb11790cca6598d739dec25424ff3990a75655dc5a1",
+      "transport_h8": "48315db6",
+      "session_timing": {
+        "count": 7,
+        "send_to_first_s": 8.793,
+        "max_start_gap_s": 7.609,
+        "max_gap_log_lines": [
+          610,
+          627
+        ],
+        "last_start_to_terminal_s": 32.176,
+        "last_response_end_to_terminal_s": 32.129
+      },
+      "session_request_log_lines": [
+        593,
+        595,
+        597,
+        601,
+        605,
+        610,
+        627
+      ],
+      "all_interval_timing": {
+        "count": 24,
+        "send_to_first_s": 8.793,
+        "max_start_gap_s": 6.528,
+        "max_gap_log_lines": [
+          610,
+          615
+        ],
+        "last_start_to_terminal_s": 18.822,
+        "last_response_end_to_terminal_s": 18.822
+      },
+      "interval_requests": [
+        [
+          593,
+          "2026-11-29T08:50:05.131Z",
+          "init",
+          0.0
+        ],
+        [
+          595,
+          "2026-11-29T08:50:06.165Z",
+          "ready",
+          0.0
+        ],
+        [
+          597,
+          "2026-11-29T08:50:08.028Z",
+          "GET",
+          0.0
+        ],
+        [
+          601,
+          "2026-11-29T08:50:12.867Z",
+          "list",
+          0.0
+        ],
+        [
+          605,
+          "2026-11-29T08:50:16.198Z",
+          "call",
+          1547.0
+        ],
+        [
+          610,
+          "2026-11-29T08:50:21.195Z",
+          "call",
+          4656.0
+        ],
+        [
+          615,
+          "2026-11-29T08:50:27.723Z",
+          "init",
+          15.0
+        ],
+        [
+          620,
+          "2026-11-29T08:50:28.329Z",
+          "ready",
+          0.0
+        ],
+        [
+          623,
+          "2026-11-29T08:50:28.668Z",
+          "GET",
+          0.0
+        ],
+        [
+          627,
+          "2026-11-29T08:50:28.804Z",
+          "call",
+          47.0
+        ],
+        [
+          633,
+          "2026-11-29T08:50:29.256Z",
+          "list",
+          0.0
+        ],
+        [
+          637,
+          "2026-11-29T08:50:29.903Z",
+          "DELETE",
+          0.0
+        ],
+        [
+          640,
+          "2026-11-29T08:50:30.507Z",
+          "GET",
+          0.0
+        ],
+        [
+          643,
+          "2026-11-29T08:50:31.447Z",
+          "init",
+          0.0
+        ],
+        [
+          648,
+          "2026-11-29T08:50:36.029Z",
+          "init",
+          0.0
+        ],
+        [
+          650,
+          "2026-11-29T08:50:36.668Z",
+          "ready",
+          0.0
+        ],
+        [
+          652,
+          "2026-11-29T08:50:37.249Z",
+          "GET",
+          0.0
+        ],
+        [
+          656,
+          "2026-11-29T08:50:38.188Z",
+          "list",
+          0.0
+        ],
+        [
+          659,
+          "2026-11-29T08:50:38.805Z",
+          "DELETE",
+          0.0
+        ],
+        [
+          662,
+          "2026-11-29T08:50:39.905Z",
+          "init",
+          0.0
+        ],
+        [
+          664,
+          "2026-11-29T08:50:40.527Z",
+          "ready",
+          0.0
+        ],
+        [
+          666,
+          "2026-11-29T08:50:40.839Z",
+          "GET",
+          0.0
+        ],
+        [
+          670,
+          "2026-11-29T08:50:41.531Z",
+          "list",
+          0.0
+        ],
+        [
+          673,
+          "2026-11-29T08:50:42.158Z",
+          "DELETE",
+          0.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 24,
+        "send_to_first_s": 8.793,
+        "max_start_gap_s": 6.528,
+        "max_gap_log_lines": [
+          610,
+          615
+        ],
+        "last_start_to_terminal_s": 18.822,
+        "last_response_end_to_terminal_s": 18.822
+      },
+      "bound_tools_call_total": 3,
+      "bound_tools_calls_after_terminal": [],
+      "final_bound_tool_start_to_terminal_s": 32.176
+    },
+    {
+      "campaign": "N11",
+      "id": "diag4",
+      "web_error": false,
+      "thinking_setting": false,
+      "thinking_status_ever_observed": null,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [],
+      "sent_utc": "2026-11-29T08:51:17.572Z",
+      "terminal_observed_by_utc": "2026-11-29T08:52:05.118Z",
+      "archive_capture_utc": "2026-11-29T08:52:05.118Z",
+      "terminal_upper_s": 47.546,
+      "attribution": "ledger_sequence",
+      "matched_calls_file_sha256": "66f510bc9dbbd071d953aa75f7c7b710ea2aa903483ccbe67f09997415d8a79c",
+      "web_receipt_path": "prep/N11/C/window_20261129_1508/reply-diag4.json",
+      "web_receipt_sha256": "1d88c653f690531cb28f5e1718526743e02ff65ea33b8776f08d93f94d8d0e93",
+      "screenshot_sha256": "b5f50a27767ef39dd88d22d5f35abd0e7b18c51ab2bf722fffd880279433857a",
+      "transport_h8": "0bbc0095",
+      "session_timing": {
+        "count": 7,
+        "send_to_first_s": 2.95,
+        "max_start_gap_s": 7.604,
+        "max_gap_log_lines": [
+          721,
+          725
+        ],
+        "last_start_to_terminal_s": 28.221,
+        "last_response_end_to_terminal_s": 27.768
+      },
+      "session_request_log_lines": [
+        693,
+        695,
+        699,
+        701,
+        707,
+        721,
+        725
+      ],
+      "all_interval_timing": {
+        "count": 12,
+        "send_to_first_s": 0.235,
+        "max_start_gap_s": 4.115,
+        "max_gap_log_lines": [
+          714,
+          718
+        ],
+        "last_start_to_terminal_s": 28.221,
+        "last_response_end_to_terminal_s": 27.768
+      },
+      "interval_requests": [
+        [
+          688,
+          "2026-11-29T08:51:17.807Z",
+          "DELETE",
+          0.0
+        ],
+        [
+          690,
+          "2026-11-29T08:51:17.986Z",
+          "GET",
+          0.0
+        ],
+        [
+          693,
+          "2026-11-29T08:51:20.522Z",
+          "init",
+          16.0
+        ],
+        [
+          695,
+          "2026-11-29T08:51:21.155Z",
+          "ready",
+          0.0
+        ],
+        [
+          699,
+          "2026-11-29T08:51:22.429Z",
+          "list",
+          0.0
+        ],
+        [
+          701,
+          "2026-11-29T08:51:23.441Z",
+          "GET",
+          0.0
+        ],
+        [
+          707,
+          "2026-11-29T08:51:26.187Z",
+          "call",
+          1188.0
+        ],
+        [
+          721,
+          "2026-11-29T08:51:29.293Z",
+          "call",
+          5703.0
+        ],
+        [
+          712,
+          "2026-11-29T08:51:29.449Z",
+          "init",
+          0.0
+        ],
+        [
+          714,
+          "2026-11-29T08:51:30.857Z",
+          "ready",
+          16.0
+        ],
+        [
+          718,
+          "2026-11-29T08:51:34.972Z",
+          "list",
+          15.0
+        ],
+        [
+          725,
+          "2026-11-29T08:51:36.897Z",
+          "call",
+          453.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 12,
+        "send_to_first_s": 0.235,
+        "max_start_gap_s": 4.115,
+        "max_gap_log_lines": [
+          714,
+          718
+        ],
+        "last_start_to_terminal_s": 28.221,
+        "last_response_end_to_terminal_s": 27.768
+      },
+      "bound_tools_call_total": 3,
+      "bound_tools_calls_after_terminal": [],
+      "final_bound_tool_start_to_terminal_s": 28.221
+    },
+    {
+      "campaign": "N12",
+      "id": "R01",
+      "web_error": true,
+      "thinking_setting": false,
+      "thinking_status_ever_observed": null,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [
+        {
+          "utc_seen_by": "2026-11-29T11:07:28.822Z",
+          "kind": "answer_body",
+          "visible_excerpt": "我先打开该案例",
+          "browser_tool_text_blocks_sha256": "d72ee3cf6d689486e97e9ec54a6489b24a0d8d367c11b82a337b9589d44c0b0c"
+        },
+        {
+          "utc_seen_by": "2026-11-29T11:08:18.414Z",
+          "kind": "terminal_error",
+          "visible_excerpt": "系统出现故障或错误",
+          "browser_tool_text_blocks_sha256": "7cd9de51a7f06d5f9dd097e56636fe9fe8d6012e1bdae5a2446c7de3e4c3f802"
+        }
+      ],
+      "sent_utc": "2026-11-29T11:06:03.334Z",
+      "terminal_observed_by_utc": "2026-11-29T11:08:18.414Z",
+      "archive_capture_utc": "2026-11-29T11:08:36.674Z",
+      "terminal_upper_s": 135.08,
+      "attribution": "ledger_sequence",
+      "matched_calls_file_sha256": "7afbf5e940d4147d68d7c4a626b176ef748e379a3fe52b47aa6297abff6e7b50",
+      "web_receipt_path": "prep/N12/C/window_20261129_1751/reply-diag1.json",
+      "web_receipt_sha256": "6f40dd0e9e77bbca12d04c28a2309370e4038a7a8fc4055af94f6a2d6ad9292e",
+      "screenshot_sha256": "04a4d9f2dc45620057b59c0219aa0c4cd7ad9c96aff3f6b4502fe593df1d3e32",
+      "transport_h8": "5f10c045",
+      "session_timing": {
+        "count": 14,
+        "send_to_first_s": 19.538,
+        "max_start_gap_s": 68.977,
+        "max_gap_log_lines": [
+          312,
+          316
+        ],
+        "last_start_to_terminal_s": 15.714,
+        "last_response_end_to_terminal_s": 9.261
+      },
+      "session_request_log_lines": [
+        295,
+        297,
+        299,
+        303,
+        307,
+        312,
+        316,
+        320,
+        324,
+        328,
+        332,
+        336,
+        340,
+        344
+      ],
+      "all_interval_timing": {
+        "count": 14,
+        "send_to_first_s": 19.538,
+        "max_start_gap_s": 68.977,
+        "max_gap_log_lines": [
+          312,
+          316
+        ],
+        "last_start_to_terminal_s": 15.714,
+        "last_response_end_to_terminal_s": 9.261
+      },
+      "interval_requests": [
+        [
+          295,
+          "2026-11-29T11:06:22.872Z",
+          "init",
+          0.0
+        ],
+        [
+          297,
+          "2026-11-29T11:06:24.691Z",
+          "ready",
+          0.0
+        ],
+        [
+          299,
+          "2026-11-29T11:06:25.108Z",
+          "GET",
+          0.0
+        ],
+        [
+          303,
+          "2026-11-29T11:06:28.944Z",
+          "list",
+          0.0
+        ],
+        [
+          307,
+          "2026-11-29T11:06:31.458Z",
+          "call",
+          3437.0
+        ],
+        [
+          312,
+          "2026-11-29T11:06:41.841Z",
+          "call",
+          63125.0
+        ],
+        [
+          316,
+          "2026-11-29T11:07:50.818Z",
+          "call",
+          485.0
+        ],
+        [
+          320,
+          "2026-11-29T11:07:51.997Z",
+          "call",
+          109.0
+        ],
+        [
+          324,
+          "2026-11-29T11:07:54.237Z",
+          "call",
+          125.0
+        ],
+        [
+          328,
+          "2026-11-29T11:07:56.360Z",
+          "call",
+          94.0
+        ],
+        [
+          332,
+          "2026-11-29T11:07:58.096Z",
+          "call",
+          93.0
+        ],
+        [
+          336,
+          "2026-11-29T11:07:58.917Z",
+          "call",
+          47.0
+        ],
+        [
+          340,
+          "2026-11-29T11:08:00.017Z",
+          "call",
+          63.0
+        ],
+        [
+          344,
+          "2026-11-29T11:08:02.700Z",
+          "call",
+          6453.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 14,
+        "send_to_first_s": 19.538,
+        "max_start_gap_s": 68.977,
+        "max_gap_log_lines": [
+          312,
+          316
+        ],
+        "last_start_to_terminal_s": 33.974,
+        "last_response_end_to_terminal_s": 27.521
+      },
+      "bound_tools_call_total": 10,
+      "bound_tools_calls_after_terminal": [],
+      "final_bound_tool_start_to_terminal_s": 15.714
+    },
+    {
+      "campaign": "N12",
+      "id": "R02",
+      "web_error": true,
+      "thinking_setting": false,
+      "thinking_status_ever_observed": null,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [],
+      "sent_utc": "2026-11-29T11:12:15.054Z",
+      "terminal_observed_by_utc": "2026-11-29T11:13:56.065Z",
+      "archive_capture_utc": "2026-11-29T11:13:56.065Z",
+      "terminal_upper_s": 101.011,
+      "attribution": "ledger_sequence",
+      "matched_calls_file_sha256": "718aefe9df1fd91e7687e668080b0ff1807dd338205c26afa96b4cce5cc9fe8b",
+      "web_receipt_path": "prep/N12/C/window_20261129_1751/reply-diag2.json",
+      "web_receipt_sha256": "44c32508dff5aa19f7118890a73aa05eff314ee38dabc77874e703a670ec490c",
+      "screenshot_sha256": "326e61daebd0b30588f257d27f7dd81bfce8941c3d0c2b628b1d8965785d07b4",
+      "transport_h8": "dc354ff0",
+      "session_timing": {
+        "count": 8,
+        "send_to_first_s": 1.977,
+        "max_start_gap_s": 61.761,
+        "max_gap_log_lines": [
+          463,
+          473
+        ],
+        "last_start_to_terminal_s": 4.5,
+        "last_response_end_to_terminal_s": 4.343
+      },
+      "session_request_log_lines": [
+        431,
+        433,
+        437,
+        441,
+        463,
+        473,
+        477,
+        482
+      ],
+      "all_interval_timing": {
+        "count": 8,
+        "send_to_first_s": 1.977,
+        "max_start_gap_s": 61.761,
+        "max_gap_log_lines": [
+          463,
+          473
+        ],
+        "last_start_to_terminal_s": 4.5,
+        "last_response_end_to_terminal_s": 4.343
+      },
+      "interval_requests": [
+        [
+          431,
+          "2026-11-29T11:12:17.031Z",
+          "init",
+          0.0
+        ],
+        [
+          433,
+          "2026-11-29T11:12:17.741Z",
+          "ready",
+          0.0
+        ],
+        [
+          437,
+          "2026-11-29T11:12:26.718Z",
+          "list",
+          0.0
+        ],
+        [
+          441,
+          "2026-11-29T11:12:36.912Z",
+          "call",
+          3406.0
+        ],
+        [
+          463,
+          "2026-11-29T11:12:44.426Z",
+          "call",
+          53843.0
+        ],
+        [
+          473,
+          "2026-11-29T11:13:46.187Z",
+          "call",
+          172.0
+        ],
+        [
+          477,
+          "2026-11-29T11:13:48.506Z",
+          "call",
+          110.0
+        ],
+        [
+          482,
+          "2026-11-29T11:13:51.565Z",
+          "call",
+          157.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 8,
+        "send_to_first_s": 1.977,
+        "max_start_gap_s": 61.761,
+        "max_gap_log_lines": [
+          463,
+          473
+        ],
+        "last_start_to_terminal_s": 4.5,
+        "last_response_end_to_terminal_s": 4.343
+      },
+      "bound_tools_call_total": 10,
+      "bound_tools_calls_after_terminal": [
+        [
+          486,
+          "2026-11-29T11:14:01.689Z",
+          "call",
+          94.0
+        ],
+        [
+          490,
+          "2026-11-29T11:14:03.912Z",
+          "call",
+          31.0
+        ],
+        [
+          494,
+          "2026-11-29T11:14:06.876Z",
+          "call",
+          47.0
+        ],
+        [
+          498,
+          "2026-11-29T11:14:09.570Z",
+          "call",
+          47.0
+        ],
+        [
+          502,
+          "2026-11-29T11:14:13.410Z",
+          "call",
+          3594.0
+        ]
+      ],
+      "final_bound_tool_start_to_terminal_s": -17.345
+    },
+    {
+      "campaign": "N12",
+      "id": "K02",
+      "web_error": false,
+      "thinking_setting": false,
+      "thinking_status_ever_observed": null,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [],
+      "sent_utc": "2026-11-29T11:16:53.809Z",
+      "terminal_observed_by_utc": "2026-11-29T11:17:56.090Z",
+      "archive_capture_utc": "2026-11-29T11:17:56.090Z",
+      "terminal_upper_s": 62.281,
+      "attribution": "discovery_candidate",
+      "matched_calls_file_sha256": null,
+      "web_receipt_path": "prep/N12/C/window_20261129_1751/reply-diag3.json",
+      "web_receipt_sha256": "c0ea2836aeb87ef267b22ec4da6de210674ff1a8a9c55e38e093c8bdbc925969",
+      "screenshot_sha256": "86ed427ed1fdbf2c21e3309b2b1df6b32f44abbdebff2e4bf53a378dff856050",
+      "transport_h8": "bd9433df",
+      "session_timing": {
+        "count": 4,
+        "send_to_first_s": 1.395,
+        "max_start_gap_s": 6.179,
+        "max_gap_log_lines": [
+          623,
+          625
+        ],
+        "last_start_to_terminal_s": 50.585,
+        "last_response_end_to_terminal_s": 50.57
+      },
+      "session_request_log_lines": [
+        617,
+        619,
+        623,
+        625
+      ],
+      "all_interval_timing": {
+        "count": 5,
+        "send_to_first_s": 0.388,
+        "max_start_gap_s": 6.179,
+        "max_gap_log_lines": [
+          623,
+          625
+        ],
+        "last_start_to_terminal_s": 50.585,
+        "last_response_end_to_terminal_s": 50.57
+      },
+      "interval_requests": [
+        [
+          614,
+          "2026-11-29T11:16:54.197Z",
+          "DELETE",
+          0.0
+        ],
+        [
+          617,
+          "2026-11-29T11:16:55.204Z",
+          "init",
+          16.0
+        ],
+        [
+          619,
+          "2026-11-29T11:16:55.782Z",
+          "ready",
+          0.0
+        ],
+        [
+          623,
+          "2026-11-29T11:16:59.326Z",
+          "list",
+          0.0
+        ],
+        [
+          625,
+          "2026-11-29T11:17:05.505Z",
+          "GET",
+          15.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 5,
+        "send_to_first_s": 0.388,
+        "max_start_gap_s": 6.179,
+        "max_gap_log_lines": [
+          623,
+          625
+        ],
+        "last_start_to_terminal_s": 50.585,
+        "last_response_end_to_terminal_s": 50.57
+      },
+      "bound_tools_call_total": 0,
+      "bound_tools_calls_after_terminal": [],
+      "final_bound_tool_start_to_terminal_s": null
+    },
+    {
+      "campaign": "N12",
+      "id": "S01",
+      "web_error": false,
+      "thinking_setting": false,
+      "thinking_status_ever_observed": null,
+      "reasoning_body_ever_observed": null,
+      "web_samples": [],
+      "sent_utc": "2026-11-29T11:19:03.242Z",
+      "terminal_observed_by_utc": "2026-11-29T11:20:32.386Z",
+      "archive_capture_utc": "2026-11-29T11:20:32.386Z",
+      "terminal_upper_s": 89.144,
+      "attribution": "ledger_sequence",
+      "matched_calls_file_sha256": "abe4a1151f779677cb9f307b852b80b835d9372db56072f0c525cb34a278741f",
+      "web_receipt_path": "prep/N12/C/window_20261129_1751/reply-diag4.json",
+      "web_receipt_sha256": "7044a747ca4cca189dc4cb309893d9fc284bb13134d6b2d659e8daa97cdad9bc",
+      "screenshot_sha256": "5de5484558fcad94fd2c5f858ecd37ff976bef67322c4a500d9e420db4892a93",
+      "transport_h8": "71fd4135",
+      "session_timing": {
+        "count": 7,
+        "send_to_first_s": 1.375,
+        "max_start_gap_s": 45.247,
+        "max_gap_log_lines": [
+          724,
+          728
+        ],
+        "last_start_to_terminal_s": 22.499,
+        "last_response_end_to_terminal_s": 22.389
+      },
+      "session_request_log_lines": [
+        704,
+        706,
+        708,
+        712,
+        716,
+        724,
+        728
+      ],
+      "all_interval_timing": {
+        "count": 9,
+        "send_to_first_s": 0.349,
+        "max_start_gap_s": 45.247,
+        "max_gap_log_lines": [
+          724,
+          728
+        ],
+        "last_start_to_terminal_s": 22.499,
+        "last_response_end_to_terminal_s": 22.389
+      },
+      "interval_requests": [
+        [
+          701,
+          "2026-11-29T11:19:03.591Z",
+          "DELETE",
+          0.0
+        ],
+        [
+          704,
+          "2026-11-29T11:19:04.617Z",
+          "init",
+          0.0
+        ],
+        [
+          706,
+          "2026-11-29T11:19:05.542Z",
+          "ready",
+          0.0
+        ],
+        [
+          708,
+          "2026-11-29T11:19:07.521Z",
+          "GET",
+          0.0
+        ],
+        [
+          712,
+          "2026-11-29T11:19:07.709Z",
+          "list",
+          0.0
+        ],
+        [
+          716,
+          "2026-11-29T11:19:20.138Z",
+          "call",
+          1922.0
+        ],
+        [
+          719,
+          "2026-11-29T11:19:22.716Z",
+          "DELETE",
+          0.0
+        ],
+        [
+          724,
+          "2026-11-29T11:19:24.640Z",
+          "call",
+          43954.0
+        ],
+        [
+          728,
+          "2026-11-29T11:20:09.887Z",
+          "call",
+          110.0
+        ]
+      ],
+      "archive_interval_timing": {
+        "count": 9,
+        "send_to_first_s": 0.349,
+        "max_start_gap_s": 45.247,
+        "max_gap_log_lines": [
+          724,
+          728
+        ],
+        "last_start_to_terminal_s": 22.499,
+        "last_response_end_to_terminal_s": 22.389
+      },
+      "bound_tools_call_total": 3,
+      "bound_tools_calls_after_terminal": [],
+      "final_bound_tool_start_to_terminal_s": 22.499
+    }
+  ]
+}

@@ -44,6 +44,8 @@
 7. **启动隔离用新进程。** 全套 pytest 可能已导入 eval/gold，真实 app selfcheck 在干净子进程验证；不能清空 `sys.modules` 假造隔离。DORA CPU 对照只在测试子进程设置 checkout 的 PYTHONPATH、合成 DORA_DATA、禁写 bytecode，不改用户永久环境。
 8. **先看机器可读判据。** doctor 退出 0、health HTTP 200、smoke CLI 成功均不等于所有门槛通过；读取 JSON 的真布尔 ok、warnings、gates、stage1_pass 和 null/unverified。未运行、缺采样、缺外部证据不能写 PASS。
 
+9. **按各阶段原协议写受理条件和停测条件。** N14 的 B 初版判定程序误用了 A 的首次提交门槛。B 要求报告最终受理且七项正确，首次结果另列。以后逐阶段核对初次、终态与数据完整性的口径，用首拒后成功、无回执和回执缺字段回放。保留每次失败及后续独立题，鉴权或预算触发停测时按原控制条件收束。[N14 分阶段规则与七题调度回放](../../prep/N14/B/decision_replay.json)
+
 依据：[测试规则](../tests/AGENTS.md)、[T00](codex_reports/T00.md)、[T06](codex_reports/T06.md)、[T10](codex_reports/T10.md)、[T18](codex_reports/T18.md)、[N02 CPU](codex_reports/N02_cpu_v2.md)、[N02 坐标接续](codex_reports/N02_public_entry_and_coordinates.md)、[N04](codex_reports/N04.md)。
 
 ## 4. 外部接口与工具扩展
@@ -97,6 +99,8 @@
 8. **断连与停止按受理状态处理。** 已受理操作按 shield 完成原子事务；验证无 pending、锁释放且后续调用可继续，不能强断言断连必须取消。初始化失败、超时、崩溃、重复/跨任务 stop 都回收子进程树和采样线程；Windows fallback 等待要有界。
 9. **usage 在关闭前补齐。** expired 但尚未首次 close 的会话沿既有规则回填已知用量；首次关闭后记录不可变。runner 文件写盘失败也尽力交付已知 usage 并按故障原因关闭，不把 state=closed 单独当成功，还要看 reason/退出码。
 
+10. **切案初始化超时先对齐主机电源事件。** N13 从 Florence 切回 Santa Rosa 时需重启案例专属服务组。失败调用锁等待为零，Windows 的合盖待机覆盖了绝大部分请求时长。以后将 HTTP 起止、账本、`executed`、锁等待及系统待机出入时间对齐。采样在服务就绪后才开始，初始化失败时 RSS、显存和具体子服务可能缺证。比赛工作站执行和录制期间保持开盖接电。清醒主机上的锁、服务切换、握手和 RPC 共用工具预算，超时后核迟到结果及所属进程回收。[N14 取证与事件记录](../../prep/N14/A/e11_forensics.json) · [工作流验收协议](platform_eval/n14_protocol.md)
+
 依据：[网关规则](../src/ddagent/gateway/AGENTS.md)、[T06](codex_reports/T06.md)、[T07](codex_reports/T07.md)、[T08](codex_reports/T08.md)、[T10](codex_reports/T10.md)、[T11](codex_reports/T11.md)、[T12](codex_reports/T12.md)、[标量来源](codex_reports/N02_scalar_provenance.md)。
 
 ## 8. Guard、零值、尺度与工具解释
@@ -113,6 +117,8 @@
 依据：[T05](codex_reports/T05.md)、[T08](codex_reports/T08.md)、[T09](codex_reports/T09.md)、[T11](codex_reports/T11.md)、[T17](codex_reports/T17.md)、[空间统计](codex_reports/N02_spatial_stats_v2.md)、[坐标接续](codex_reports/N02_public_entry_and_coordinates.md)、[真实本机演示](codex_reports/N02_minimal_mcp_and_real_local.md)、[N04](codex_reports/N04.md)。
 
 **面积换算先核字段单位。** N09 的灾后标签全部有浮点 GSD，归档格式核验只能证明字段存在。原论文同时说明了最终融合影像的物理尺度不确定。单位无出处时，按预登记保留参考尺度的缺失，另列像元误差及同声明尺度误差；重新取得字段字典后再评估是否登记新版本。[N09 面积结果](38_seg_accuracy_results.md)
+
+**核首次提交须保留进入答案检查之前的拒绝。** N14 的一次本机报告中，可选文字摘要里的斜杠触发 S0，三次提交在该层被拒，七项数值与引用均与最终受理记录相同。统计首次受理时从调用账本定位首次提交请求，并与提交记录核对。诊断时可在离线副本中单独省略可选摘要或替换斜杠，逐次记录 S0 结果。工作流用原生七项和步骤提交，省略可选摘要。[逐步离线对照](../../prep/N14/A/row03_s0_replay.json) · [工作流配置](platform_eval/n13_workflow_checklist.md)
 
 ## 9. 凭据、持续 owner 与脱敏
 
@@ -131,6 +137,8 @@
 
 1. **成功阶段分别记。** 文字回复、草稿、版本提交、部署、控制台发现、正式网页发现/调用和真实 accepted 各自取证。网页/API/Trace 的完成也分开；不能用草稿或平台内部统计工作流替代项目 MCP 正式链。
 2. **工具面变化完整同步。** 停网关 → 换本轮独立配置 → 重启并核精确 tools/list → 刷新已有 MCP 资产 → 逐名核实际表格/选择器与勾选 → 提交版本 → 部署到获批既有运行时 → 同步网页 → 重新生成链接。控制台旧数量标题和“暂无数据”不能证明当前数量或底层没有 Schema。
+
+   N14 复制的 MCP 节点需重新核异常设置。初版十个工具都出现异常端口时，仍有支路未接好。以后保存并重新打开草稿，逐节点回读工具、超时、重试和异常模式。沿异常连线核对阶段出口及其到结束的边，再核结束正文绑定和每项统计引用的共同截止时刻。代码节点在本机跑通后，还须对照托管 Python 3.9 沙箱的模块、内置函数和属性限制，按最终粘贴内容做静态检查及同案回放。首版本机回放曾使用托管环境禁止的类型查询和 URL 库；改用保持布尔隔离的数值校验及固定来源的链接校验后，两案回放通过。N14 将空回执送入独立「解析分割」节点时，调试面板标题显示「成功」，实际 `isSuccess=false` 并含预期分割阶段异常。改用合成成功回执则返回掩膜、类别与毫秒截止时刻。以后先核 `isSuccess`、错误码和输出值，再据官方语义核异常出口抛出的信息与指向结束的连线，最后核网页实收正文。十个在线节点代码中，有九个各少一个文件末尾的换行。逐节点比对编辑器行数、原始文件 SHA、仅去掉一个末尾换行后的候选 SHA 和语法树，分别记录字节和逻辑是否一致。[租户源码复核](../../prep/N14/C/tenant_graph_audit_extended.json) · [本轮云端节点调试](../../prep/N14/C/tenant_node_debug.json) · [官方异常节点](https://support.huaweicloud.com/lowcode-agentarts/agentarts_05_0082.html) · [重载画布逐项读回](../../prep/N14/C/tenant_draft_readback.json) · [N14 工作流记录](codex_reports/N14.md) · [官方沙箱说明](https://support.huaweicloud.com/lowcode-agentarts/agentarts_05_0067.html) · [最终节点静态核验](../../prep/N14/C/canvas/sandbox_check.json)
 3. **新链接必须单独确认。** 额度、版本或分享范围变化后重新生成链接，单独读取确认 URL 已改变，再经控制台“立即访问”打开。旧零额度链接曾在网关零请求时返回 `AgentArts.11010304`；这种结果不能归因 Schema 或传输。记录实际渠道版本与链接关系，不用目标版本冒充实际访问版本。
 4. **每次发送前做当前预检。** 当前配置 `check-public`（TLS、鉴权、admin、GET405/Allow、精确工具集）和公网 `probe-runtime --pool 1` 通过；控制台最近一分钟实际 tools/list=200，相关预检时段无401。控制台成功不证明已发布绑定的凭据相同，正式运行时仍需单独验证。
 5. **检查与 Enter 同一次工具调用。** 先填内容，再以最新追踪时间计算预检年龄；N04 用55秒保护，超出就刷新。检查和发送分成两次调用曾被排程拖至75秒；不能用准备时的时钟证明发送有效。预检只刷新必要步骤，不擅自重复业务发送。

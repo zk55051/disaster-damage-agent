@@ -1,0 +1,1041 @@
+{
+  "title": "生成标准灾损报告",
+  "workflow_type": "任务型",
+  "state": "开发中",
+  "purpose": "人工复建开发草稿。依据下列节点、端口、连线、参数映射及可见编辑器源码，在 AgentArts 画布中逐项配置。",
+  "platform_native_import_verified": false,
+  "published": false,
+  "binding_convention": "连线数组依次表示源节点、源输出端口、目标节点。inputs 中的二元素数组引用上游节点及字段，字符串表示原样常量。code_nodes.source_file 指向 code_sources 中的源码。复制 source 字符串解码后的 UTF-8 正文，保留所存换行。",
+  "provenance": {
+    "graph_sha256": "00c5120ce679deafcdc7112774e4e66da6ecdca9548f75892b61740acaa66fc8",
+    "editor_readback_sha256": "3e95e461b350cab51e309b1c39a5de369b2fc391f84cf416fadbdc07a697facd",
+    "port_type_basis": "case_id 类型来自开始节点读回；代码节点的输入与输出类型按本轮画布绑定说明列出。"
+  },
+  "start_input": {
+    "name": "case_id",
+    "type": "String",
+    "required": true
+  },
+  "routing_description": "仅当用户明确要求为一个已登记案例生成完整灾损报告时调用。输入为用户给出的完整 case_id。依次开案、分割、统计和提交，返回本次七项测量、步骤及报告链接。知识问答、单项追问、拒答和需要澄清的请求由原单智能体处理。",
+  "application_binding": "既有单智能体的技能 → 工作流。草稿仍待发布并挂载，实际路由待正式验证。",
+  "intermediate_progress": {
+    "requested_messages": 4,
+    "message_nodes_configured": 0,
+    "observation": "当前任务型草稿缺少四条中途消息，正式网页的中途显示待实测。"
+  },
+  "nodes": [
+    [
+      "开始",
+      "op-start-node"
+    ],
+    [
+      "开案",
+      "op-mcp-node"
+    ],
+    [
+      "损毁分割",
+      "op-mcp-node"
+    ],
+    [
+      "一级矢量化",
+      "op-mcp-node"
+    ],
+    [
+      "二级矢量化",
+      "op-mcp-node"
+    ],
+    [
+      "三级矢量化",
+      "op-mcp-node"
+    ],
+    [
+      "一级面积",
+      "op-mcp-node"
+    ],
+    [
+      "二级面积",
+      "op-mcp-node"
+    ],
+    [
+      "三级面积",
+      "op-mcp-node"
+    ],
+    [
+      "总损毁面积",
+      "op-mcp-node"
+    ],
+    [
+      "提交报告",
+      "op-mcp-node"
+    ],
+    [
+      "结束",
+      "op-end-node"
+    ],
+    [
+      "开案异常",
+      "op-structuredmessagesexception-node"
+    ],
+    [
+      "分割异常",
+      "op-structuredmessagesexception-node"
+    ],
+    [
+      "统计异常",
+      "op-structuredmessagesexception-node"
+    ],
+    [
+      "提交异常",
+      "op-structuredmessagesexception-node"
+    ],
+    [
+      "返回异常",
+      "op-structuredmessagesexception-node"
+    ],
+    [
+      "解析开案",
+      "op-code-node"
+    ],
+    [
+      "解析分割",
+      "op-code-node"
+    ],
+    [
+      "统计汇总",
+      "op-code-node"
+    ],
+    [
+      "生成正文",
+      "op-code-node"
+    ],
+    [
+      "核验面积三",
+      "op-code-node"
+    ],
+    [
+      "核验面积二",
+      "op-code-node"
+    ],
+    [
+      "核验面积一",
+      "op-code-node"
+    ],
+    [
+      "核验数量三",
+      "op-code-node"
+    ],
+    [
+      "核验数量二",
+      "op-code-node"
+    ],
+    [
+      "核验数量一",
+      "op-code-node"
+    ]
+  ],
+  "edges": [
+    [
+      "开始",
+      "right",
+      "开案"
+    ],
+    [
+      "开案",
+      "right",
+      "解析开案"
+    ],
+    [
+      "解析开案",
+      "right",
+      "损毁分割"
+    ],
+    [
+      "损毁分割",
+      "right",
+      "解析分割"
+    ],
+    [
+      "解析分割",
+      "right",
+      "一级矢量化"
+    ],
+    [
+      "一级矢量化",
+      "right",
+      "核验数量一"
+    ],
+    [
+      "核验数量一",
+      "right",
+      "二级矢量化"
+    ],
+    [
+      "二级矢量化",
+      "right",
+      "核验数量二"
+    ],
+    [
+      "核验数量二",
+      "right",
+      "三级矢量化"
+    ],
+    [
+      "三级矢量化",
+      "right",
+      "核验数量三"
+    ],
+    [
+      "核验数量三",
+      "right",
+      "一级面积"
+    ],
+    [
+      "一级面积",
+      "right",
+      "核验面积一"
+    ],
+    [
+      "核验面积一",
+      "right",
+      "二级面积"
+    ],
+    [
+      "二级面积",
+      "right",
+      "核验面积二"
+    ],
+    [
+      "核验面积二",
+      "right",
+      "三级面积"
+    ],
+    [
+      "三级面积",
+      "right",
+      "核验面积三"
+    ],
+    [
+      "核验面积三",
+      "right",
+      "总损毁面积"
+    ],
+    [
+      "总损毁面积",
+      "right",
+      "统计汇总"
+    ],
+    [
+      "统计汇总",
+      "right",
+      "提交报告"
+    ],
+    [
+      "提交报告",
+      "right",
+      "生成正文"
+    ],
+    [
+      "生成正文",
+      "right",
+      "结束"
+    ],
+    [
+      "开案异常",
+      "right",
+      "结束"
+    ],
+    [
+      "分割异常",
+      "right",
+      "结束"
+    ],
+    [
+      "统计异常",
+      "right",
+      "结束"
+    ],
+    [
+      "提交异常",
+      "right",
+      "结束"
+    ],
+    [
+      "返回异常",
+      "right",
+      "结束"
+    ],
+    [
+      "开案",
+      "exception",
+      "开案异常"
+    ],
+    [
+      "损毁分割",
+      "exception",
+      "分割异常"
+    ],
+    [
+      "一级矢量化",
+      "exception",
+      "统计异常"
+    ],
+    [
+      "二级矢量化",
+      "exception",
+      "统计异常"
+    ],
+    [
+      "三级矢量化",
+      "exception",
+      "统计异常"
+    ],
+    [
+      "一级面积",
+      "exception",
+      "统计异常"
+    ],
+    [
+      "二级面积",
+      "exception",
+      "统计异常"
+    ],
+    [
+      "三级面积",
+      "exception",
+      "统计异常"
+    ],
+    [
+      "总损毁面积",
+      "exception",
+      "统计异常"
+    ],
+    [
+      "提交报告",
+      "exception",
+      "提交异常"
+    ],
+    [
+      "解析开案",
+      "exception",
+      "开案异常"
+    ],
+    [
+      "解析分割",
+      "exception",
+      "分割异常"
+    ],
+    [
+      "统计汇总",
+      "exception",
+      "统计异常"
+    ],
+    [
+      "生成正文",
+      "exception",
+      "返回异常"
+    ],
+    [
+      "核验数量一",
+      "exception",
+      "统计异常"
+    ],
+    [
+      "核验数量二",
+      "exception",
+      "统计异常"
+    ],
+    [
+      "核验数量三",
+      "exception",
+      "统计异常"
+    ],
+    [
+      "核验面积一",
+      "exception",
+      "统计异常"
+    ],
+    [
+      "核验面积二",
+      "exception",
+      "统计异常"
+    ],
+    [
+      "核验面积三",
+      "exception",
+      "统计异常"
+    ]
+  ],
+  "mcp": [
+    {
+      "name": "开案",
+      "tool": "task_open",
+      "inputs": {
+        "task_id": [
+          "开始",
+          "case_id"
+        ]
+      },
+      "timeout_s": 30,
+      "retry_count": 0,
+      "on_error": "branch"
+    },
+    {
+      "name": "损毁分割",
+      "tool": "seg_building_damage",
+      "inputs": {
+        "pre_image_path": [
+          "解析开案",
+          "pre"
+        ],
+        "session": [
+          "解析开案",
+          "sid"
+        ],
+        "post_image_path": [
+          "解析开案",
+          "post"
+        ]
+      },
+      "timeout_s": 80,
+      "retry_count": 0,
+      "on_error": "branch"
+    },
+    {
+      "name": "一级矢量化",
+      "tool": "ras_vectorize",
+      "inputs": {
+        "session": [
+          "解析开案",
+          "sid"
+        ],
+        "classes": [
+          "解析分割",
+          "one"
+        ],
+        "pixel_size_m": [
+          "解析开案",
+          "gsd"
+        ],
+        "mask_path": [
+          "解析分割",
+          "mask"
+        ]
+      },
+      "timeout_s": 30,
+      "retry_count": 0,
+      "on_error": "branch"
+    },
+    {
+      "name": "二级矢量化",
+      "tool": "ras_vectorize",
+      "inputs": {
+        "session": [
+          "解析开案",
+          "sid"
+        ],
+        "classes": [
+          "解析分割",
+          "two"
+        ],
+        "pixel_size_m": [
+          "解析开案",
+          "gsd"
+        ],
+        "mask_path": [
+          "解析分割",
+          "mask"
+        ]
+      },
+      "timeout_s": 30,
+      "retry_count": 0,
+      "on_error": "branch"
+    },
+    {
+      "name": "三级矢量化",
+      "tool": "ras_vectorize",
+      "inputs": {
+        "session": [
+          "解析开案",
+          "sid"
+        ],
+        "classes": [
+          "解析分割",
+          "three"
+        ],
+        "pixel_size_m": [
+          "解析开案",
+          "gsd"
+        ],
+        "mask_path": [
+          "解析分割",
+          "mask"
+        ]
+      },
+      "timeout_s": 30,
+      "retry_count": 0,
+      "on_error": "branch"
+    },
+    {
+      "name": "一级面积",
+      "tool": "ras_area",
+      "inputs": {
+        "session": [
+          "解析开案",
+          "sid"
+        ],
+        "classes": [
+          "解析分割",
+          "one"
+        ],
+        "pixel_size_m": [
+          "解析开案",
+          "gsd"
+        ],
+        "mask_path": [
+          "解析分割",
+          "mask"
+        ]
+      },
+      "timeout_s": 30,
+      "retry_count": 0,
+      "on_error": "branch"
+    },
+    {
+      "name": "二级面积",
+      "tool": "ras_area",
+      "inputs": {
+        "session": [
+          "解析开案",
+          "sid"
+        ],
+        "classes": [
+          "解析分割",
+          "two"
+        ],
+        "pixel_size_m": [
+          "解析开案",
+          "gsd"
+        ],
+        "mask_path": [
+          "解析分割",
+          "mask"
+        ]
+      },
+      "timeout_s": 30,
+      "retry_count": 0,
+      "on_error": "branch"
+    },
+    {
+      "name": "三级面积",
+      "tool": "ras_area",
+      "inputs": {
+        "session": [
+          "解析开案",
+          "sid"
+        ],
+        "classes": [
+          "解析分割",
+          "three"
+        ],
+        "pixel_size_m": [
+          "解析开案",
+          "gsd"
+        ],
+        "mask_path": [
+          "解析分割",
+          "mask"
+        ]
+      },
+      "timeout_s": 30,
+      "retry_count": 0,
+      "on_error": "branch"
+    },
+    {
+      "name": "总损毁面积",
+      "tool": "ras_area",
+      "inputs": {
+        "session": [
+          "解析开案",
+          "sid"
+        ],
+        "classes": [
+          "解析分割",
+          "damaged"
+        ],
+        "pixel_size_m": [
+          "解析开案",
+          "gsd"
+        ],
+        "mask_path": [
+          "解析分割",
+          "mask"
+        ]
+      },
+      "timeout_s": 30,
+      "retry_count": 0,
+      "on_error": "branch"
+    },
+    {
+      "name": "提交报告",
+      "tool": "task_submit_answer",
+      "inputs": {
+        "answer": [
+          "统计汇总",
+          "answer"
+        ],
+        "evidence": [
+          "统计汇总",
+          "evidence"
+        ],
+        "session": [
+          "解析开案",
+          "sid"
+        ]
+      },
+      "timeout_s": 30,
+      "retry_count": 0,
+      "on_error": "branch"
+    }
+  ],
+  "code_nodes": [
+    {
+      "name": "核验数量一",
+      "source_file": "check_statistic.py",
+      "inputs": {
+        "content": [
+          "一级矢量化",
+          "content"
+        ],
+        "isError": [
+          "一级矢量化",
+          "isError"
+        ],
+        "deadline_ms": [
+          "解析分割",
+          "deadline_ms"
+        ],
+        "expected_tool": "ras_vectorize"
+      },
+      "outputs": [
+        "step",
+        "value"
+      ],
+      "timeout_s": 30,
+      "retry_count": 0,
+      "on_error": "branch"
+    },
+    {
+      "name": "核验数量二",
+      "source_file": "check_statistic.py",
+      "inputs": {
+        "content": [
+          "二级矢量化",
+          "content"
+        ],
+        "isError": [
+          "二级矢量化",
+          "isError"
+        ],
+        "deadline_ms": [
+          "解析分割",
+          "deadline_ms"
+        ],
+        "expected_tool": "ras_vectorize"
+      },
+      "outputs": [
+        "step",
+        "value"
+      ],
+      "timeout_s": 30,
+      "retry_count": 0,
+      "on_error": "branch"
+    },
+    {
+      "name": "核验数量三",
+      "source_file": "check_statistic.py",
+      "inputs": {
+        "content": [
+          "三级矢量化",
+          "content"
+        ],
+        "isError": [
+          "三级矢量化",
+          "isError"
+        ],
+        "deadline_ms": [
+          "解析分割",
+          "deadline_ms"
+        ],
+        "expected_tool": "ras_vectorize"
+      },
+      "outputs": [
+        "step",
+        "value"
+      ],
+      "timeout_s": 30,
+      "retry_count": 0,
+      "on_error": "branch"
+    },
+    {
+      "name": "核验面积一",
+      "source_file": "check_statistic.py",
+      "inputs": {
+        "content": [
+          "一级面积",
+          "content"
+        ],
+        "isError": [
+          "一级面积",
+          "isError"
+        ],
+        "deadline_ms": [
+          "解析分割",
+          "deadline_ms"
+        ],
+        "expected_tool": "ras_area"
+      },
+      "outputs": [
+        "step",
+        "value"
+      ],
+      "timeout_s": 30,
+      "retry_count": 0,
+      "on_error": "branch"
+    },
+    {
+      "name": "核验面积二",
+      "source_file": "check_statistic.py",
+      "inputs": {
+        "content": [
+          "二级面积",
+          "content"
+        ],
+        "isError": [
+          "二级面积",
+          "isError"
+        ],
+        "deadline_ms": [
+          "解析分割",
+          "deadline_ms"
+        ],
+        "expected_tool": "ras_area"
+      },
+      "outputs": [
+        "step",
+        "value"
+      ],
+      "timeout_s": 30,
+      "retry_count": 0,
+      "on_error": "branch"
+    },
+    {
+      "name": "核验面积三",
+      "source_file": "check_statistic.py",
+      "inputs": {
+        "content": [
+          "三级面积",
+          "content"
+        ],
+        "isError": [
+          "三级面积",
+          "isError"
+        ],
+        "deadline_ms": [
+          "解析分割",
+          "deadline_ms"
+        ],
+        "expected_tool": "ras_area"
+      },
+      "outputs": [
+        "step",
+        "value"
+      ],
+      "timeout_s": 30,
+      "retry_count": 0,
+      "on_error": "branch"
+    },
+    {
+      "name": "解析开案",
+      "source_file": "open_case.py",
+      "inputs": {
+        "case_id": [
+          "开始",
+          "case_id"
+        ],
+        "content": [
+          "开案",
+          "content"
+        ],
+        "isError": [
+          "开案",
+          "isError"
+        ]
+      },
+      "outputs": [
+        "sid",
+        "pre",
+        "post",
+        "gsd"
+      ],
+      "timeout_s": 30,
+      "retry_count": 0,
+      "on_error": "branch"
+    },
+    {
+      "name": "解析分割",
+      "source_file": "after_segmentation.py",
+      "inputs": {
+        "content": [
+          "损毁分割",
+          "content"
+        ],
+        "isError": [
+          "损毁分割",
+          "isError"
+        ]
+      },
+      "outputs": [
+        "mask",
+        "one",
+        "two",
+        "three",
+        "damaged",
+        "deadline_ms"
+      ],
+      "timeout_s": 30,
+      "retry_count": 0,
+      "on_error": "branch"
+    },
+    {
+      "name": "统计汇总",
+      "source_file": "aggregate_statistics.py",
+      "inputs": {
+        "deadline_ms": [
+          "解析分割",
+          "deadline_ms"
+        ],
+        "v1_content": [
+          "一级矢量化",
+          "content"
+        ],
+        "v1_error": [
+          "一级矢量化",
+          "isError"
+        ],
+        "v2_content": [
+          "二级矢量化",
+          "content"
+        ],
+        "v2_error": [
+          "二级矢量化",
+          "isError"
+        ],
+        "v3_content": [
+          "三级矢量化",
+          "content"
+        ],
+        "v3_error": [
+          "三级矢量化",
+          "isError"
+        ],
+        "a1_content": [
+          "一级面积",
+          "content"
+        ],
+        "a1_error": [
+          "一级面积",
+          "isError"
+        ],
+        "a2_content": [
+          "二级面积",
+          "content"
+        ],
+        "a2_error": [
+          "二级面积",
+          "isError"
+        ],
+        "a3_content": [
+          "三级面积",
+          "content"
+        ],
+        "a3_error": [
+          "三级面积",
+          "isError"
+        ],
+        "ad_content": [
+          "总损毁面积",
+          "content"
+        ],
+        "ad_error": [
+          "总损毁面积",
+          "isError"
+        ]
+      },
+      "outputs": [
+        "answer",
+        "evidence",
+        "measurements_text"
+      ],
+      "timeout_s": 30,
+      "retry_count": 0,
+      "on_error": "branch"
+    },
+    {
+      "name": "生成正文",
+      "source_file": "submit_report.py",
+      "inputs": {
+        "sid": [
+          "解析开案",
+          "sid"
+        ],
+        "measurements_text": [
+          "统计汇总",
+          "measurements_text"
+        ],
+        "content": [
+          "提交报告",
+          "content"
+        ],
+        "isError": [
+          "提交报告",
+          "isError"
+        ],
+        "report_origin": "http://127.0.0.1:8080"
+      },
+      "outputs": [
+        "report_text"
+      ],
+      "timeout_s": 5,
+      "retry_count": 0,
+      "on_error": "branch"
+    }
+  ],
+  "code_sources": {
+    "open_case.py": {
+      "language": "Python 3.9",
+      "editor_sha256": "19765c02b9e109d5b37790de87b4b8edca51f011963d64d55fb032db70170198",
+      "editor_line_count_including_final_empty": 47,
+      "source": "import math\nimport re\n\nimport json\n\n\ndef observation(content, is_error, tool):\n    if (is_error is not False or not isinstance(content, list) or len(content) != 1\n            or not isinstance(content[0], dict) or content[0].get(\"type\") != \"text\"\n            or not isinstance(content[0].get(\"text\"), str)):\n        raise ValueError(\"工具回执格式异常\")\n    try:\n        obs = json.loads(content[0][\"text\"])\n    except ValueError:\n        raise ValueError(\"工具回执无法解析\") from None\n    if (not isinstance(obs, dict) or obs.get(\"status\") != \"ok\" or obs.get(\"tool\") != tool\n            or isinstance(obs.get(\"step\"), bool) or not isinstance(obs.get(\"step\"), int) or obs[\"step\"] < 0\n            or not isinstance(obs.get(\"result\"), dict)):\n        raise ValueError(\"工具未返回本节点的成功观测\")\n    return obs\n\n\ndef main(args: dict) -> dict:\n    try:\n        case = args[\"case_id\"]\n        if not isinstance(case, str) or not re.fullmatch(r\"case-[0-9a-f]{32}\", case):\n            raise ValueError\n        result = observation(args[\"content\"], args[\"isError\"], \"task_open\")[\"result\"]\n        meta = result[\"metadata\"]\n        sid = result[\"session\"]\n        pre = meta[\"input_data\"][\"pre_image\"]\n        post = meta[\"input_data\"][\"post_image\"]\n        gsd = pre[\"pixel_size_m\"]\n        post_gsd = post[\"pixel_size_m\"]\n        if (meta[\"case\"][\"case_id\"] != case or not isinstance(sid, str)\n                or not re.fullmatch(r\"s-[0-9a-f]{16}\", sid)\n                or pre[\"image_path\"] != \"@in.pre_image.image_path\"\n                or post[\"image_path\"] != \"@in.post_image.image_path\"\n                or pre[\"modality\"] != \"optical\" or post[\"modality\"] != \"optical\"\n                or isinstance(gsd, bool) or not isinstance(gsd, (int, float))\n                or isinstance(post_gsd, bool) or not isinstance(post_gsd, (int, float))\n                or not math.isfinite(gsd) or gsd <= 0 or gsd != post_gsd):\n            raise ValueError\n        return {\"sid\": sid, \"pre\": pre[\"image_path\"], \"post\": post[\"image_path\"], \"gsd\": gsd}\n    except (ValueError, KeyError, TypeError, OverflowError):\n        raise ValueError(\"未完成，停在开案阶段。\") from None\n",
+      "output_types": {
+        "sid": "String",
+        "pre": "String",
+        "post": "String",
+        "gsd": "Number"
+      },
+      "input_types": {
+        "content": "Array<Object>",
+        "isError": "Boolean",
+        "case_id": "String"
+      }
+    },
+    "after_segmentation.py": {
+      "language": "Python 3.9",
+      "editor_sha256": "f345cc25afff7576843032155056b026bed67414b0989bb7da144e9920a3ecb2",
+      "editor_line_count_including_final_empty": 36,
+      "source": "import time\n\nimport json\n\n\ndef observation(content, is_error, tool):\n    if (is_error is not False or not isinstance(content, list) or len(content) != 1\n            or not isinstance(content[0], dict) or content[0].get(\"type\") != \"text\"\n            or not isinstance(content[0].get(\"text\"), str)):\n        raise ValueError(\"工具回执格式异常\")\n    try:\n        obs = json.loads(content[0][\"text\"])\n    except ValueError:\n        raise ValueError(\"工具回执无法解析\") from None\n    if (not isinstance(obs, dict) or obs.get(\"status\") != \"ok\" or obs.get(\"tool\") != tool\n            or isinstance(obs.get(\"step\"), bool) or not isinstance(obs.get(\"step\"), int) or obs[\"step\"] < 0\n            or not isinstance(obs.get(\"result\"), dict)):\n        raise ValueError(\"工具未返回本节点的成功观测\")\n    return obs\n\n\ndef main(args: dict) -> dict:\n    try:\n        obs = observation(args[\"content\"], args[\"isError\"], \"seg_building_damage\")\n        mask = obs[\"result\"][\"mask_path\"]\n        if mask != f\"@s{obs['step']}.mask_path\" or not isinstance(obs.get(\"artifacts\"), list):\n            raise ValueError\n        matches = [item for item in obs[\"artifacts\"]\n                   if isinstance(item, dict) and item.get(\"handle\") == mask and item.get(\"kind\") == \"raster_mask\"]\n        if len(matches) != 1:\n            raise ValueError\n        return {\"mask\": mask, \"one\": [1], \"two\": [2], \"three\": [3], \"damaged\": [2, 3],\n                \"deadline_ms\": int(time.time() * 1000) + 30000}\n    except (ValueError, KeyError, TypeError):\n        raise ValueError(\"未完成，停在分割阶段。\") from None\n",
+      "output_types": {
+        "mask": "String",
+        "one": "Array<Integer>",
+        "two": "Array<Integer>",
+        "three": "Array<Integer>",
+        "damaged": "Array<Integer>",
+        "deadline_ms": "Integer"
+      },
+      "input_types": {
+        "content": "Array<Object>",
+        "isError": "Boolean"
+      }
+    },
+    "check_statistic.py": {
+      "language": "Python 3.9",
+      "editor_sha256": "94530b2215b446f215ecaf06df8d3c952887f75788777eabf2968a58564fb632",
+      "editor_line_count_including_final_empty": 43,
+      "source": "import math\nimport time\n\nimport json\n\n\ndef observation(content, is_error, tool):\n    if (is_error is not False or not isinstance(content, list) or len(content) != 1\n            or not isinstance(content[0], dict) or content[0].get(\"type\") != \"text\"\n            or not isinstance(content[0].get(\"text\"), str)):\n        raise ValueError(\"工具回执格式异常\")\n    try:\n        obs = json.loads(content[0][\"text\"])\n    except ValueError:\n        raise ValueError(\"工具回执无法解析\") from None\n    if (not isinstance(obs, dict) or obs.get(\"status\") != \"ok\" or obs.get(\"tool\") != tool\n            or isinstance(obs.get(\"step\"), bool) or not isinstance(obs.get(\"step\"), int) or obs[\"step\"] < 0\n            or not isinstance(obs.get(\"result\"), dict)):\n        raise ValueError(\"工具未返回本节点的成功观测\")\n    return obs\n\n\ndef require_time(deadline_ms):\n    if isinstance(deadline_ms, bool) or not isinstance(deadline_ms, int) or int(time.time() * 1000) >= deadline_ms:\n        raise ValueError(\"统计阶段超时\")\n\n\ndef main(args: dict) -> dict:\n    try:\n        require_time(args[\"deadline_ms\"])\n        expected = args[\"expected_tool\"]\n        if expected not in (\"ras_area\", \"ras_vectorize\"):\n            raise ValueError\n        obs = observation(args[\"content\"], args[\"isError\"], expected)\n        key = \"count\" if expected == \"ras_vectorize\" else \"area_m2\"\n        value = obs[\"result\"][key]\n        if (isinstance(value, bool) or not isinstance(value, (int,) if key == \"count\" else (int, float))\n                or not math.isfinite(value) or value < 0):\n            raise ValueError\n        return {\"step\": obs[\"step\"], \"value\": value}\n    except (ValueError, KeyError, TypeError, OverflowError):\n        raise ValueError(\"未完成，停在统计阶段。\") from None\n",
+      "output_types": {
+        "step": "Integer",
+        "value": "Number"
+      },
+      "input_types": {
+        "content": "Array<Object>",
+        "isError": "Boolean",
+        "expected_tool": "String",
+        "deadline_ms": "Integer"
+      }
+    },
+    "submit_report.py": {
+      "language": "Python 3.9",
+      "editor_sha256": "e2f67c31c700bd2ff8474517791eee54f0b7be569752e0c408f204db19951a87",
+      "editor_line_count_including_final_empty": 47,
+      "source": "import re\n\nimport json\n\n\ndef observation(content, is_error, tool):\n    if (is_error is not False or not isinstance(content, list) or len(content) != 1\n            or not isinstance(content[0], dict) or content[0].get(\"type\") != \"text\"\n            or not isinstance(content[0].get(\"text\"), str)):\n        raise ValueError(\"工具回执格式异常\")\n    try:\n        obs = json.loads(content[0][\"text\"])\n    except ValueError:\n        raise ValueError(\"工具回执无法解析\") from None\n    if (not isinstance(obs, dict) or obs.get(\"status\") != \"ok\" or obs.get(\"tool\") != tool\n            or isinstance(obs.get(\"step\"), bool) or not isinstance(obs.get(\"step\"), int) or obs[\"step\"] < 0\n            or not isinstance(obs.get(\"result\"), dict)):\n        raise ValueError(\"工具未返回本节点的成功观测\")\n    return obs\n\n\ndef main(args: dict) -> dict:\n    try:\n        sid = args[\"sid\"]\n        text = args[\"measurements_text\"]\n        if not isinstance(sid, str) or not re.fullmatch(r\"s-[0-9a-f]{16}\", sid):\n            raise ValueError\n        if not isinstance(text, str) or len(text.splitlines()) != 7:\n            raise ValueError\n        origin = args[\"report_origin\"]\n        if not isinstance(origin, str):\n            raise ValueError\n        trusted = re.fullmatch(r\"http://127\\.0\\.0\\.1(?::([1-9][0-9]{0,4}))?\", origin)\n        if trusted is None or (trusted.group(1) and int(trusted.group(1)) > 65535):\n            raise ValueError\n        result = observation(args[\"content\"], args[\"isError\"], \"task_submit_answer\")[\"result\"]\n        url = result[\"evidence_url\"]\n        # The gateway builds this exact URL shape. Preserve the received bytes and never reconstruct the link.\n        prefix = origin + \"/reports/\" + sid + \"?\"\n        if result.get(\"verdict\") != \"accepted\" or not isinstance(url, str) or not url.startswith(prefix):\n            raise ValueError\n        if not re.fullmatch(r\"exp=[0-9]+&sig=[0-9a-f]{64}\", url[len(prefix):]):\n            raise ValueError\n        return {\"report_text\": text + \"\\n面积依据影像声明的 GSD 估算，结果须人工复核。\\n本次报告 \" + url}\n    except (ValueError, KeyError, TypeError, AttributeError):\n        raise ValueError(\"未完成，停在提交阶段。\") from None\n",
+      "output_types": {
+        "report_text": "String"
+      },
+      "input_types": {
+        "content": "Array<Object>",
+        "isError": "Boolean",
+        "sid": "String",
+        "measurements_text": "String",
+        "report_origin": "String"
+      }
+    },
+    "aggregate_statistics.py": {
+      "language": "Python 3.9",
+      "editor_sha256": "d7a3a942bff4fe0bb980806626a7347345e21e4c3be0fd77ef5584ac6798cd7b",
+      "editor_line_count_including_final_empty": 72,
+      "source": "import json\nimport time\nimport math\n\ndef measurements(args: dict) -> dict:\n    rows = (\n        (\"V1\", \"level_1_count\", \"完好连通区域数\"),\n        (\"A1\", \"level_1_area_m2\", \"完好估算面积\"),\n        (\"V2\", \"level_2_count\", \"部分损毁连通区域数\"),\n        (\"A2\", \"level_2_area_m2\", \"部分损毁估算面积\"),\n        (\"V3\", \"level_3_count\", \"完全毁坏连通区域数\"),\n        (\"A3\", \"level_3_area_m2\", \"完全毁坏估算面积\"),\n        (\"AD\", \"total_damaged_area_m2\", \"总损毁面积\"),\n    )\n    answer, evidence, lines = {}, {}, []\n    steps = set()\n    for node, field, label in rows:\n        obs = args[node]\n        is_count = field.endswith(\"_count\")\n        key = \"count\" if is_count else \"area_m2\"\n        tool = \"ras_vectorize\" if is_count else \"ras_area\"\n        if obs.get(\"tool\") != tool or obs.get(\"status\") != \"ok\":\n            raise ValueError(\"统计节点缺少成功回执\")\n        step = obs[\"step\"]\n        value = obs[\"result\"][key]\n        allowed_types = (int,) if is_count else (int, float)\n        if isinstance(step, bool) or not isinstance(step, int) or step < 0 or step in steps:\n            raise ValueError(\"统计步骤无效或重复绑定\")\n        steps.add(step)\n        if isinstance(value, bool) or not isinstance(value, allowed_types) or not math.isfinite(value) or value < 0:\n            raise ValueError(\"统计数值无效\")\n        answer[field] = value\n        evidence[field] = f\"@s{step}.{key}\"\n        unit = \"个连通区域\" if is_count else \"m²\"\n        shown = str(value) if is_count else f\"{value:.15g}\"\n        lines.append(f\"{label} {shown} {unit}（{evidence[field]}）\")\n    return {\"answer\": answer, \"evidence\": evidence, \"measurements_text\": \"\\n\".join(lines)}\n\n\n\ndef observation(content, is_error, tool):\n    if (is_error is not False or not isinstance(content, list) or len(content) != 1\n            or not isinstance(content[0], dict) or content[0].get(\"type\") != \"text\"\n            or not isinstance(content[0].get(\"text\"), str)):\n        raise ValueError(\"工具回执格式异常\")\n    try:\n        obs = json.loads(content[0][\"text\"])\n    except ValueError:\n        raise ValueError(\"工具回执无法解析\") from None\n    if (not isinstance(obs, dict) or obs.get(\"status\") != \"ok\" or obs.get(\"tool\") != tool\n            or isinstance(obs.get(\"step\"), bool) or not isinstance(obs.get(\"step\"), int) or obs[\"step\"] < 0\n            or not isinstance(obs.get(\"result\"), dict)):\n        raise ValueError(\"工具未返回本节点的成功观测\")\n    return obs\n\n\ndef main(args: dict) -> dict:\n    try:\n        deadline = args[\"deadline_ms\"]\n        if isinstance(deadline, bool) or not isinstance(deadline, int) or int(time.time() * 1000) >= deadline:\n            raise ValueError\n        inputs = {}\n        for node in (\"v1\", \"v2\", \"v3\", \"a1\", \"a2\", \"a3\", \"ad\"):\n            expected = \"ras_vectorize\" if node.startswith(\"v\") else \"ras_area\"\n            inputs[node.upper()] = observation(args[node + \"_content\"], args[node + \"_error\"], expected)\n        result = measurements(inputs)\n        if int(time.time() * 1000) >= deadline:\n            raise ValueError\n        return result\n    except (ValueError, KeyError, TypeError, OverflowError):\n        raise ValueError(\"未完成，停在统计阶段。\") from None\n",
+      "output_types": {
+        "answer": "Object",
+        "evidence": "Object",
+        "measurements_text": "String"
+      },
+      "input_types": {
+        "deadline_ms": "Integer",
+        "v1_content": "Array<Object>",
+        "v1_error": "Boolean",
+        "v2_content": "Array<Object>",
+        "v2_error": "Boolean",
+        "v3_content": "Array<Object>",
+        "v3_error": "Boolean",
+        "a1_content": "Array<Object>",
+        "a1_error": "Boolean",
+        "a2_content": "Array<Object>",
+        "a2_error": "Boolean",
+        "a3_content": "Array<Object>",
+        "a3_error": "Boolean",
+        "ad_content": "Array<Object>",
+        "ad_error": "Boolean"
+      }
+    }
+  },
+  "errors": [
+    [
+      "开案异常",
+      "未完成，停在开案阶段。"
+    ],
+    [
+      "分割异常",
+      "未完成，停在分割阶段。"
+    ],
+    [
+      "统计异常",
+      "未完成，停在统计阶段。"
+    ],
+    [
+      "提交异常",
+      "未完成，停在提交阶段。"
+    ],
+    [
+      "返回异常",
+      "未完成，停在返回阶段。"
+    ]
+  ],
+  "end": {
+    "source": [
+      "生成正文",
+      "report_text"
+    ],
+    "mode": "指定回复",
+    "binding": "result",
+    "template": "{{result}}"
+  }
+}

@@ -2,7 +2,7 @@
 
 ## N14 工作流与稳定性验收
 
-12 月 1 日，贵阳一 MaaS 的 DeepSeek-V4.1-Flash-1017 已通过本机 v4 验收。首次请求在预置服务开通前返回 403。开通后四份报告均在首次提交时受理，28/28 项符合参考，四份回复均包含本次报告链接。K02 解释了区域数口径，S01 返回 39,292.16 m² 并引用第 7 步，U01 拒绝估算伤亡人数。阶段 D 据此选用 MaaS，正式实例仍在 N13 版本。[七题与费用](codex_reports/N14.md#b--华为云-maas-上的-deepseek) · [独立核验](../../prep/N14/B/recovery2/run-7494bf9ac6dc4893863d10e3eea8b051/assessment.json)
+12 月 1 日，贵阳一 MaaS 的 DeepSeek-V4.1-Flash-1017 已通过本机 v4 验收。首次请求在预置服务开通前返回 403。开通后四份报告均在首次提交时受理，28/28 项符合参考，四份回复均包含本次报告链接。K02 解释了区域数口径，S01 返回 39,292.16 m² 并引用第 7 步，U01 拒绝估算伤亡人数。阶段 D 据此选用 MaaS，并在两案控制台调试通过后将模型部署至既有实例。[七题与费用](codex_reports/N14.md#b--华为云-maas-上的-deepseek) · [独立核验](../../prep/N14/B/recovery2/run-7494bf9ac6dc4893863d10e3eea8b051/assessment.json)
 
 **上次窗口在正式网页五连测前关闭。** Florence 首次调试在一级矢量化收到字符串 GSD 并触发 E-01。重接独立资产后，三级矢量化均收到数值 GSD，返回 20、2、0 个连通区域。随后四次面积请求全部缺少 `classes`，网关实算一次、重放三次，四份回执均指向同一步。统计汇总拒绝提交。两次均为控制台调试。正式网页报告和辅助题各发送 0 次，五连测没有可计算的通过率。N14 未发布，关窗实见 N13 方案 A 的版本 `1796110138667`、网页限额 0，已换发链接。[冻结协议](platform_eval/n14_protocol.md) · [复测节点详情](../../prep/N14/D/window-retest/debug-florence-02.json) · [账本复核](../../prep/N14/D/window-retest/aggregate-replay.json) · [关窗读回](../../prep/N14/D/window-retest/channel-closed.json)
 
@@ -24,7 +24,7 @@ N13 录屏中的 E-11 已取得主机证据。分割调用历时 418.985 秒，�
 
 重载后依次调试 Florence、Santa Rosa，各一次。两次都收到四个不同的面积步骤，类别依次为 `[1]`、`[2]`、`[3]`、`[2,3]`。两案均在首次提交时获受理，控制台十四项显示数值符合冻结参考，两份链接分别匹配本次原回执。面板分别显示 1.53、1.38 分钟。[Florence 逐项验收](../../prep/N14/D/area-retest/debug-florence-verification.json) · [Santa Rosa 逐项验收](../../prep/N14/D/area-retest/debug-santa-rosa-verification.json)
 
-两案通过后才发布挂载、在既有实例切换至关闭深度思考的 MaaS 模型，并按冻结协议开始正式网页五连测。网页中途进度和终态正文、数字、链接的原样显示均待采集。[冻结发送和判定规则](platform_eval/n14_protocol.md) · [阶段 D 记录](codex_reports/N14.md#d--正式网页)
+两案通过后，控制台确认工作流版本 v20261201165507 发布成功，既有应用已挂载该技能并读回 MaaS 模型与 N13 参数。21:59:08 UTC 控制台确认应用版本 `v20261201165757` 已部署到既有实例 `n03-mcp-bisect`。网页同步到 `1796162347503`，每日限额 45、当前租户。重新生成后完整地址已变，从控制台「立即访问」核对跳转目的地后，已打开空白正式页。[部署与换发读回](../../prep/N14/D/area-retest/deployment-and-web-channel.json)网页中途进度和终态正文、数字、链接的原样显示均待采集。[冻结发送和判定规则](platform_eval/n14_protocol.md) · [阶段 D 记录](codex_reports/N14.md#d--正式网页)
 
 ## N13 报告与网页验收
 

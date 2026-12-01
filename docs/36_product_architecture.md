@@ -44,9 +44,11 @@ flowchart LR
     gateway -.->|草稿复测返回同一步面积，汇总拒绝提交| flow
 ```
 
-实线为 N13 正式应用及工作站处理流程。虚线为 N14 的模型候选、拟挂载的技能和草稿调试路径。MaaS 的 DeepSeek-V4.1-Flash-1017 已通过本机七题。正式网页仍运行 N13 方案 A 的外接 DeepSeek，渠道版本 `1796110138667`。[模型实测及阶段记录](codex_reports/N14.md) · [正式版本与关窗读回](../../prep/N14/D/window-retest/channel-closed.json)
+实线为 N13 正式应用及工作站处理流程。虚线为 N14 的模型候选、拟挂载的技能和草稿调试路径。MaaS 的 DeepSeek-V4.1-Flash-1017 已通过本机七题。上次关窗实见正式网页使用 N13 方案 A 的外接 DeepSeek，渠道版本 `1796110138667`。本轮截至同步中断尚未部署或核读正式渠道。[模型实测及阶段记录](codex_reports/N14.md) · [正式版本与关窗读回](../../prep/N14/D/window-retest/channel-closed.json)
 
 草稿重载后有 27 个节点、46 条边。主路径 22 个节点，含十次 MCP 调用和十个代码节点。五类异常出口均通往结束，成功出口指定回复本次报告正文。技能描述限定一个已登记案例的完整报告，尚未发布挂载。Florence 复测的三个矢量化节点使用独立资产，四个面积节点收到的请求都遗漏分类，汇总代码因拿不到四个独立的面积步骤而未能交付报告。现场验证到控制台统计异常出口；正式路由、中途进度与数字和链接的原样返回均未验证。[草稿重接读回](../../prep/N14/D/window-retest/draft-readback.json) · [离线汇总回放](../../prep/N14/D/window-retest/aggregate-replay.json) · [网页验收协议](platform_eval/n14_protocol.md)
+
+网关用 `X-DDA-Tool-View` 为工作流专用资产 `N14-Workflow-MCP` 提供单独的工具发现描述。五项工具中有两个可选字段在默认描述中使用「具体类型或 null」。本轮离线读回的工作流描述将 `ras_vectorize.pixel_size_m` 列为 number、`ras_area.classes` 列为整数数组。两字段均可省略，默认描述的 6,162 字节与旧窗快照完全一致。新窗口在同步前已从七个统计节点读回全部 28 处引用。三个矢量化节点使用专用资产，四个面积节点均使用 `N03-Project-MCP`。控制台同步专用资产首次收到 401，同窗交接凭据后工具发现成功。四个面积节点已从 N03 画布节点换为 N14 节点，原 N03 资产保留。重新打开草稿后共 27 个节点、46 条边；四个面积面板的 classes 下拉均显示可选 `Array<Integer>`。三个矢量化和四个面积节点的 28 处输入、四个面积节点的 12 条关联边和 14 项下游引用均已重新读回。[五工具默认描述](../../prep/N14/D/window-retest/tool-definitions.json) · [本轮工作流专用描述及逐字节核对](../../prep/N14/D/area-retest/offline-discovery.json) · [同步前七个节点的资产及绑定](../../prep/N14/D/area-retest/pre-sync-bindings.json) · [重载后逐项回执](../../prep/N14/D/area-retest/post-sync-draft-readback.json)
 
 正式网页负责提问与工具编排。原始影像、GPU 推理、账本和报告服务位于研判工作站，报告通过该工作站的回环 HTTP 地址打开。阶段 C 的本机对话直接接入同一产品网关。[实现与验收记录](codex_reports/N08.md)
 

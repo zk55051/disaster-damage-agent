@@ -178,6 +178,8 @@
 
 **分类统计须逐项核对类别参数和原始回执步骤。** N14 的四个面积节点均在画布绑定了分类，网关实际收到的请求却全部遗漏分类键。首次执行成功，其余三次按 §7.5 重放，控制台七个统计工具的错误标记均为 false，汇总代码仍拒绝重复步骤。以后逐项核查节点绑定、原始请求键及值类型、`executed`、重放来源和回执步骤。云端只显示通用异常时，用当次原始回执在未超时的条件下重放，保留原因尚未确定的平台行为。调试未受理时按发布条件停止，分别记录正式发送数和关闭后的实际版本。[云端复测](../../prep/N14/D/window-retest/debug-florence-02.json) · [离线复核与指纹](../../prep/N14/D/window-retest/aggregate-replay.json) · [关窗读回](../../prep/N14/D/window-retest/channel-closed.json)
 
+**工作流 MCP 节点可能无法正确传递「具体类型或 null」的可选字段。** N14 的可选数值被传为字符串，独立资产改报纯 number 并重建节点后，同案三次收到数值。声明为整数数组的矢量化分类正常到达，声明为「整数数组或 null」的面积分类四次均缺键。面积遗漏与该描述的因果关系仍待同案复测。工作流专用工具描述应保留字段可省略的约定，只列具体类型。同步后重新打开节点核实资产、字段类型和全部绑定，再逐次比对网关实收的参数类型、类别值与回执步骤。[原始五工具描述](../../prep/N14/D/window-retest/tool-definitions.json) · [独立资产字段读回](../../prep/N14/D/window-retest/asset-discovery.json) · [两次 Florence 调试及账本](codex_reports/N14.md#d--正式网页)
+
 ## 12. 正式业务、证据页与性能口径
 
 1. **提交引用来自真实步骤。** 文件句柄与标量value_ref不同；没有标量artifact不代表没有统计引用。当前 `task_submit_answer` 的 evidence 使用平铺字符串：
@@ -248,5 +250,7 @@
 
 8. **完成证据先冻结可变控制状态。** N06的D完成receipt绑定实时owner状态文件，接续E后该路径字节自然改变。以后写完成凭据时，先把当时状态的原字节保存为不可变阶段快照，再绑定快照SHA；实时控制文件继续独立更新。历史原件不覆盖，恢复必须有真实完整来源并与已冻结SHA精确匹配，不能拼造缺失状态。D已按真实工具输出恢复并验证完全相同的原字节，E在完成检查中原生保存快照。证据：[D显式恢复映射](../../prep/N06/D_eval/owner_state_source_resolution.json)、[独立来源复核](../../prep/N06/D_eval/final_acceptance.owner_snapshot_resolution.json)、[E完成门槛合成验收](../../prep/N06/E_execution/completion_synthetic_acceptance.json)。
 
+
+9. **开窗期间笔记本全程接电、保持开盖。** N13 录制 Santa Rosa 时，主机因合盖待机 403.297 秒，恢复后 0.766 秒即记录 E-11，当次分割尚未执行。从预热、控制台调试到正式网页验收、录制和关窗都须保持工作站清醒。若出现中断，按 §7.10 将系统电源事件与同次请求、账本时间对齐，再判定失败环节。[电源事件和分割账本](../../prep/N14/A/e11_forensics.json) · [工作站与开窗条件](platform_eval/n14_protocol.md#开窗与观测)
 
 依据：[N03](codex_reports/N03.md)、[N04](codex_reports/N04.md)、[发布排查手册](26_publish_bisect.md)、[云端交接](codex_reports/N02_cloud_product_handoff.md)。

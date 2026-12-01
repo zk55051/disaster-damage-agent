@@ -22,6 +22,7 @@ EXAMPLES = [
     ("gateway.example.yaml", load_gateway),
     ("gateway.product.example.yaml", load_gateway),
     ("llm.example.yaml", load_llm),
+    ("llm.product.maas.example.yaml", load_llm),
     ("agentarts.example.yaml", load_agentarts),
     ("exp_plan_1126.example.yaml", load_exp_plan),
     ("tool_contracts.cpu_v2.overrides.example.yaml", load_overrides),

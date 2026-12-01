@@ -1,0 +1,22 @@
+# 贵阳一预置 DeepSeek 的产品入口配置。价格按人民币忙时未命中缓存估算。
+provider: openai_compatible
+base_url: "https://api.modelarts-maas.com/openai/v1"
+api_key_env: DDA_MAAS_API_KEY
+model: deepseek-v4.1-flash-1017
+model_version_note: "Huawei Cloud MaaS, cn-southwest-2, 20261017"
+temperature: 0
+max_tokens: 4096
+request_timeout_s: 120
+max_retries: 0
+retry_backoff_s: []
+max_retry_after_s: 0
+max_llm_turns: 25
+send_parallel_tool_calls: false
+extra_body:
+  chat_template_kwargs:
+    thinking: false
+  top_p: 1
+pricing:
+  prompt_per_1k_tokens: 0.002
+  completion_per_1k_tokens: 0.008
+  currency: CNY

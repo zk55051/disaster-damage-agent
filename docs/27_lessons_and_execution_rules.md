@@ -60,6 +60,11 @@
 
 依据：[T02](codex_reports/T02.md)、[T06](codex_reports/T06.md)、[T12](codex_reports/T12.md)、[T16](codex_reports/T16.md)、[N01](codex_reports/N01.md)、[N02 CPU](codex_reports/N02_cpu_v2.md)、[标量来源](codex_reports/N02_scalar_provenance.md)、[图表](codex_reports/N02_chart_v2.md)。
 
+**N15 开源数据实测。**
+
+- 水城在 rasterio 1.4.4 注册 COG 读取器时，GDAL 以单参数调用 opener 检查文件大小，最初的回调强制要求第二个 mode 参数，触发 OpenerRegistrationError。以后按实际注册和读取签名实现默认读模式，并核 206、Content-Range、实际字节与 SHA。该修复在本轮 12 段 GLO-30 和最终 14 波段 GeoTIFF 完成验证。[读取器](../../prep/N15/scripts/stack_shuicheng.py) · [分块回执](../../prep/N15/B/input_manifest_dem.json) · [栈核验](../../prep/N15/B/stack_receipt.json)
+- 固定 DORA 的 14 通道形状报错提示把坡度和 DEM 次序写反。以后以公开工具说明、训练作者波段表、固定函数统计量及实际读取器共同核对，记录所有 14 通道、产品基线和 DN 单位。已确认 B01–B12、第 13 坡度、第 14 高程，所选产品不需要偏移修正。[核对记录](../../prep/N15/source_notes.md) · [真实数据分位数](../../prep/N15/B/stack_receipt.json)
+
 ## 5. 数据身份、事件与冻结前置
 
 1. **隔离边界始终有效。** 不打开/打印 `public_tasks/test`、`gold_root`、`data_full/tasks`；真实数据工作限当前明确授权的 dev/公开输入和受限审计机制，不把旧任务的数据侧授权泛化成运行时读取 gold 的权限。原始数据只读，预览暴露按既有机制登记。
@@ -73,6 +78,12 @@
 8. **开发事件与原始归档划分分别核定。** N09 有 45 个 tier1 开发瓦片，现有 xBD test/hold 归档只完整匹配其中 17 个。下载文件以 `.tar` 结尾，实际为 gzip；两个完整成员表均没有许可文件。先核归档字节、格式和完整成员名，再按同一瓦片的两期原图及灾后标签做精确匹配。缺失保留未知，展示案例可以只做掩膜回归。分开记录开发白名单、可提取清单及其 SHA。[N09 归档与范围](codex_reports/N09.md)
 
 依据：[T03](codex_reports/T03.md)、[身份修复](codex_reports/N02_identity_repair.md)、[轨迹与扩展](codex_reports/N02_trajectory_and_expansion.md)、[事件复核](14_real_data_identity_and_events.md)、[N01](codex_reports/N01.md)、[OPEN_QUESTIONS](OPEN_QUESTIONS.md)。
+
+**N15 开源数据实测。**
+
+- 榕江在目标时窗内没有 Sentinel-1 影像，湖南华容灾前三次过境、灾后也缺景；公开目录中同次过境的两种存储格式会导致计数翻倍。今后在缺景和启用兜底时保留冻结 AOI，按时窗和唯一过境去重，用任务方完整目录、独立目录及放宽类型和时区边界的查询交叉核实；有效覆盖和配对缺失时留 null。[冻结 AOI](../../prep/N15/aoi.json) · [三方查询](../../prep/N15/C/flood_archives.json) · [华容](../../prep/N15/C/huarong_catalog.json) · [扩大检索](../../prep/N15/C/broad_gap_check.json)
+- GVLM v1.0 作者表中石门等站的经纬度半球符号与行政位置冲突。今后同时核权威行政位置、旧站范围和新站两期栅格地理覆盖，对疑点保留保守界限，不能只按地名排除训练重叠。[原表与更正](../../prep/N15/D/source_audit.md) · [足迹核对](../../prep/N15/D/input_manifest.json)
+- 公开点可以定位事件，但不足以直接定义面积阴性对照。水城只有权威点、面积和长度。以后在看到预测之前登记参考邻域和面积分母，明确邻域零分母的结果。登记录像外的真实边界时须注明来源及版本。[参考范围裁定](../../prep/N15/B/reference_decision.json) · [实际门槛](../../prep/N15/B/numbers.json)
 
 ## 6. 路径边界与公开访问
 
@@ -240,6 +251,10 @@
 
 依据：[T04](codex_reports/T04.md)、[T05](codex_reports/T05.md)、[T12](codex_reports/T12.md)、[T13](codex_reports/T13.md)、[T14](codex_reports/T14.md)、[T15](codex_reports/T15.md)、[T16](codex_reports/T16.md)、[T17](codex_reports/T17.md)、[T18](codex_reports/T18.md)、[身份修复](codex_reports/N02_identity_repair.md)、[轨迹与扩展](codex_reports/N02_trajectory_and_expansion.md)。
 
+**N15 开源数据实测。**
+
+- GVLM 恩施、五泄标签相对原 HR 图的角点坐标差分别约为 4.66×10⁻⁹ 和 2.52×10⁻⁸ 像元。逐位比较仿射系数会误判未配准。今后先验 CRS、宽高、四角变换到对应栅格的像元位移，保留原始仿射；标签由评测进程按最近邻投影，记录空白足迹和有效分母。[恩施](../../prep/N15/D/Enshi/evaluation_reference.json) · [龙川](../../prep/N15/D/Longchuan/evaluation_reference.json) · [五泄](../../prep/N15/D/Wuxie/evaluation_reference.json)
+
 ## 14. 开窗、接续、关窗与交付
 
 1. **准备工作先完成。** 开正式窗口前完成适用离线验证、独立配置/精确工具集、凭据owner、平台绑定和无秘密的记录模板；按用户要求取得开窗授权。已有授权不重复询问；最新延时/取消时限决定优先，不能沿用旧deadline关停，也不能把“时间不限”解释为自动批准未来所有窗口或收费资源。
@@ -256,3 +271,7 @@
 9. **开窗期间笔记本全程接电、保持开盖。** N13 录制 Santa Rosa 时，主机因合盖待机 403.297 秒，恢复后 0.766 秒即记录 E-11，当次分割尚未执行。从预热、控制台调试到正式网页验收、录制和关窗都须保持工作站清醒。若出现中断，按 §7.10 将系统电源事件与同次请求、账本时间对齐，再判定失败环节。[电源事件和分割账本](../../prep/N14/A/e11_forensics.json) · [工作站与开窗条件](platform_eval/n14_protocol.md#开窗与观测)
 
 依据：[N03](codex_reports/N03.md)、[N04](codex_reports/N04.md)、[发布排查手册](26_publish_bisect.md)、[云端交接](codex_reports/N02_cloud_product_handoff.md)。
+
+**N15 开源数据实测。**
+
+- N14 释放 GPU 后，Windows 上向已关闭的 8080 端口建立连接仍可能在 0.7 秒内超时。今后将 socket 超时记为未知，随后同时读取操作系统 TCP 监听表和 CIM 中匹配的网关、perception 进程，只在两项均为空时启动推理；每次上 GPU 再查。在本轮六格队列中保留检查时间与方式。[排他检查与队列](../../prep/N15/D/queue_status.json)

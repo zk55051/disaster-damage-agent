@@ -3,6 +3,7 @@
 import asyncio
 import json
 import sys
+import threading
 from pathlib import Path
 
 import anyio
@@ -251,6 +252,91 @@ async def test_cancel_during_initialization_reaps_child(make_bridge, monkeypatch
             await task
         await bridge.stop()
     assert all(not psutil.pid_exists(pid) for pid in created)
+
+
+@pytest.mark.anyio
+async def test_step_cancels_stalled_handshake_without_waiting_for_startup_or_grace(make_bridge, monkeypatch):
+    import ddagent.dora_bridge.stdio_bridge as module
+
+    bridge = make_bridge(mode="per_call", servers=("perception",), extra=("--no-initialize",))
+    bridge.startup_timeout_s = 60
+    bridge.shutdown_timeout_s = 5
+    await bridge.start()
+    created = []
+    spawn = module._create_platform_compatible_process
+
+    async def record_process(**kwargs):
+        process = await spawn(**kwargs)
+        created.append(process.pid)
+        return process
+
+    monkeypatch.setattr(module, "_create_platform_compatible_process", record_process)
+    try:
+        async with bridge.locked():
+            started = anyio.current_time()
+            with pytest.raises(TimeoutError), anyio.fail_after(1):
+                async with bridge.service("seg.building_damage"):
+                    pytest.fail("uninitialized service became available")
+            assert anyio.current_time() - started < 3
+            assert len(created) == 1 and not psutil.pid_exists(created[0])
+    finally:
+        await bridge.stop()
+
+
+@pytest.mark.anyio
+async def test_restart_after_forced_perception_exit_is_cold(make_bridge):
+    bridge = make_bridge(servers=("perception",))
+    await bridge.start()
+    try:
+        for session in ("before", "after"):
+            async with bridge.locked():
+                async with bridge.service("seg.building_damage") as pid:
+                    result = await bridge.call("seg.building_damage",
+                        {"pre_image_path": "x", "post_image_path": "y"}, session, 2)
+            assert result.transport_error is None and result.cold_start and result.pid == pid
+            if session == "before":
+                first = psutil.Process(pid)
+                first.kill()
+                with anyio.fail_after(5):
+                    while bridge.alive()["perception"]:
+                        await anyio.sleep(.01)
+            else:
+                assert pid != first.pid and not first.is_running()
+    finally:
+        await bridge.stop()
+
+
+@pytest.mark.anyio
+async def test_blocked_public_root_verification_can_expire_before_spawning(make_bridge, monkeypatch):
+    import ddagent.dora_bridge.stdio_bridge as module
+
+    bridge = make_bridge(servers=("perception",))
+    verifying, release = threading.Event(), threading.Event()
+
+    def slow_verification(root):
+        verifying.set()
+        release.wait(5)
+
+    monkeypatch.setattr(module, "verify_public_root", slow_verification)
+    try:
+        started = anyio.current_time()
+        with pytest.raises(TimeoutError), anyio.fail_after(.4):
+            await bridge.start()
+        assert anyio.current_time() - started < 2 and verifying.is_set()
+        assert bridge.pids() == {"perception": None}
+        assert bridge.service_states() == {"perception": "stopped"}
+        verifying.clear()
+        starting = asyncio.create_task(bridge.start())
+        with anyio.fail_after(2):
+            while not verifying.is_set():
+                await anyio.sleep(.01)
+            await bridge.stop()
+            with pytest.raises(ConnectionError, match="stopped during startup"):
+                await starting
+        assert bridge.pids() == {"perception": None}
+    finally:
+        release.set()
+        await bridge.stop()
 
 
 def test_structured_priority_and_first_text():

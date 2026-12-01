@@ -6,6 +6,7 @@ import re
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import AsyncExitStack, asynccontextmanager, nullcontext
+from datetime import timedelta
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -264,31 +265,46 @@ class Executor:
                         raw = hit.raw
                     else:
                         waiting = time.monotonic()
-                        # Keep lock ownership through durable _record(), including rollback.
-                        await stack.enter_async_context(self.bridge.locked())
-                        lock_wait = time.monotonic() - waiting
-                        remaining = (parse_iso(session.deadline_at) - parse_iso(utc_now_iso())).total_seconds()
-                        if remaining <= 0:
+                        now = parse_iso(utc_now_iso())
+                        deadline = min(parse_iso(session.deadline_at),
+                                       now + timedelta(seconds=self.config.bridge.step_timeout_s))
+                        phase = "bridge lock"
+                        try:
+                            with anyio.fail_after((deadline - now).total_seconds()) as scope:
+                                try:
+                                    # Ownership extends through durable _record(), including rollback.
+                                    await stack.enter_async_context(self.bridge.locked())
+                                finally:
+                                    lock_wait = time.monotonic() - waiting
+                                if parse_iso(utc_now_iso()) >= deadline:
+                                    raise TimeoutError
+                                phase = "tool service initialization"
+                                async with service_for_call(self.bridge, tool_name, self.activate_bridge) as pid:
+                                    with (ResourceSampler(0, pid, interval_s=self.config.monitor.sample_ms / 1000)
+                                          if tool.gpu else nullcontext()) as sampler:
+                                        # Some hosts suspend their event-loop clock during sleep.
+                                        remaining = min(scope.deadline - anyio.current_time(),
+                                                        (deadline - parse_iso(utc_now_iso())).total_seconds())
+                                        if remaining <= 0:
+                                            raise TimeoutError
+                                        phase = "tool transport"
+                                        executed = True
+                                        result = await self.bridge.call(tool_name, resolved,
+                                            session_dir_id(session.run_id, session.task_id, session.attempt_id),
+                                            remaining)
+                                    if sampler is not None:
+                                        sampling = sampler.result
+                                    cold, raw = result.cold_start, result.parsed
+                                if parse_iso(utc_now_iso()) >= deadline or anyio.current_time() >= scope.deadline:
+                                    raw = None
+                                    raise TimeoutError
+                        except TimeoutError:
                             await anyio.to_thread.run_sync(self.sessions.expire, session)
-                            raise CallFailure("E-11", "session deadline exceeded")
-                        async with service_for_call(self.bridge, tool_name, self.activate_bridge) as pid:
-                            remaining = (parse_iso(session.deadline_at) - parse_iso(utc_now_iso())).total_seconds()
-                            if remaining <= 0:
-                                await anyio.to_thread.run_sync(self.sessions.expire, session)
-                                raise CallFailure("E-11", "session deadline exceeded")
-                            with (ResourceSampler(0, pid, interval_s=self.config.monitor.sample_ms / 1000)
-                                  if tool.gpu else nullcontext()) as sampler:
-                                executed = True
-                                result = await self.bridge.call(tool_name, resolved,
-                                    session_dir_id(session.run_id, session.task_id, session.attempt_id),
-                                    min(self.config.bridge.step_timeout_s, remaining))
-                            if sampler is not None:
-                                sampling = sampler.result
-                            cold, raw = result.cold_start, result.parsed
-                            if result.transport_error is not None:
-                                code = "E-11" if "timed out" in result.transport_error.lower() else "E-10"
-                                raise CallFailure(code, "tool transport timed out" if code == "E-11" else
-                                                  "tool transport failed", failed=True)
+                            raise CallFailure("E-11", f"{phase} timed out", failed=True) from None
+                        if result.transport_error is not None:
+                            code = "E-11" if "timed out" in result.transport_error.lower() else "E-10"
+                            raise CallFailure(code, "tool transport timed out" if code == "E-11" else
+                                              "tool transport failed", failed=True)
                     if await anyio.to_thread.run_sync(self.sessions.expire, session):
                         raise CallFailure("E-11", "session deadline exceeded", failed=True)
                     try:

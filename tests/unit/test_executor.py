@@ -3,7 +3,7 @@
 import asyncio
 import json
 import time
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 from datetime import timedelta
 
 import pytest
@@ -68,10 +68,14 @@ async def test_unknown_closed_and_expired_steps(gateway_case):
     ({"slow": .2}, "E-11", None),
     ({"no_output_file": True}, "E-16", None),
 ])
-async def test_failures_do_not_register_handles(gateway_case, fault, code, subcode):
+async def test_failures_do_not_register_handles(gateway_case, fault, code, subcode, monkeypatch):
     c = gateway_case
     c.bridge.fault = fault
     c.config.bridge.step_timeout_s = .05 if "slow" in fault else 5.
+    if "slow" in fault:
+        # Exercise the RPC stall even on hosts where NVML/psutil baseline
+        # collection alone exceeds this synthetic 50 ms step budget.
+        monkeypatch.setattr(module, "ResourceSampler", lambda *args, **kwargs: nullcontext())
     state = await session(c)
     await c.bridge.start()
     try:
@@ -285,6 +289,77 @@ async def test_sdk_service_initialization_error_is_observation(gateway_case):
         assert result["status"] == "failed" and result["error"]["code"] == "E-10"
         assert "/private" not in json.dumps(result)
         assert not c.store.calls[state.session][0].executed
+    finally:
+        await c.bridge.stop()
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("phase", ["bridge lock", "tool service initialization", "tool transport"])
+async def test_step_deadline_records_failure_and_releases_owned_lock(gateway_case, phase, monkeypatch):
+    c = gateway_case
+    state = await session(c)
+    c.config.bridge.step_timeout_s = .25
+
+    async def stall(*args):
+        await asyncio.Event().wait()
+
+    if phase == "tool service initialization":
+        c.executor.activate_bridge = stall
+    elif phase == "tool transport":
+        monkeypatch.setattr(c.bridge, "call", stall)
+    await c.bridge.start()
+    try:
+        if phase == "bridge lock":
+            async with c.bridge.locked():
+                # A different task owns the lock throughout the expired call.
+                result = await asyncio.wait_for(call(c, state), 2)
+                assert c.bridge._lock_owner is asyncio.current_task()
+        else:
+            result = await asyncio.wait_for(call(c, state), 2)
+        assert c.bridge._lock_owner is None
+        assert result["status"] == "failed" and result["error"]["code"] == "E-11"
+        assert result["error"]["message"] == f"{phase} timed out"
+        record = ToolCallRecord.model_validate_json((c.store.directory(state) / "calls.jsonl").read_text())
+        assert record.executed == (phase == "tool transport")
+        assert record.outputs == [] and record.status == "FAILED"
+        if phase == "bridge lock":
+            assert record.metrics.lock_wait_s >= .20
+    finally:
+        await c.bridge.stop()
+
+
+@pytest.mark.anyio
+async def test_activation_consumes_rpc_budget_and_wall_clock_expiry_rejects_late_output(gateway_case, monkeypatch):
+    c = gateway_case
+    state = await session(c)
+    c.config.bridge.step_timeout_s = 5
+    await c.bridge.start()
+    try:
+        real_call = c.bridge.call
+        clock_offset = timedelta()
+
+        def wall_clock():
+            return (parse_iso(utc_now_iso()) + clock_offset).isoformat().replace("+00:00", "Z")
+
+        async def activate(bridge):
+            nonlocal clock_offset
+            clock_offset = timedelta(seconds=2)
+
+        async def late_call(tool, args, session_dir, timeout_s):
+            nonlocal clock_offset
+            assert 0 < timeout_s <= 3
+            result = await real_call(tool, args, session_dir, timeout_s)
+            clock_offset = timedelta(seconds=8)
+            return result
+
+        c.executor.activate_bridge = activate
+        monkeypatch.setattr(module, "utc_now_iso", wall_clock)
+        monkeypatch.setattr(c.bridge, "call", late_call)
+        result = await call(c, state)
+        assert result["status"] == "failed" and result["error"]["code"] == "E-11"
+        record = c.store.calls[state.session][0]
+        assert record.executed and record.raw_output is None and not record.outputs
+        assert not c.store.artifacts[state.session]
     finally:
         await c.bridge.stop()
 

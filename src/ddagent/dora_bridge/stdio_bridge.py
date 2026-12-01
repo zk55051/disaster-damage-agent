@@ -55,15 +55,19 @@ async def _wait_process(process):
     return await process.wait()
 
 
-async def _shutdown(process, grace_s: float) -> None:
+async def _shutdown(process, grace_s: float, *, abort: bool = False) -> None:
     """Close stdin, bounded terminate/kill AND reap; always close the W job."""
     with anyio.CancelScope(shield=True):
         try:
+            if abort:
+                # An expired startup/RPC has no work left to drain. Kill the
+                # owned tree before waiting on a blocked Windows pipe reader.
+                await _terminate_process_tree(process, timeout_seconds=0)
             if process.stdin:
                 await process.stdin.aclose()
             with anyio.move_on_after(grace_s) as grace:
                 await _wait_process(process)
-            if grace.cancel_called or sys.platform == "win32":
+            if not abort and (grace.cancel_called or sys.platform == "win32"):
                 await _terminate_process_tree(process, timeout_seconds=grace_s)
             with anyio.move_on_after(grace_s) as terminated:
                 await _wait_process(process)
@@ -80,6 +84,7 @@ async def _transport(params: StdioServerParameters, errlog: TextIO, owner, grace
     rx_send, rx = anyio.create_memory_object_stream(0)
     tx, tx_recv = anyio.create_memory_object_stream(0)
     process = None
+    reaped = False
     try:
         process = await _create_platform_compatible_process(
             command=_get_executable_command(params.command), args=params.args,
@@ -117,12 +122,14 @@ async def _transport(params: StdioServerParameters, errlog: TextIO, owner, grace
             try:
                 yield rx, tx
             finally:
-                await _shutdown(process, grace_s)
+                await _shutdown(process, grace_s, abort=owner.aborting)
+                reaped = True
                 group.cancel_scope.cancel()
     finally:
         with anyio.CancelScope(shield=True):
             if process is not None:
-                await _shutdown(process, grace_s)
+                if not reaped:
+                    await _shutdown(process, grace_s, abort=True)
                 if hasattr(process, "aclose"):
                     await process.aclose()
                 else:  # SDK Windows SelectorEventLoop fallback
@@ -149,6 +156,7 @@ class _Service:
         self.ready = asyncio.get_running_loop().create_future()
         self.active_scope = None
         self.closing = False
+        self.aborting = False
         self.task = asyncio.create_task(self._run(), name="ddagent-stdio-owner")
 
     @property
@@ -168,8 +176,20 @@ class _Service:
         try:
             async with _transport(self.params, self.errlog, self, self.shutdown_s) as (read, write):
                 async with ClientSession(read, write) as session:
-                    with anyio.fail_after(self.startup_s):
-                        await session.initialize()
+                    if self.closing:
+                        raise ConnectionError("bridge service stopped")
+                    with anyio.CancelScope() as scope:
+                        self.active_scope = scope
+                        try:
+                            with anyio.fail_after(self.startup_s):
+                                await session.initialize()
+                        except TimeoutError:
+                            self.aborting = True
+                            raise
+                        finally:
+                            self.active_scope = None
+                    if scope.cancel_called:
+                        raise ConnectionError("bridge service stopped")
                     self.ready.set_result(None)
                     while not self.closing:
                         pending = await self.queue.get()
@@ -180,6 +200,9 @@ class _Service:
                             try:
                                 with anyio.fail_after(pending.timeout_s):
                                     response = await session.call_tool(pending.tool, pending.args)
+                            except TimeoutError:
+                                self.aborting = True
+                                raise
                             finally:
                                 self.active_scope = None
                         if scope.cancel_called:
@@ -204,7 +227,7 @@ class _Service:
         try:
             await asyncio.shield(self.ready)
         except BaseException:
-            await self.close()
+            await self.close(abort=True)
             if self.ready.done() and not self.ready.cancelled():
                 self.ready.exception()
             raise
@@ -217,13 +240,14 @@ class _Service:
         try:
             return await asyncio.shield(reply)
         except BaseException:
-            await self.close()
+            await self.close(abort=True)
             if reply.done() and not reply.cancelled():
                 reply.exception()
             raise
 
-    async def close(self):
+    async def close(self, *, abort=False):
         self.closing = True
+        self.aborting |= abort
         if self.active_scope is not None:
             self.active_scope.cancel()
         self.queue.put_nowait(None)
@@ -286,6 +310,8 @@ class StdioBridge(TaskLock):
         self.startup_timeout_s, self.shutdown_timeout_s = startup_timeout_s, shutdown_timeout_s
         self.command_factory, self.errlog = command_factory, errlog or sys.stderr
         self._services: dict[str, _Service] = {}
+        self._lifecycle_lock = asyncio.Lock()
+        self._startup_scope: anyio.CancelScope | None = None
         self._started = False
         self._model = None
         self._prepared = None
@@ -308,30 +334,46 @@ class StdioBridge(TaskLock):
         return tool, self.routes[tool]
 
     async def start(self) -> None:
-        if self._started:
-            return
-        verify_public_root(self.data_public)
-        self.temp_root.mkdir(parents=True, exist_ok=True)
-        self._started = True
-        try:
-            if self.mode == "persistent":
-                for server in self.servers:
-                    await self._ensure(server)
-        except BaseException:
-            await self.stop()
-            raise
+        async with self._lifecycle_lock:
+            if self._started:
+                return
+            with anyio.CancelScope() as scope:
+                self._startup_scope = scope
+                try:
+                    # Manifest hashing is read-only. An expired caller can leave
+                    # the worker to finish without ever publishing a process.
+                    await anyio.to_thread.run_sync(verify_public_root, self.data_public, abandon_on_cancel=True)
+                    self.temp_root.mkdir(parents=True, exist_ok=True)
+                    self._started = True
+                    if self.mode == "persistent":
+                        for server in self.servers:
+                            await self._ensure(server)
+                except BaseException:
+                    await self._stop_services(abort=True)
+                    raise
+                finally:
+                    self._startup_scope = None
+            if scope.cancel_called:
+                raise ConnectionError("bridge stopped during startup")
 
     async def stop(self) -> None:
+        with anyio.CancelScope(shield=True):
+            if self._startup_scope is not None:
+                self._startup_scope.cancel()
+            async with self._lifecycle_lock:
+                await self._stop_services(abort=False)
+
+    async def _stop_services(self, *, abort):
         self._started = False
         with anyio.CancelScope(shield=True):
             for server in tuple(self._services):
-                await self._close(server)
+                await self._close(server, abort=abort)
         self._model = None
 
-    async def _close(self, server):
+    async def _close(self, server, *, abort=False):
         service = self._services.pop(server, None)
         if service is not None:
-            await service.close()
+            await service.close(abort=abort)
         if server == "perception":
             self._model = None
 

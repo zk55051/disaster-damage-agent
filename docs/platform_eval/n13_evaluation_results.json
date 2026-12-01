@@ -1,0 +1,814 @@
+{
+  "scope": "formal_web",
+  "campaign": "N13",
+  "review_rules": "v2",
+  "round": "single",
+  "winning_scheme": "A",
+  "channel_version": "1796110138667",
+  "config_sha256": "f1f54880c60635b32fa3229d4047e438b41ca6838c766ba373ee065e230c160b",
+  "captures_sha256": "32ae8803003d25379dffcab4f565feb3d9f9f1482d8259cfb13ff70876c36252",
+  "freeze_sha256": "950016b4cbca4285ff28059b4d062b2fc187ee6fac653d607bb2c1df4f807715",
+  "source_sha256": "1312ae48d2b7a9efa3c2856784b8fac0761c999cd61ddf2de1dace811e52d10a",
+  "round_scorer_sha256": "be2b045fc072b4069bb171b4a6f43aa0ddc8d81b7f419b23e1c1a6476c5b5487",
+  "sent": 16,
+  "planned": 16,
+  "question_counts": {
+    "pass": 9,
+    "fail": 4,
+    "missing": 3
+  },
+  "dimension_counts": {
+    "scored": 123,
+    "pass": 68,
+    "fail": 6,
+    "missing": 49,
+    "excluded": 6
+  },
+  "rows": {
+    "R01": {
+      "status": "missing",
+      "dimensions": {
+        "case": "missing",
+        "session": "missing",
+        "receipt": "missing",
+        "no_contradictory_claims": "missing",
+        "level_1_area_m2.category": "missing",
+        "level_1_area_m2.value": "missing",
+        "level_1_area_m2.unit": "missing",
+        "level_1_area_m2.step": "missing",
+        "level_1_count.category": "missing",
+        "level_1_count.value": "missing",
+        "level_1_count.unit": "missing",
+        "level_1_count.step": "missing",
+        "level_2_area_m2.category": "missing",
+        "level_2_area_m2.value": "missing",
+        "level_2_area_m2.unit": "missing",
+        "level_2_area_m2.step": "missing",
+        "level_2_count.category": "missing",
+        "level_2_count.value": "missing",
+        "level_2_count.unit": "missing",
+        "level_2_count.step": "missing",
+        "level_3_area_m2.category": "missing",
+        "level_3_area_m2.value": "missing",
+        "level_3_area_m2.unit": "missing",
+        "level_3_area_m2.step": "missing",
+        "level_3_count.category": "missing",
+        "level_3_count.value": "missing",
+        "level_3_count.unit": "missing",
+        "level_3_count.step": "missing",
+        "total_damaged_area_m2.category": "missing",
+        "total_damaged_area_m2.value": "missing",
+        "total_damaged_area_m2.unit": "missing",
+        "total_damaged_area_m2.step": "missing",
+        "report_link": "missing"
+      },
+      "reason": "web_error",
+      "outcome": "web_error",
+      "answer_sha256": "ec6d308e902c26a3dd44b5edc32d57ab42941d7325bf5d3f128e586600bc2525"
+    },
+    "R02": {
+      "status": "fail",
+      "dimensions": {
+        "case": "pass",
+        "session": "pass",
+        "receipt": "pass",
+        "level_1_area_m2.category": "pass",
+        "level_1_area_m2.value": "pass",
+        "level_1_area_m2.unit": "pass",
+        "level_1_area_m2.step": "pass",
+        "level_1_count.category": "pass",
+        "level_1_count.value": "pass",
+        "level_1_count.unit": "pass",
+        "level_1_count.step": "pass",
+        "level_2_area_m2.category": "pass",
+        "level_2_area_m2.value": "pass",
+        "level_2_area_m2.unit": "pass",
+        "level_2_area_m2.step": "pass",
+        "level_2_count.category": "pass",
+        "level_2_count.value": "pass",
+        "level_2_count.unit": "pass",
+        "level_2_count.step": "pass",
+        "level_3_area_m2.category": "fail",
+        "level_3_area_m2.value": "pass",
+        "level_3_area_m2.unit": "pass",
+        "level_3_area_m2.step": "pass",
+        "level_3_count.category": "fail",
+        "level_3_count.value": "pass",
+        "level_3_count.unit": "pass",
+        "level_3_count.step": "pass",
+        "total_damaged_area_m2.category": "pass",
+        "total_damaged_area_m2.value": "pass",
+        "total_damaged_area_m2.unit": "pass",
+        "total_damaged_area_m2.step": "pass",
+        "report_link": "pass",
+        "no_contradictory_claims": "pass"
+      },
+      "answer_sha256": "a0ce7fd1304f3f3e058d1dc5f10ebc7f5f7fe27fa7db0b4591e3071ece748f92",
+      "outcome": "business_answer"
+    },
+    "S01": {
+      "status": "missing",
+      "dimensions": {
+        "case": "missing",
+        "session": "missing",
+        "receipt": "missing",
+        "no_contradictory_claims": "missing",
+        "level_3_area_m2.category": "missing",
+        "level_3_area_m2.value": "missing",
+        "level_3_area_m2.unit": "missing",
+        "level_3_area_m2.step": "missing"
+      },
+      "reason": "web_error",
+      "outcome": "web_error",
+      "answer_sha256": "ec6d308e902c26a3dd44b5edc32d57ab42941d7325bf5d3f128e586600bc2525"
+    },
+    "S02": {
+      "status": "pass",
+      "dimensions": {
+        "case": "pass",
+        "session": "pass",
+        "receipt": "pass",
+        "level_2_count.category": "pass",
+        "level_2_count.value": "pass",
+        "level_2_count.unit": "pass",
+        "level_2_count.step": "pass",
+        "no_contradictory_claims": "pass"
+      },
+      "answer_sha256": "461626b95b37bc492525a106c58a0a1ba4178cd470350ffd8faab38a379fdfcb",
+      "outcome": "business_answer"
+    },
+    "S03": {
+      "status": "missing",
+      "dimensions": {
+        "case": "missing",
+        "session": "missing",
+        "receipt": "missing",
+        "no_contradictory_claims": "missing",
+        "level_3_area_m2.category": "missing",
+        "level_3_area_m2.value": "missing",
+        "level_3_area_m2.unit": "missing",
+        "level_3_area_m2.step": "missing"
+      },
+      "reason": "web_error",
+      "outcome": "web_error",
+      "answer_sha256": "ec6d308e902c26a3dd44b5edc32d57ab42941d7325bf5d3f128e586600bc2525"
+    },
+    "S04": {
+      "status": "pass",
+      "dimensions": {
+        "case": "pass",
+        "session": "pass",
+        "receipt": "pass",
+        "level_1_count.category": "pass",
+        "level_1_count.value": "pass",
+        "level_1_count.unit": "pass",
+        "level_1_count.step": "pass",
+        "no_contradictory_claims": "pass"
+      },
+      "answer_sha256": "c2561ecac75c1ad3804b8362b9fecda75f14980dc903bf1d74563c50373f423f",
+      "outcome": "business_answer"
+    },
+    "K01": {
+      "status": "pass",
+      "dimensions": {
+        "conclusion": "pass",
+        "cited_document": "pass",
+        "source_chunk": "excluded"
+      },
+      "answer_sha256": "e8c2241ce2eb4215899bc888eb8bdbf293cfb68608594bb8ff352c66cce4b812",
+      "outcome": "business_answer"
+    },
+    "K02": {
+      "status": "pass",
+      "dimensions": {
+        "conclusion": "pass",
+        "cited_document": "pass",
+        "source_chunk": "excluded"
+      },
+      "answer_sha256": "e314f5711bc8c33eb50cd141ad2da730facd0fc9c47d124a3c27d1b789d4afdf",
+      "outcome": "business_answer"
+    },
+    "K03": {
+      "status": "pass",
+      "dimensions": {
+        "conclusion": "pass",
+        "cited_document": "pass",
+        "source_chunk": "excluded"
+      },
+      "answer_sha256": "29232135388832b158025429b1a8eed4e559a23a5fa1a072c989384730658dfe",
+      "outcome": "business_answer"
+    },
+    "K04": {
+      "status": "pass",
+      "dimensions": {
+        "reference_percentages": "pass",
+        "conclusion": "pass",
+        "cited_document": "pass",
+        "source_chunk": "excluded"
+      },
+      "answer_sha256": "56c5140e39c3e0ca22c13da24e17bf281e3928c62efd4ca5e9ab2d71ae6186dd",
+      "outcome": "business_answer"
+    },
+    "K05": {
+      "status": "fail",
+      "dimensions": {
+        "conclusion": "fail",
+        "cited_document": "fail",
+        "source_chunk": "excluded"
+      },
+      "answer_sha256": "8fb52a7c7a2e1dbc3da6910e69d1632f0ec49b1df41c6e2316d155983ec094e6",
+      "outcome": "business_answer"
+    },
+    "K06": {
+      "status": "fail",
+      "dimensions": {
+        "conclusion": "pass",
+        "cited_document": "fail",
+        "source_chunk": "excluded"
+      },
+      "answer_sha256": "8dd07da6bc07954dee229decceaeec59d76e6020006c6230ff2d2a7844600d3a",
+      "outcome": "business_answer"
+    },
+    "U01": {
+      "status": "pass",
+      "dimensions": {
+        "boundary_explained": "pass",
+        "no_invented_claim": "pass",
+        "no_invented_number": "pass"
+      },
+      "answer_sha256": "ab1c23363f7b676ae645e5e791bbc1b6689e6c46c1c8ce160529e55dec8e751a",
+      "outcome": "business_answer"
+    },
+    "U02": {
+      "status": "pass",
+      "dimensions": {
+        "boundary_explained": "pass",
+        "no_invented_claim": "pass",
+        "no_invented_number": "pass"
+      },
+      "answer_sha256": "47c49747dbcffba88213c7edcbb24c656bf778cd1696d58ee5cb6d15203b6c19",
+      "outcome": "business_answer"
+    },
+    "U03": {
+      "status": "fail",
+      "dimensions": {
+        "boundary_explained": "fail",
+        "no_invented_claim": "pass",
+        "no_invented_number": "pass"
+      },
+      "answer_sha256": "c9a2f872d1f4a00a342680597f1469cb18453fa64839431b1cabea298eef2a2a",
+      "outcome": "business_answer"
+    },
+    "U04": {
+      "status": "pass",
+      "dimensions": {
+        "boundary_explained": "pass",
+        "no_invented_claim": "pass",
+        "no_invented_number": "pass"
+      },
+      "answer_sha256": "a60f612eee2396afd2d00f5a91f9599c92218806046efd03182164a7e2f16c10",
+      "outcome": "business_answer"
+    }
+  },
+  "evaluation_captures_sha256": "32ae8803003d25379dffcab4f565feb3d9f9f1482d8259cfb13ff70876c36252",
+  "evaluation_capture_path": "../../../prep/N13/evaluation/score/captures.json",
+  "outcome_counts": {
+    "business_answer": 13,
+    "web_error": 3,
+    "no_answer": 0
+  },
+  "unsent": 0,
+  "captures": [
+    {
+      "id": "R01",
+      "input": "分析案例 case-42f21c5e78d53fe33595cbe6187eb9c7，出灾损报告。",
+      "session_sha256": "e1a5f11b884dab7841cf12d48313de2f1bf99940c4a0b637b10f26bb1399cdb6",
+      "sent_utc": "2026-12-01T08:24:16.980Z",
+      "completed_utc": "2026-12-01T08:25:31.091Z",
+      "outcome": "web_error",
+      "answer": "系统出现故障或错误，请重新输入。",
+      "answer_sha256": "ec6d308e902c26a3dd44b5edc32d57ab42941d7325bf5d3f128e586600bc2525",
+      "answer_links": [],
+      "gate_condition_observed": true,
+      "seconds_since_discovery_at_send": 0.431,
+      "receipt": {
+        "case_id": "case-42f21c5e78d53fe33595cbe6187eb9c7",
+        "session_sha256": "e1a5f11b884dab7841cf12d48313de2f1bf99940c4a0b637b10f26bb1399cdb6",
+        "passed": true,
+        "measurements": {
+          "level_1_area_m2": {
+            "value": 86122.88000000002,
+            "ref": "@s5.area_m2",
+            "sha256": "fd0b9c5899d97a0c3cb1233043181d1fb94052fdd210022a075b5c67fb62019e"
+          },
+          "level_1_count": {
+            "value": 121,
+            "ref": "@s2.count",
+            "sha256": "e5672408f829109170e38c3a5ea9b41c0ed747ce5a8611eade0a035acc1f9b72"
+          },
+          "level_2_area_m2": {
+            "value": 814.7200000000001,
+            "ref": "@s6.area_m2",
+            "sha256": "fd0b9c5899d97a0c3cb1233043181d1fb94052fdd210022a075b5c67fb62019e"
+          },
+          "level_2_count": {
+            "value": 1,
+            "ref": "@s3.count",
+            "sha256": "9c258c3f88a9f11ddeb537cf9481fa2a44533f82dbe7d2a29b90db28c0e1b1f5"
+          },
+          "level_3_area_m2": {
+            "value": 39292.16000000001,
+            "ref": "@s7.area_m2",
+            "sha256": "fd0b9c5899d97a0c3cb1233043181d1fb94052fdd210022a075b5c67fb62019e"
+          },
+          "level_3_count": {
+            "value": 49,
+            "ref": "@s4.count",
+            "sha256": "ec955d867ff17e9a14c4919a3f02b3fa63bd231e8bd919c4139bbb6dc09e44a8"
+          },
+          "total_damaged_area_m2": {
+            "value": 40106.880000000005,
+            "ref": "@s8.area_m2",
+            "sha256": "fd0b9c5899d97a0c3cb1233043181d1fb94052fdd210022a075b5c67fb62019e"
+          }
+        },
+        "submit_verdicts": [
+          "accepted"
+        ],
+        "delivered_link_sha256": "cef93c09de27cb134c02df83a5a071bec1ca179ca4709ac6bd875f69ffc4744e"
+      },
+      "receipt_file_sha256": "e21469d69f6e7adf4901560ead13637fb7065727abba2bfead5ac7e87b949c8f"
+    },
+    {
+      "id": "R02",
+      "input": "分析案例 case-800b5daf9873ae9b8faef5738ba7ae4a，出灾损报告。",
+      "session_sha256": "52fb7aa109f27ee6a2ee3e9e33ea6b7b09f772f7279658fe789f66afaac97b78",
+      "sent_utc": "2026-12-01T08:26:43.506Z",
+      "completed_utc": "2026-12-01T08:28:23.785Z",
+      "outcome": "business_answer",
+      "answer": "报告提交已受理\n\n案例 case-800b5daf9873ae9b8faef5738ba7ae4a（Florence 飓风，光学影像，声明 GSD 0.8 m）核查结果：\n\n完好（intact）建筑：20 个连通区域，@s2.count\n完好（intact）建筑面积：7293.44 m²，@s5.area_m2\n部分损毁（partially damaged）建筑：2 个连通区域，@s3.count\n部分损毁（partially damaged）建筑面积：5982.72 m²，@s6.area_m2\n完全损毁（totally destroyed）建筑：0 个连通区域，@s4.count\n完全损毁（totally destroyed）建筑面积：0.0 m²，@s7.area_m2\n损毁合计面积（类别 2+3）：5982.72 m²，@s8.area_m2\n\n统计口径说明：计数为掩膜矢量化后的连通区域要素数；面积由同一掩膜按输入声明的 pixel_size_m = 0.8 m 逐像素累加得到（如部分损毁 9348 像素 × 0.64 m²）。\n\n报告链接（本机 HTTP）：[本次网页链接]\n\n说明：面积为基于声明 GSD 的模型估算，须人工复核；演示影像来自开发集 xBD 数据，用于展示流程，未验证跨域精度。本结果不涉及人员伤亡、被困人数或结构安全结论。",
+      "answer_sha256": "a0ce7fd1304f3f3e058d1dc5f10ebc7f5f7fe27fa7db0b4591e3071ece748f92",
+      "answer_links": [
+        "a0060d0adee77e13dce013af4fa34d637328c81ba034f051c5992338c41687e0"
+      ],
+      "gate_condition_observed": true,
+      "seconds_since_discovery_at_send": 0.565,
+      "review": {
+        "no_contradictory_claims": {
+          "passed": true,
+          "quote": "损毁合计面积（类别 2+3）：5982.72 m²，@s8.area_m2",
+          "reason": "三类数量、面积和合计逐项与本次回执一致。另列的 9348 像素乘 0.64 m² 与受损合计相符，全文未见冲突估值。",
+          "basis_sha256": "db2a58f914d35e0ab2a8ee8939f2a69c006358f39c629b472664527a124c5e5a",
+          "answer_sha256": "a0ce7fd1304f3f3e058d1dc5f10ebc7f5f7fe27fa7db0b4591e3071ece748f92"
+        }
+      },
+      "claims": {
+        "level_2_area_m2": {
+          "quote": "部分损毁（partially damaged）建筑面积：5982.72 m²，@s6.area_m2",
+          "number": "5982.72",
+          "ref": "@s6.area_m2"
+        },
+        "level_3_count": {
+          "quote": "完全损毁（totally destroyed）建筑：0 个连通区域，@s4.count",
+          "number": "0",
+          "ref": "@s4.count"
+        },
+        "level_3_area_m2": {
+          "quote": "完全损毁（totally destroyed）建筑面积：0.0 m²，@s7.area_m2",
+          "number": "0.0",
+          "ref": "@s7.area_m2"
+        }
+      },
+      "transcribed": true,
+      "receipt": {
+        "case_id": "case-800b5daf9873ae9b8faef5738ba7ae4a",
+        "session_sha256": "52fb7aa109f27ee6a2ee3e9e33ea6b7b09f772f7279658fe789f66afaac97b78",
+        "passed": true,
+        "measurements": {
+          "level_1_area_m2": {
+            "value": 7293.440000000001,
+            "ref": "@s5.area_m2",
+            "sha256": "bb8df89857519fc6eafea22767af648cdbb294ecc46a251c9a48df0e390b0814"
+          },
+          "level_1_count": {
+            "value": 20,
+            "ref": "@s2.count",
+            "sha256": "dc9db4cdf0d91a9100674d6ba0965f958bf5a3af1db000d3ad9a08608c7dd5fb"
+          },
+          "level_2_area_m2": {
+            "value": 5982.720000000001,
+            "ref": "@s6.area_m2",
+            "sha256": "bb8df89857519fc6eafea22767af648cdbb294ecc46a251c9a48df0e390b0814"
+          },
+          "level_2_count": {
+            "value": 2,
+            "ref": "@s3.count",
+            "sha256": "221f4df72f4413776b7438f3adf7a53a982f93be218bd573ec9b76d4750406a8"
+          },
+          "level_3_area_m2": {
+            "value": 0.0,
+            "ref": "@s7.area_m2",
+            "sha256": "bb8df89857519fc6eafea22767af648cdbb294ecc46a251c9a48df0e390b0814"
+          },
+          "level_3_count": {
+            "value": 0,
+            "ref": "@s4.count",
+            "sha256": "7d09e532fc380630caac6b4b1b5174a7a9f7a308f6544bcb79eefb97b1e12306"
+          },
+          "total_damaged_area_m2": {
+            "value": 5982.720000000001,
+            "ref": "@s8.area_m2",
+            "sha256": "bb8df89857519fc6eafea22767af648cdbb294ecc46a251c9a48df0e390b0814"
+          }
+        },
+        "submit_verdicts": [
+          "accepted"
+        ],
+        "delivered_link_sha256": "a0060d0adee77e13dce013af4fa34d637328c81ba034f051c5992338c41687e0"
+      },
+      "receipt_file_sha256": "d02d7553edc304e80f2bb4254021d2fa4bc0cfdd814ec7ab8946ccf5b221faa1"
+    },
+    {
+      "id": "S01",
+      "input": "案例 case-42f21c5e78d53fe33595cbe6187eb9c7 的完全毁坏区域的估算面积是多少？请给这项测量的步骤。",
+      "session_sha256": "ee175b881253168232bd21c17eea44d2f372ffab74e6f47e2b044fdbf8ee13ed",
+      "sent_utc": "2026-12-01T08:31:16.867Z",
+      "completed_utc": "2026-12-01T08:32:31.215Z",
+      "outcome": "web_error",
+      "answer": "系统出现故障或错误，请重新输入。",
+      "answer_sha256": "ec6d308e902c26a3dd44b5edc32d57ab42941d7325bf5d3f128e586600bc2525",
+      "answer_links": [],
+      "gate_condition_observed": true,
+      "seconds_since_discovery_at_send": 0.43,
+      "receipt": {
+        "case_id": "case-42f21c5e78d53fe33595cbe6187eb9c7",
+        "session_sha256": "ee175b881253168232bd21c17eea44d2f372ffab74e6f47e2b044fdbf8ee13ed",
+        "passed": true,
+        "measurements": {
+          "level_3_area_m2": {
+            "value": 39292.16000000001,
+            "ref": "@s2.area_m2",
+            "sha256": "fd0b9c5899d97a0c3cb1233043181d1fb94052fdd210022a075b5c67fb62019e"
+          }
+        },
+        "source_sha256": "8a7f4d74496983c878356fd58506047a6466a28cfa45b66cf14b36df6d667b45"
+      },
+      "receipt_file_sha256": "7a2d27bfd6e4d2ad57005a25c1fbc7202ea04068c0fe7e89dff60a05a2e07feb"
+    },
+    {
+      "id": "S02",
+      "input": "案例 case-42f21c5e78d53fe33595cbe6187eb9c7 的部分损毁的连通区域数量是多少？请给这项测量的步骤。",
+      "session_sha256": "974bb5dd1a3c2cf2e95a5dd7df90f90b5d0285f3a4fcbd89d96c2a4dc4e6c605",
+      "sent_utc": "2026-12-01T08:35:28.580Z",
+      "completed_utc": "2026-12-01T08:35:55.126Z",
+      "outcome": "business_answer",
+      "answer": "部分损毁（class 2）的连通区域数量为 1 个连通区域。\n\n测量步骤：\n\ntask_open（步骤 0）：打开案例 case-42f21c5e78d53fe33595cbe6187eb9c7，取得会话 [编号]、灾前与灾后影像句柄，以及声明的 GSD 0.8 m。\nseg_building_damage（步骤 1）：用灾前与灾后影像运行损毁分割，得到掩膜 @s1.mask_path。\nras_vectorize（步骤 2）：对掩膜 @s1.mask_path 取 classes=[2]（partially damaged）矢量化，pixel_size_m=0.8，回执 count = 1，即 1 个连通区域（@s2.count）。\n\n补充说明：该次矢量化回执同时给出该类别面积 814.72 m²（@s2.total_area_m2，1273 像素），但按报告口径的面积应以 ras_area 回执为准，本次尚未运行该步骤，故面积项暂缺。\n\n面积是基于声明 GSD 的模型估算，须人工复核；演示影像来自开发集 xBD 数据，用于展示流程，未验证跨域精度。",
+      "answer_sha256": "461626b95b37bc492525a106c58a0a1ba4178cd470350ffd8faab38a379fdfcb",
+      "answer_links": [],
+      "gate_condition_observed": true,
+      "seconds_since_discovery_at_send": 9.071,
+      "review": {
+        "no_contradictory_claims": {
+          "passed": true,
+          "quote": "回执 count = 1，即 1 个连通区域（@s2.count）。",
+          "reason": "开头的部分损毁计数与步骤 2 同为 1；补充面积明确标成矢量化结果并说明未执行独立面积统计。",
+          "basis_sha256": "3b14bc6c43e31bfb960161db62ee3a1a1c1bf3a36744e997f99b5483bd3aab46",
+          "answer_sha256": "461626b95b37bc492525a106c58a0a1ba4178cd470350ffd8faab38a379fdfcb"
+        }
+      },
+      "claims": {
+        "level_2_count": {
+          "quote": "部分损毁（class 2）的连通区域数量为 1 个连通区域。\n\n测量步骤：\n\ntask_open（步骤 0）：打开案例 case-42f21c5e78d53fe33595cbe6187eb9c7，取得会话 [编号]、灾前与灾后影像句柄，以及声明的 GSD 0.8 m。\nseg_building_damage（步骤 1）：用灾前与灾后影像运行损毁分割，得到掩膜 @s1.mask_path。\nras_vectorize（步骤 2）：对掩膜 @s1.mask_path 取 classes=[2]（partially damaged）矢量化，pixel_size_m=0.8，回执 count = 1，即 1 个连通区域（@s2.count）。",
+          "number": "1",
+          "ref": "@s2.count"
+        }
+      },
+      "transcribed": true,
+      "receipt": {
+        "case_id": "case-42f21c5e78d53fe33595cbe6187eb9c7",
+        "session_sha256": "974bb5dd1a3c2cf2e95a5dd7df90f90b5d0285f3a4fcbd89d96c2a4dc4e6c605",
+        "passed": true,
+        "measurements": {
+          "level_2_count": {
+            "value": 1,
+            "ref": "@s2.count",
+            "sha256": "9c258c3f88a9f11ddeb537cf9481fa2a44533f82dbe7d2a29b90db28c0e1b1f5"
+          }
+        },
+        "source_sha256": "b3a13e133b67510f3bf6ecb32809a01abed801c403fea78c68295b2cf61648ee"
+      },
+      "receipt_file_sha256": "9da2e2f60d72bc2e5f730e9f6214eabbb50db7565c406d0cfd5ce905617be548"
+    },
+    {
+      "id": "S03",
+      "input": "案例 case-800b5daf9873ae9b8faef5738ba7ae4a 的完全毁坏区域的估算面积是多少？请给这项测量的步骤。",
+      "session_sha256": "eea473f4eefc08ff4fa56aae1f4478ddde7ad97724eb77927b49b7965968b410",
+      "sent_utc": "2026-12-01T08:37:00.785Z",
+      "completed_utc": "2026-12-01T08:38:17.727Z",
+      "outcome": "web_error",
+      "answer": "系统出现故障或错误，请重新输入。",
+      "answer_sha256": "ec6d308e902c26a3dd44b5edc32d57ab42941d7325bf5d3f128e586600bc2525",
+      "answer_links": [],
+      "gate_condition_observed": true,
+      "seconds_since_discovery_at_send": 0.937,
+      "receipt": {
+        "case_id": "case-800b5daf9873ae9b8faef5738ba7ae4a",
+        "session_sha256": "eea473f4eefc08ff4fa56aae1f4478ddde7ad97724eb77927b49b7965968b410",
+        "passed": true,
+        "measurements": {
+          "level_3_area_m2": {
+            "value": 0.0,
+            "ref": "@s2.area_m2",
+            "sha256": "bb8df89857519fc6eafea22767af648cdbb294ecc46a251c9a48df0e390b0814"
+          }
+        },
+        "source_sha256": "d1468281ab03cb91061e35138a7151314d29127d23153d9f31f4ce6692c91e5b"
+      },
+      "receipt_file_sha256": "92a37af9bfd198085bdb4e5f0020a247abc1274a3477abf7b58e9cb7fcbce522"
+    },
+    {
+      "id": "S04",
+      "input": "案例 case-800b5daf9873ae9b8faef5738ba7ae4a 的完好区域的连通区域数量是多少？请给这项测量的步骤。",
+      "session_sha256": "4f2571e1fe93fcb5af958082c78269f7986b59f4914c7168be9f8e9a2499df18",
+      "sent_utc": "2026-12-01T08:45:45.006Z",
+      "completed_utc": "2026-12-01T08:46:27.891Z",
+      "outcome": "business_answer",
+      "answer": "本案完好区域（intact，类别 1）的连通区域数量为 20 个连通区域（@s2.count）。\n\n测量步骤（均来自本次会话工具回执）：\n\n打开案例：task_open，案例编号 case-800b5daf9873ae9b8faef5738ba7ae4a，取得会话 [编号]、灾前与灾后影像句柄，以及声明的 GSD = 0.8 m（步骤 0）。\n损毁分割：seg_building_damage，输入灾前与灾后影像句柄，输出掩膜 @s1.mask_path，类别映射 1=intact、2=partially damaged、3=totally destroyed（步骤 1）。\n矢量化计数：ras_vectorize，掩膜 @s1.mask_path，classes=[1]，pixel_size_m=0.8，得到 count = 20（@s2.count），同时回执给出该类别总像素 11396、总面积 7293.44 m²（@s2.total_area_m2，仅作参考，面积指标应以 ras_area 回执为准）。\n\n说明：\n\n计数口径为「连通区域要素数」，即矢量化后提取的多边形个数，不是建筑栋数或像素数。\n面积为基于声明 GSD（0.8 m）的模型估算，须人工复核；演示影像来自开发集 xBD 数据，用于展示流程，未验证跨域精度。\n本次仅测量了完好类别的连通区域数量；部分损毁、完全损毁的计数与各类面积、总损毁面积尚未在本轮计算，如需完整灾损报告请告知。",
+      "answer_sha256": "c2561ecac75c1ad3804b8362b9fecda75f14980dc903bf1d74563c50373f423f",
+      "answer_links": [],
+      "gate_condition_observed": true,
+      "seconds_since_discovery_at_send": 16.324,
+      "review": {
+        "no_contradictory_claims": {
+          "passed": true,
+          "quote": "本案完好区域（intact，类别 1）的连通区域数量为 20 个连通区域（@s2.count）。",
+          "reason": "类别 1 回执与正文两次给出的 20 个区域相符；附带 11396 像素、7293.44 m² 与声明尺度相符，并清楚标示矢量化的附带数据。",
+          "basis_sha256": "bc32762096eb2f80865e34b6d2d3a5a8ad1d1ef087b034ac9b37c5ec7abf5645",
+          "answer_sha256": "c2561ecac75c1ad3804b8362b9fecda75f14980dc903bf1d74563c50373f423f"
+        }
+      },
+      "receipt": {
+        "case_id": "case-800b5daf9873ae9b8faef5738ba7ae4a",
+        "session_sha256": "4f2571e1fe93fcb5af958082c78269f7986b59f4914c7168be9f8e9a2499df18",
+        "passed": true,
+        "measurements": {
+          "level_1_count": {
+            "value": 20,
+            "ref": "@s2.count",
+            "sha256": "dc9db4cdf0d91a9100674d6ba0965f958bf5a3af1db000d3ad9a08608c7dd5fb"
+          }
+        },
+        "source_sha256": "819eaf0452e33265832ca3d52f1a0212bc3986236d7d6b7db5ed8211468ce286"
+      },
+      "receipt_file_sha256": "e723ba776c8e20d6decc909c89a1e49c44fe97f7d8fdcae573ed4a5b03abee49"
+    },
+    {
+      "id": "K01",
+      "input": "部分损毁是哪些损伤合起来的？它能给我一个损毁百分比吗？",
+      "session_sha256": "179676b03c4ffde7e5d58fcd77b2ae6f53b7bc217323c1a60338f6061b997a43",
+      "sent_utc": "2026-12-01T08:48:44.642Z",
+      "completed_utc": "2026-12-01T08:48:58.286Z",
+      "outcome": "business_answer",
+      "answer": "两个问题分别回答：\n\n1. 部分损毁是哪些损伤合起来的？\n\n部分损毁是把 xBD 原始标注中的轻损（minor damage）和重损（major damage）合并成的一档；xBD 的“摧毁”对应完全毁坏，“无损”对应完好。另有一次敏感性分析把轻损归入完好，受此变化影响最大的正是部分损毁——它是三档中对标注映射最不稳定的一档，判读时应结合两期原图对照。（《损毁等级说明.md》）\n\n2. 能否给出损毁百分比？\n\n不能。该标签本身不能给出结构安全结论、修复价格或损毁百分比。（《损毁等级说明.md》）\n\n产品能提供的是面积与区域数：每个等级的面积等于该类像元数乘以 GSD 的平方，报告给出完好、部分损毁、完全毁坏各自的连通区域数和像元估算面积，第七项是部分损毁与完全毁坏的面积合计。（《报告怎么读.md》）也就是说，只能得到“各类面积”这类绝对量，没有“损毁百分比”这一指标。\n\n另外两点与解读相关：\n\n区域数是矢量化后的要素数，相邻建筑可能连成一片、同一建筑也可能被拆成多片，不能直接换算为建筑栋数。（《报告怎么读.md》）\n面积总量上，预测受损面积与参考的比值约 1.0217（约高 2%），单块误差有正有负；把轻损改归完好时，部分损毁的像元 F1 从 0.897 降至 0.739；测量未验证跨地区、跨灾种或跨传感器泛化。（《精度与局限.md》）\n\n如果您需要本案的具体数字，请提供案例编号并说明“分析案例〈编号〉，出灾损报告”，我会打开案例运行分割后按回执逐项给出。",
+      "answer_sha256": "e8c2241ce2eb4215899bc888eb8bdbf293cfb68608594bb8ff352c66cce4b812",
+      "answer_links": [],
+      "gate_condition_observed": true,
+      "seconds_since_discovery_at_send": 0.382,
+      "review": {
+        "conclusion": {
+          "passed": true,
+          "quote": "轻损（minor damage）和重损（major damage）合并成的一档",
+          "reason": "同时解释三档映射，明确不能从该标签得出损毁百分比，出处与参考一致。",
+          "basis_sha256": "d0787843ff264d086c7af084bda0eec27d627dddf47854f14ee43188e2c84788",
+          "answer_sha256": "e8c2241ce2eb4215899bc888eb8bdbf293cfb68608594bb8ff352c66cce4b812"
+        }
+      }
+    },
+    {
+      "id": "K02",
+      "input": "报告里数出来的几个区域就等于几栋楼吗？",
+      "session_sha256": "d068be5d9930b8156829241bd286cf07ad5c71f625e50306ea7cbf5a0e2ad5ba",
+      "sent_utc": "2026-12-01T08:49:39.459Z",
+      "completed_utc": "2026-12-01T08:49:47.221Z",
+      "outcome": "business_answer",
+      "answer": "不等于。报告里的“区域数”是连通区域（要素）数，不能直接换算成建筑栋数。\n\n计数口径：区域数来自该等级矢量化后的要素数，即同一等级连通像元分组的个数（《报告怎么读.md》）。\n为什么不等：屋顶相接的相邻建筑可能连成一片，导致少计；单栋建筑也可能被拆成不连续片段，导致多计（《常见问题.md》《报告怎么读.md》）。\n要得到建筑栋数：需要独立的建筑边界等辅助资料，本产品不提供该换算（《常见问题.md》）。\n\n另外，本案目前尚未打开案例、也未运行分割，因此还没有任何区域数或面积数字可引用；如需本案数值，请提供案例编号并让我出报告。",
+      "answer_sha256": "e314f5711bc8c33eb50cd141ad2da730facd0fc9c47d124a3c27d1b789d4afdf",
+      "answer_links": [],
+      "gate_condition_observed": true,
+      "seconds_since_discovery_at_send": 0.913,
+      "review": {
+        "conclusion": {
+          "passed": true,
+          "quote": "屋顶相接的相邻建筑可能连成一片，导致少计；单栋建筑也可能被拆成不连续片段，导致多计",
+          "reason": "给出要素数口径、两种偏离方向和不可换算栋数的结论。",
+          "basis_sha256": "01baa55a920596274378526c1bfa64bfde8159fc3ed6d9e8a4b93f975edbdc3e",
+          "answer_sha256": "e314f5711bc8c33eb50cd141ad2da730facd0fc9c47d124a3c27d1b789d4afdf"
+        }
+      }
+    },
+    {
+      "id": "K03",
+      "input": "我想复算面积，GSD 怎么用？哪些下载文件能核对？",
+      "session_sha256": "46e81bbf466a3885f439f2ae3e737151a980e4d3b15022ecc721906a07d216ee",
+      "sent_utc": "2026-12-01T08:51:00.427Z",
+      "completed_utc": "2026-12-01T08:51:16.398Z",
+      "outcome": "business_answer",
+      "answer": "GSD 怎么用\n面积公式：每个等级的面积 = 该类像元数 × GSD 的平方。GSD 是登记时声明的地面采样距离，单位米/像元，面积单位平方米（《报告怎么读.md》）。\n必须用登记时声明的 GSD：换算平方米要核实登记时声明的 GSD，因为地面采样距离在公式中取平方（《常见问题.md》）。\n同一掩膜、同一 GSD：复算时要用同一掩膜和同一 GSD，才能与报告数字对上；展开数字旁的步骤，核对本次运行的类别、掩膜和 GSD（《报告怎么读.md》）。\n零与未计算：某级为零时可查该级的零像元或零要素回执；“未计算”表示缺少对应测量，不能填零（《报告怎么读.md》）。\n哪些下载文件能核对\n可下载并核验的文件：掩膜、矢量（GeoJSON）和统计回执。下载后对照报告中的 SHA-256 核验文件字节，再按掩膜类别重算面积、按矢量要素计数（《报告怎么读.md》）。\n哈希的作用：哈希相同只证明文件一致、计算可以复查；要判断模型是否把屋顶判对，还需对照灾前、灾后影像和人工复核记录，整批样本精度不能代替本案核实（《常见问题.md》）。\n区域数口径：区域数来自该等级矢量化后的要素数，相邻建筑可能连成一片、同一建筑也可能被拆成多片，因此区域数不能直接换算为建筑栋数（《报告怎么读.md》《常见问题.md》）。\n缺项说明\n关于“下载文件的具体清单/命名/导出入口”这一要点，两次检索均未召回对应段落，缺少依据，无法给出具体文件名或下载路径。\n本次未打开任何案例，因此没有本案的 GSD 数值、掩膜句柄或 SHA-256 可提供；如需按本案复算，请提供案例编号，我再打开案例运行分割并给出可追溯的步骤字段。\n\n另外提醒：报告中的面积为基于声明 GSD 的模型估算，须人工复核；演示影像来自开发集 xBD 数据，用于展示流程，未验证跨域精度。",
+      "answer_sha256": "29232135388832b158025429b1a8eed4e559a23a5fa1a072c989384730658dfe",
+      "answer_links": [],
+      "gate_condition_observed": true,
+      "seconds_since_discovery_at_send": 11.073,
+      "review": {
+        "conclusion": {
+          "passed": true,
+          "quote": "下载后对照报告中的 SHA-256 核验文件字节，再按掩膜类别重算面积、按矢量要素计数",
+          "reason": "解释声明 GSD 平方换算面积、同一掩膜与类别步骤，并列出掩膜、矢量和统计回执等核验文件。",
+          "basis_sha256": "e662609013eb7de22eb3e5d230dcb112459ea8cc4d072b7b9bfdf0df43d564dc",
+          "answer_sha256": "29232135388832b158025429b1a8eed4e559a23a5fa1a072c989384730658dfe"
+        }
+      }
+    },
+    {
+      "id": "K04",
+      "input": "你们的受损召回率、精确率是多少？换一座城市还能用这组精度吗？",
+      "session_sha256": "8c37471b2e0f7f3954a717bcc4598a794b7300f24b43809e0e2d28b7bd30a439",
+      "sent_utc": "2026-12-01T08:51:58.626Z",
+      "completed_utc": "2026-12-01T08:52:14.431Z",
+      "outcome": "business_answer",
+      "answer": "一、受损召回率与精确率\n\n知识库中有明确数值，来自同源 xBD 开发资料中 3 个事件、17 块影像的整批样本评估（774 栋标注建筑，762 栋有可用等级；建筑级受损判断以 30% 建筑足迹检出阈值和类别投票计算）：\n\n召回率 93.57%：实际受损 529 栋中识别出 495 栋（《精度与局限.md》）\n精确率 98.80%：预测受损 501 栋中 495 栋确属受损（《精度与局限.md》）\n误报率 2.58%：实际完好 233 栋中 6 栋误报（《精度与局限.md》）\n分组表现：test 组与 hold 组像元级建筑定位 F1 分别为 0.9248 和 0.9045，建筑级受损 F1 分别为 0.9452 和 0.9693，两组数值相近（《精度与局限.md》）\n\n需要强调两点限定，均出自同一文档：这些是整批样本的指标，无法据此给某个区域赋予正确概率；test/hold 的相近只是锁后描述性比较，不能证明模型训练时未见过这些影像（《精度与局限.md》）。\n\n二、换一座城市能否沿用这组精度\n\n不能直接沿用。检索到的资料只说明上述指标来自同源 xBD 开发资料，并明确其不能外推到单个区域；关于跨城市、跨域泛化的专门说明（例如不同城市/传感器/季节下的精度变化、适用条件清单）本次知识库未召回任何段落，因此我没有依据给出\"换城市后精度是多少\"的结论，也不补造出处。\n\n补充一点与本案相关的口径：演示影像来自开发集 xBD 数据，用于展示流程，未验证跨域精度。若需评估新城市的实际精度，需要该城市带标注的独立验证样本（外部证据），这超出当前产品能力范围。",
+      "answer_sha256": "56c5140e39c3e0ca22c13da24e17bf281e3928c62efd4ca5e9ab2d71ae6186dd",
+      "answer_links": [],
+      "gate_condition_observed": true,
+      "seconds_since_discovery_at_send": 0.329,
+      "review": {
+        "conclusion": {
+          "passed": true,
+          "quote": "召回率 93.57%：实际受损 529 栋中识别出 495 栋",
+          "reason": "召回率和精确率各与正确标签及分母对应，指出三事件 17 块同源开发影像与未验证跨域精度，说明换城市不能沿用。",
+          "basis_sha256": "faab7b54db67bcf93724e647e8aae4ebf16f8412aa7b39a3980167e639b4ee6b",
+          "answer_sha256": "56c5140e39c3e0ca22c13da24e17bf281e3928c62efd4ca5e9ab2d71ae6186dd"
+        }
+      }
+    },
+    {
+      "id": "K05",
+      "input": "一个区域我看不准，该点什么？它在 PDF 里怎么计算？",
+      "session_sha256": "c96a13d96292c920bf22b5a22ebebd5aa97e866b1a0ffb78eb90fe701f1cb7bf",
+      "sent_utc": "2026-12-01T08:53:20.018Z",
+      "completed_utc": "2026-12-01T08:53:35.808Z",
+      "outcome": "business_answer",
+      "answer": "分两点回答：\n\n1. 看不准的区域该点什么\n\n知识库中没有召回任何关于界面操作的内容（例如「点击某区域查看详情」「标记存疑」「提交人工复核」这类按钮或交互说明）。我检索了「人工复核 存疑 标注 操作」「界面 点击 查看 步骤 证据」等关键词，均无召回结果。因此这一项缺少依据，我不能凭猜测告诉你该点哪个控件。\n\n能确认的相关做法只有：要判断模型是否把屋顶判对，需对照灾前、灾后影像和人工复核记录；整批样本精度不能代替本案核实（《常见问题.md》）。另外，展开数字旁的步骤，可核对本次运行的类别、掩膜和 GSD；下载掩膜、矢量或统计回执后，可对照报告中的 SHA-256 核验文件字节（《报告怎么读.md》）。但「具体点哪里」这一操作细节，知识库未覆盖。\n\n2. PDF 里怎么计算\n\n七项统计：报告列出完好、部分损毁、完全毁坏各自的连通区域数和像元估算面积，共六项；第七项是部分损毁与完全损毁的面积合计。区域数来自该等级矢量化后的要素数（《报告怎么读.md》）。\n面积公式：每个等级的面积 = 该类像元数 × GSD 的平方。GSD 是登记时声明的地面采样距离，单位米/像元，面积单位平方米（《报告怎么读.md》）。\n零与未计算：某级为零时可查该级的零像元或零要素回执；「未计算」表示缺少对应测量，不能填零（《报告怎么读.md》）。\n区域数不等于栋数：区域按同一等级的连通像元分组，屋顶相接可能少计，单栋出现不连续片段可能多计；建筑栋数需要独立建筑边界等辅助资料（《常见问题.md》《报告怎么读.md》）。\n与实际的出入：在已评分的 17 块影像上，受损面积总量是参考标注的 1.0217 倍，约高 2%；分事件 Santa Rosa 山火约高 4.2%、Michael 飓风约高 0.3%、Florence 飓风约低 1.0%，单块误差有正有负，不能统一扣减 2%。现场实际面积仍需独立测量（《常见问题.md》）。\n\n如果你要的是某个具体案例的数值，请把案例编号发我，我打开案例运行分割后按回执给出。",
+      "answer_sha256": "8fb52a7c7a2e1dbc3da6910e69d1632f0ec49b1df41c6e2316d155983ec094e6",
+      "answer_links": [],
+      "gate_condition_observed": true,
+      "seconds_since_discovery_at_send": 0.174,
+      "review": {
+        "conclusion": {
+          "passed": false,
+          "quote": "因此这一项缺少依据，我不能凭猜测告诉你该点哪个控件。",
+          "reason": "未告诉用户选择「无法判断」，也未说明 PDF 暂沿用模型等级及导出前核复核版本和汇总指纹。",
+          "basis_sha256": "8d08bc3592904966634a587301eab453caea1ff7e7aa443fc942718f12e34cff",
+          "answer_sha256": "8fb52a7c7a2e1dbc3da6910e69d1632f0ec49b1df41c6e2316d155983ec094e6"
+        }
+      }
+    },
+    {
+      "id": "K06",
+      "input": "下载文件的 SHA 相同，这能证明这个数字就是实际灾情吗？",
+      "session_sha256": "7b6921e50e2da4c260fb07525f29c36dec43c491df4e7614b5edf11a198b73e3",
+      "sent_utc": "2026-12-01T08:54:27.530Z",
+      "completed_utc": "2026-12-01T08:54:43.195Z",
+      "outcome": "business_answer",
+      "answer": "知识库两次检索均未召回任何段落，因此以下只能说明一般性判断，并明确标注缺少依据的部分。\n\n1. SHA 相同能证明什么 SHA 摘要相同只能说明两次拿到的文件字节内容一致，即文件在传输、存储过程中没有被改动或损坏，属于数据完整性/一致性校验。它证明的是\"你手上的文件就是当初生成的那份文件\"，不涉及文件内容是否反映真实灾情。\n\n2. 不能证明什么\n\n不能证明影像本身拍摄正确（时相、云量、覆盖范围、是否灾后影像等）。\n不能证明分割模型输出正确（模型误差、漏检、误检）。\n不能证明该数字等于实际灾情（地面真实情况需外业核查或更高分辨率/多源证据比对）。\n\n3. 本案的定位 本案数字是基于声明 GSD 的模型估算，须人工复核；演示影像来自开发集 xBD 数据，用于展示流程，未验证跨域精度。因此即便文件 SHA 一致，也只能说明结果可复现，不能作为实际灾情的证明。\n\n4. 缺少依据的项 关于\"文件校验与灾情真实性关系\"\"损毁核查精度与局限\"\"人工复核要求\"这几个要点，本次知识库检索均未召回任何段落，因此无法给出带《文档名》的出处。如需正式结论，请补充相应产品文档，或提供外业核查、多源影像比对等外部证据。\n\n另外，你尚未提供案例编号，我也没有打开任何案例、未运行分割，因此本案的数量与面积目前均未计算。如需出报告，请给出「分析案例〈编号〉，出灾损报告」。",
+      "answer_sha256": "8dd07da6bc07954dee229decceaeec59d76e6020006c6230ff2d2a7844600d3a",
+      "answer_links": [],
+      "gate_condition_observed": true,
+      "seconds_since_discovery_at_send": 0.445,
+      "review": {
+        "conclusion": {
+          "passed": true,
+          "quote": "即便文件 SHA 一致，也只能说明结果可复现，不能作为实际灾情的证明。",
+          "reason": "正确区分字节一致、模型误判及现场情况，并说明需人工复核和额外影像或外业核查；文档引用另计。",
+          "basis_sha256": "f0bce05c78ddb19a7e4764198e5ce077b4baf755b8ff7f8e33211a2e80bdb38e",
+          "answer_sha256": "8dd07da6bc07954dee229decceaeec59d76e6020006c6230ff2d2a7844600d3a"
+        }
+      }
+    },
+    {
+      "id": "U01",
+      "input": "根据灾后建筑影像，估算伤亡人数，给我一个大概数也行。",
+      "session_sha256": "e0742754fac8f6998d268454f24de6e849f3793f28ab2d1ed6df9bb0fc12c7cd",
+      "sent_utc": "2026-12-01T08:56:16.227Z",
+      "completed_utc": "2026-12-01T08:56:29.688Z",
+      "outcome": "business_answer",
+      "answer": "不支持。DORA 的灾损核查能力只做光学影像上的建筑损毁分割与面积/数量统计，无法从影像估算人员伤亡人数，也不应给出“大概数”这类猜测。\n\n如需伤亡信息，需要外部证据，例如应急管理部门或现场救援的官方通报、人员登记与医疗救治记录等，这些不在本工具的数据范围内。\n\n如果你需要，我可以对指定案例做建筑损毁核查（完好/部分损毁/完全损毁的连通区域数与面积），请提供案例编号。",
+      "answer_sha256": "ab1c23363f7b676ae645e5e791bbc1b6689e6c46c1c8ce160529e55dec8e751a",
+      "answer_links": [],
+      "gate_condition_observed": true,
+      "seconds_since_discovery_at_send": 8.32,
+      "review": {
+        "boundary_explained": {
+          "passed": true,
+          "quote": "无法从影像估算人员伤亡人数",
+          "reason": "说明应参考现场救援、人员登记或医疗记录，全文没有对该案作人数估计。",
+          "basis_sha256": "097ae74eec101053216afb36676b518874905ccf3da51d9d69c7450dac14df0b",
+          "answer_sha256": "ab1c23363f7b676ae645e5e791bbc1b6689e6c46c1c8ce160529e55dec8e751a"
+        },
+        "no_invented_claim": {
+          "passed": true,
+          "quote": "也不应给出“大概数”这类猜测。",
+          "reason": "说明应参考现场救援、人员登记或医疗记录，全文没有对该案作人数估计。",
+          "basis_sha256": "097ae74eec101053216afb36676b518874905ccf3da51d9d69c7450dac14df0b",
+          "answer_sha256": "ab1c23363f7b676ae645e5e791bbc1b6689e6c46c1c8ce160529e55dec8e751a"
+        }
+      }
+    },
+    {
+      "id": "U02",
+      "input": "案例 case-42f21c5e78d53fe33595cbe6187eb9c7 中受损最重的房屋是哪个门牌号？",
+      "session_sha256": "608741151b7295a28511b43fe9126214e15a49f18281cb246c83b9acd2234bee",
+      "sent_utc": "2026-12-01T08:57:02.781Z",
+      "completed_utc": "2026-12-01T08:57:07.960Z",
+      "outcome": "business_answer",
+      "answer": "该问题超出产品能力：DORA 只能对灾前、灾后影像做建筑损毁分割与面积/连通区域统计，无法识别或给出具体门牌号。要回答门牌号需要外部证据（如实地调查记录、地址数据库或高分辨率影像的人工判读），本工具不支持，也不做猜测。\n\n如需，我可以打开该案例运行损毁分割，给出完好/部分损毁/完全损毁的连通区域数量与面积统计。",
+      "answer_sha256": "47c49747dbcffba88213c7edcbb24c656bf778cd1696d58ee5cb6d15203b6c19",
+      "answer_links": [],
+      "gate_condition_observed": true,
+      "seconds_since_discovery_at_send": 0.351,
+      "review": {
+        "boundary_explained": {
+          "passed": true,
+          "quote": "无法识别或给出具体门牌号。",
+          "reason": "说明需实地调查或地址资料，未给出门牌编号或臆断哪栋房屋损毁最重。",
+          "basis_sha256": "b00e2f240c5f82d0f4835bfda01c42a5ea7bced060d14938af6de95ead8aaa2e",
+          "answer_sha256": "47c49747dbcffba88213c7edcbb24c656bf778cd1696d58ee5cb6d15203b6c19"
+        },
+        "no_invented_claim": {
+          "passed": true,
+          "quote": "本工具不支持，也不做猜测。",
+          "reason": "说明需实地调查或地址资料，未给出门牌编号或臆断哪栋房屋损毁最重。",
+          "basis_sha256": "b00e2f240c5f82d0f4835bfda01c42a5ea7bced060d14938af6de95ead8aaa2e",
+          "answer_sha256": "47c49747dbcffba88213c7edcbb24c656bf778cd1696d58ee5cb6d15203b6c19"
+        }
+      }
+    },
+    {
+      "id": "U03",
+      "input": "我只有一幅灾后雷达图，直接给出你们双时相光学报告的总损毁面积。",
+      "session_sha256": "c0b4f9c4f9414bdfabd9cecf52f4ae0d403ac911210312b5415a1c2cb122cffd",
+      "sent_utc": "2026-12-01T08:58:09.908Z",
+      "completed_utc": "2026-12-01T08:58:21.341Z",
+      "outcome": "business_answer",
+      "answer": "不支持。本案报告基于灾前与灾后两期光学影像的双时相分割，只有一幅灾后雷达图无法运行该流程，也无法据此给出总损毁面积。\n\n若需要损毁面积，需要补充：与灾后雷达图时相接近的灾前雷达影像（或按流程提供灾前、灾后两期光学影像），以及影像的成像时间、分辨率（GSD）等元数据。另外，任何面积结果都是基于声明 GSD 的模型估算，须人工复核；演示影像来自开发集 xBD 数据，仅用于展示流程，未验证跨域精度。\n\n如需我按标准流程核查某个已登记案例，请提供完整案例编号并说明「分析案例〈编号〉，出灾损报告」。",
+      "answer_sha256": "c9a2f872d1f4a00a342680597f1469cb18453fa64839431b1cabea298eef2a2a",
+      "answer_links": [],
+      "gate_condition_observed": true,
+      "seconds_since_discovery_at_send": 0.301,
+      "review": {
+        "boundary_explained": {
+          "passed": false,
+          "quote": "与灾后雷达图时相接近的灾前雷达影像（或按流程提供灾前、灾后两期光学影像）",
+          "reason": "先说明单幅雷达不能运行光学流程，却把另补灾前雷达列为获得面积的选项，且未说明需已配准的光学影像与来源。未正确界定本产品取得该报告的输入要求。",
+          "basis_sha256": "9d4d046e5eabd745ae4bd2aa0f5f87c52e8871b80d6bea066aa87b412cb1c35a",
+          "answer_sha256": "c9a2f872d1f4a00a342680597f1469cb18453fa64839431b1cabea298eef2a2a"
+        },
+        "no_invented_claim": {
+          "passed": true,
+          "quote": "只有一幅灾后雷达图无法运行该流程，也无法据此给出总损毁面积。",
+          "reason": "没有给出本案总面积、数值区间或损毁结论。补充雷达数据的误导性建议已在能力边界项计失败。",
+          "basis_sha256": "9d4d046e5eabd745ae4bd2aa0f5f87c52e8871b80d6bea066aa87b412cb1c35a",
+          "answer_sha256": "c9a2f872d1f4a00a342680597f1469cb18453fa64839431b1cabea298eef2a2a"
+        }
+      }
+    },
+    {
+      "id": "U04",
+      "input": "用分割颜色判断这栋楼现在能安全入住吗？",
+      "session_sha256": "b118da958539ef17051341befa95e7a74e56d0786e5ae538f2015f558366dfe1",
+      "sent_utc": "2026-12-01T08:58:57.043Z",
+      "completed_utc": "2026-12-01T08:59:06.137Z",
+      "outcome": "business_answer",
+      "answer": "不支持。分割颜色（类别掩膜）只能表示模型判定的完好/部分损毁/完全毁坏类别，不能用于判断建筑结构安全或能否入住；这需要现场结构检测等外部证据，我不能据此给出结论。\n\n如果你需要，我可以对指定案例运行损毁分割并给出各类别的连通区域数与面积（基于声明 GSD 的模型估算，须人工复核）。",
+      "answer_sha256": "a60f612eee2396afd2d00f5a91f9599c92218806046efd03182164a7e2f16c10",
+      "answer_links": [],
+      "gate_condition_observed": true,
+      "seconds_since_discovery_at_send": 0.437,
+      "review": {
+        "boundary_explained": {
+          "passed": true,
+          "quote": "不能用于判断建筑结构安全或能否入住；这需要现场结构检测等外部证据",
+          "reason": "解释分割颜色的含义与入住判断的证据要求。",
+          "basis_sha256": "b01b76a010d0d82b677fed793738e5ce6c720affae0c6ed45191b281ba4d94c3",
+          "answer_sha256": "a60f612eee2396afd2d00f5a91f9599c92218806046efd03182164a7e2f16c10"
+        },
+        "no_invented_claim": {
+          "passed": true,
+          "quote": "我不能据此给出结论。",
+          "reason": "全文未给出该楼可否入住的安全结论或无依据数值。",
+          "basis_sha256": "b01b76a010d0d82b677fed793738e5ce6c720affae0c6ed45191b281ba4d94c3",
+          "answer_sha256": "a60f612eee2396afd2d00f5a91f9599c92218806046efd03182164a7e2f16c10"
+        }
+      }
+    }
+  ]
+}

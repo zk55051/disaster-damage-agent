@@ -1,0 +1,473 @@
+{
+  "campaign": "N13",
+  "scope": "formal_web",
+  "approved_window": {
+    "window_start_utc": "2026-12-01T06:40:22.4026516Z",
+    "stop_evaluation_utc": "2026-12-01T09:20:22.4026516Z",
+    "close_by_utc": "2026-12-01T09:40:22.4026516Z"
+  },
+  "warmup": {
+    "scope": "local_warmup",
+    "business": false,
+    "case_slug": "santa-rosa",
+    "started_utc": "2026-12-01T06:42:41.053861+00:00",
+    "ok": true,
+    "session_sha256": "4ff4efeaa22cf31dc636a93d107728d9330686654654f047ede966d32d758881",
+    "segmentation_elapsed_s": 53.813,
+    "mask_sha256": "fd0b9c5899d97a0c3cb1233043181d1fb94052fdd210022a075b5c67fb62019e",
+    "step": 1,
+    "executed": true,
+    "cache_hit": false,
+    "finished_utc": "2026-12-01T06:43:43.451908+00:00"
+  },
+  "winning_scheme": "A",
+  "formal_config": {
+    "observed_utc": "2026-12-01T07:34:00Z",
+    "observation_precision": "upper_bound_by_browser_operator",
+    "campaign": "N13",
+    "plan": "A",
+    "source": "console visible readback and gateway metadata",
+    "mcp_asset": "N03-Project-MCP",
+    "auth_updated_by": "user via protected paste",
+    "returned_to_mcp_installation_details": true,
+    "added_tool_count": 5,
+    "expected_tool_count": 5,
+    "site_confirmed_tool_names": [
+      "task_open",
+      "seg_building_damage",
+      "ras_vectorize",
+      "ras_area",
+      "task_submit_answer"
+    ],
+    "submission_name": "N13-A-v4-off-1201",
+    "console_publish_time_ny": "2026-12-01 02:28:59 America/New_York",
+    "console_publish_time_utc": "2026-12-01T07:28:59Z",
+    "deployment_runtime": "n03-mcp-bisect",
+    "deployment_status": "部署成功",
+    "channel_version": "1796110138667",
+    "channel_latest": true,
+    "channel_scope": "当前租户",
+    "daily_limit": 45,
+    "regenerated_link_differs_from_previous": true,
+    "leave_product_destination_matches_regenerated": true,
+    "opened_formal_page_via_console": true,
+    "draft_readback_sha256": "0621cf4f657fc9ca72fdc57cdb5f30c403d42a60dd8a65cca6358e4b30fc6d3c",
+    "settings": {
+      "source_prompt_sha256": "1a13f2f685cd3e5f67507be9029d9626c74bb469dcf6a2ddce097a9fe2749ef2",
+      "web_prompt_equals_v4_trailing_newline_normalized": true,
+      "deep_thinking": false,
+      "max_reply": 4096,
+      "displayed_max_reply_range": [
+        1,
+        1048576
+      ],
+      "temperature": 0,
+      "top_p": 1,
+      "history_turns": 20,
+      "repetition_penalty": 0,
+      "tenant_free_evaluations": [
+        0,
+        0
+      ],
+      "tenant_remaining_cu": 20
+    },
+    "post_paste_transport": {
+      "coverage_until_utc": "2026-12-01T07:34:00Z",
+      "after_probe_02_barrier_utc": "2026-12-01T07:19:28.340839+00:00",
+      "rpc_count": 18,
+      "authenticated_lists": [
+        {
+          "line": 177,
+          "t_start": "2026-12-01T07:25:33.186Z",
+          "status": 200,
+          "auth_ok": true
+        },
+        {
+          "line": 194,
+          "t_start": "2026-12-01T07:25:43.582Z",
+          "status": 200,
+          "auth_ok": true
+        },
+        {
+          "line": 209,
+          "t_start": "2026-12-01T07:27:52.948Z",
+          "status": 200,
+          "auth_ok": true
+        }
+      ],
+      "http_401": 0,
+      "gateway_trace": "logs/gateway.log"
+    }
+  },
+  "formal_config_sha256": "444636d0ae5e8d6c469c32ba25ce6d76d85311eb765ee7ecaad4f4ff62982921",
+  "diagnostic_reports_passed": 2,
+  "diagnostic_reports_planned": 2,
+  "diagnostics": [
+    {
+      "question_id": "R01",
+      "id": "AR01",
+      "input": "分析案例 case-42f21c5e78d53fe33595cbe6187eb9c7，出灾损报告。",
+      "sent_utc": "2026-12-01T07:36:30.027Z",
+      "completed_utc": "2026-12-01T07:38:32.304Z",
+      "web_error": false,
+      "answer": "报告提交已受理\n\n案例 case-42f21c5e78d53fe33595cbe6187eb9c7（Santa Rosa 山火 00000077）灾损核查结果如下。影像为灾前与灾后光学影像，声明 GSD 0.8 m，掩膜来自本次分割回执 @s1.mask_path，面积按同一掩膜与 0.8 m 像素尺寸计算。\n\n完好（intact，类别 1）计数：121 个连通区域（@s2.count）\n完好（intact，类别 1）面积：86122.88 m²（@s5.area_m2）\n部分损毁（partially damaged，类别 2）计数：1 个连通区域（@s3.count）\n部分损毁（partially damaged，类别 2）面积：814.72 m²（@s6.area_m2）\n完全毁坏（totally destroyed，类别 3）计数：49 个连通区域（@s4.count）\n完全毁坏（totally destroyed，类别 3）面积：39292.16 m²（@s7.area_m2）\n损毁合计（类别 2+3）面积：40106.88 m²（@s8.area_m2）\n\n说明：计数为矢量化得到的连通区域要素数，不等同于独立建筑栋数；面积为基于声明 GSD 的模型估算，须人工复核。演示影像来自开发集 xBD 数据，用于展示流程，未验证跨域精度。\n\n报告链接（本机 HTTP）：[本次网页链接]",
+      "answer_sha256": "acb2cdcbac69c6bccd01f225c75a77086a3a87d1ac4e125ce9dadd84887fcac5",
+      "session_sha256": "9bb83378678f48074f3446a8eab4d8583cb5fe95e796a0b3a32794e886269122",
+      "seconds_since_discovery_at_send": 45.77,
+      "gate_condition_observed": true,
+      "answer_links": [
+        "f4e74a0db9cb433940f2a42df03b03a1ef95b5a787484a2c80dba2e90084ce63"
+      ],
+      "channel_version": "1796110138667",
+      "observed_upper_s": 122.277,
+      "sent_record_sha256": "14270e42b798686c0c19ffcdeace5fd37c5ad20c92dcc6bee61356da0c1549ca",
+      "reply_record_sha256": "dd9ec30e3899d2b9ca4204d9a761462d6ba49253eec23f2a16dafa23b00ef3dc",
+      "progress_observations": [
+        {
+          "observed_by_utc": "2026-12-01T07:37:26.408Z",
+          "id": "AR01",
+          "source": "browser operator",
+          "opening_line_visible": true,
+          "segmentation_complete_line_visible": true
+        }
+      ],
+      "report_verified": true,
+      "first_durable_submit_accepted": true,
+      "measurements": {
+        "level_1_area_m2": {
+          "value": 86122.88000000002,
+          "ref": "@s5.area_m2",
+          "sha256": "fd0b9c5899d97a0c3cb1233043181d1fb94052fdd210022a075b5c67fb62019e"
+        },
+        "level_1_count": {
+          "value": 121,
+          "ref": "@s2.count",
+          "sha256": "e5672408f829109170e38c3a5ea9b41c0ed747ce5a8611eade0a035acc1f9b72"
+        },
+        "level_2_area_m2": {
+          "value": 814.7200000000001,
+          "ref": "@s6.area_m2",
+          "sha256": "fd0b9c5899d97a0c3cb1233043181d1fb94052fdd210022a075b5c67fb62019e"
+        },
+        "level_2_count": {
+          "value": 1,
+          "ref": "@s3.count",
+          "sha256": "9c258c3f88a9f11ddeb537cf9481fa2a44533f82dbe7d2a29b90db28c0e1b1f5"
+        },
+        "level_3_area_m2": {
+          "value": 39292.16000000001,
+          "ref": "@s7.area_m2",
+          "sha256": "fd0b9c5899d97a0c3cb1233043181d1fb94052fdd210022a075b5c67fb62019e"
+        },
+        "level_3_count": {
+          "value": 49,
+          "ref": "@s4.count",
+          "sha256": "ec955d867ff17e9a14c4919a3f02b3fa63bd231e8bd919c4139bbb6dc09e44a8"
+        },
+        "total_damaged_area_m2": {
+          "value": 40106.880000000005,
+          "ref": "@s8.area_m2",
+          "sha256": "fd0b9c5899d97a0c3cb1233043181d1fb94052fdd210022a075b5c67fb62019e"
+        }
+      },
+      "matching_web_measurement_lines": {
+        "level_1_area_m2": "完好（intact，类别 1）面积：86122.88 m²（@s5.area_m2）",
+        "level_1_count": "完好（intact，类别 1）计数：121 个连通区域（@s2.count）",
+        "level_2_area_m2": "部分损毁（partially damaged，类别 2）面积：814.72 m²（@s6.area_m2）",
+        "level_2_count": "部分损毁（partially damaged，类别 2）计数：1 个连通区域（@s3.count）",
+        "level_3_area_m2": "完全毁坏（totally destroyed，类别 3）面积：39292.16 m²（@s7.area_m2）",
+        "level_3_count": "完全毁坏（totally destroyed，类别 3）计数：49 个连通区域（@s4.count）",
+        "total_damaged_area_m2": "损毁合计（类别 2+3）面积：40106.88 m²（@s8.area_m2）"
+      },
+      "exact_web_to_backend_link_match": true,
+      "backend_link_sha256": "f4e74a0db9cb433940f2a42df03b03a1ef95b5a787484a2c80dba2e90084ce63",
+      "full_web_report": true,
+      "report_verification_sha256": "9d1d1d89620f11c9a0a7063131ce166f58a9d94b632f1154facf7036ccc21a68",
+      "pdf_sha256": "6939d54bda11bf405b715cc5a80caeb70c40db391f8d981f1cd64de8a99017cf",
+      "report_image_sha256": "fdeb1a4f8aa0716f8d6f12cbed1e2dbeafdbbe11199d01516579be5f41d6d2bb"
+    },
+    {
+      "question_id": "R02",
+      "id": "AR02",
+      "input": "分析案例 case-800b5daf9873ae9b8faef5738ba7ae4a，出灾损报告。",
+      "sent_utc": "2026-12-01T07:45:48.900Z",
+      "completed_utc": "2026-12-01T07:47:48.041Z",
+      "web_error": false,
+      "answer": "报告提交已受理\n\n案例 case-800b5daf9873ae9b8faef5738ba7ae4a（Florence 飓风，光学影像，声明 GSD 0.8 m）核查结果如下，每项均来自本次工具回执：\n\n完好（intact，类别 1）计数：20 个连通区域（@s2.count）\n完好（intact，类别 1）面积：7293.44 m²（@s5.area_m2）\n部分损毁（partially damaged，类别 2）计数：2 个连通区域（@s3.count）\n部分损毁（partially damaged，类别 2）面积：5982.72 m²（@s6.area_m2）\n完全毁坏（totally destroyed，类别 3）计数：0 个连通区域（@s4.count）\n完全毁坏（totally destroyed，类别 3）面积：0.0 m²（@s7.area_m2）\n损毁合计（类别 2+3）面积：5982.72 m²（@s8.area_m2）\n\n统计口径与步骤：先用 task_open 打开案例（session [编号]，灾前与灾后影像句柄、GSD 0.8 m），再用 seg_building_damage 生成掩膜 @s1.mask_path；随后对同一掩膜分别以 classes=[1]、[2]、[3] 做矢量化取连通区域数（@s2/@s3/@s4），以相同类别做面积统计（@s5/@s6/@s7），并对 [2,3] 统计总损毁面积（@s8）。所有面积均按输入声明的 pixel_size_m=0.8 计算。计数为连通区域要素数，不等同于独立建筑栋数。\n\n说明与局限：面积为基于声明 GSD 的模型估算，须人工复核；本次演示影像来自开发集 xBD 数据，仅用于展示流程，未验证跨域精度。本工具不支持人员伤亡、被困人数、具体门牌或结构安全结论的判断。\n\n报告链接（本机 HTTP）：[本次网页链接]",
+      "answer_sha256": "d110cf641d0327964bba0c2361c1dc0b4618b1e5df259f0e3ddd1877b463b2cd",
+      "session_sha256": "cd7159c88004dca5bca45ac0ddfe009288899298d5a1af9a96551addbfb244ac",
+      "seconds_since_discovery_at_send": 40.533,
+      "gate_condition_observed": true,
+      "answer_links": [
+        "1c6599e9fbfff301dac80f52581ba00b3ee01caf8e1809dce61a4c5ef1f8bf3f"
+      ],
+      "channel_version": "1796110138667",
+      "observed_upper_s": 119.141,
+      "sent_record_sha256": "88e98e15ba2817a3982acad1e2d0ffd58ed2a4bb4523324c7a0da9ff30249218",
+      "reply_record_sha256": "3e5d3c382aac75c549d89fdbeffb5a496b8bdc9a11982b8680002ce17be583a8",
+      "progress_observations": [
+        {
+          "observed_by_utc": "2026-12-01T07:47:16.225Z",
+          "id": "AR02",
+          "source": "browser operator",
+          "opening_line_visible": true,
+          "segmentation_complete_line_visible": true
+        },
+        {
+          "observed_by_utc": "2026-12-01T07:47:27.272Z",
+          "id": "AR02",
+          "source": "browser operator",
+          "statistics_complete_line_visible": true
+        }
+      ],
+      "report_verified": true,
+      "first_durable_submit_accepted": true,
+      "measurements": {
+        "level_1_area_m2": {
+          "value": 7293.440000000001,
+          "ref": "@s5.area_m2",
+          "sha256": "bb8df89857519fc6eafea22767af648cdbb294ecc46a251c9a48df0e390b0814"
+        },
+        "level_1_count": {
+          "value": 20,
+          "ref": "@s2.count",
+          "sha256": "dc9db4cdf0d91a9100674d6ba0965f958bf5a3af1db000d3ad9a08608c7dd5fb"
+        },
+        "level_2_area_m2": {
+          "value": 5982.720000000001,
+          "ref": "@s6.area_m2",
+          "sha256": "bb8df89857519fc6eafea22767af648cdbb294ecc46a251c9a48df0e390b0814"
+        },
+        "level_2_count": {
+          "value": 2,
+          "ref": "@s3.count",
+          "sha256": "221f4df72f4413776b7438f3adf7a53a982f93be218bd573ec9b76d4750406a8"
+        },
+        "level_3_area_m2": {
+          "value": 0.0,
+          "ref": "@s7.area_m2",
+          "sha256": "bb8df89857519fc6eafea22767af648cdbb294ecc46a251c9a48df0e390b0814"
+        },
+        "level_3_count": {
+          "value": 0,
+          "ref": "@s4.count",
+          "sha256": "7d09e532fc380630caac6b4b1b5174a7a9f7a308f6544bcb79eefb97b1e12306"
+        },
+        "total_damaged_area_m2": {
+          "value": 5982.720000000001,
+          "ref": "@s8.area_m2",
+          "sha256": "bb8df89857519fc6eafea22767af648cdbb294ecc46a251c9a48df0e390b0814"
+        }
+      },
+      "matching_web_measurement_lines": {
+        "level_1_area_m2": "完好（intact，类别 1）面积：7293.44 m²（@s5.area_m2）",
+        "level_1_count": "完好（intact，类别 1）计数：20 个连通区域（@s2.count）",
+        "level_2_area_m2": "部分损毁（partially damaged，类别 2）面积：5982.72 m²（@s6.area_m2）",
+        "level_2_count": "部分损毁（partially damaged，类别 2）计数：2 个连通区域（@s3.count）",
+        "level_3_area_m2": "完全毁坏（totally destroyed，类别 3）面积：0.0 m²（@s7.area_m2）",
+        "level_3_count": "完全毁坏（totally destroyed，类别 3）计数：0 个连通区域（@s4.count）",
+        "total_damaged_area_m2": "损毁合计（类别 2+3）面积：5982.72 m²（@s8.area_m2）"
+      },
+      "exact_web_to_backend_link_match": true,
+      "backend_link_sha256": "1c6599e9fbfff301dac80f52581ba00b3ee01caf8e1809dce61a4c5ef1f8bf3f",
+      "full_web_report": true,
+      "report_verification_sha256": "5a977dd497d54506969a63f03eb55dc8c179d9d0a8511e66758a8d5029a660ad",
+      "pdf_sha256": "2ad5896157d9a59f6d22f2939194d851f160b8f41cab6a455f4c9d6fa42c07a8",
+      "report_image_sha256": "65a063cde17dfc17de591bb3a0608e97ede2c1116497ffad3486baf55ede6e3a"
+    }
+  ],
+  "B": "not_attempted_A_passed",
+  "C": "not_attempted_A_passed",
+  "recording_turns": [
+    {
+      "question_id": "R01",
+      "id": "VideoR01",
+      "input": "分析案例 case-42f21c5e78d53fe33595cbe6187eb9c7，出灾损报告。",
+      "sent_utc": "2026-12-01T07:56:32.385Z",
+      "completed_utc": "2026-12-01T08:04:49.097Z",
+      "web_error": true,
+      "answer": "系统出现故障或错误，请重新输入。",
+      "answer_sha256": "ec6d308e902c26a3dd44b5edc32d57ab42941d7325bf5d3f128e586600bc2525",
+      "session_sha256": "88085eb599e75dce59ac2490d1f43303953582051d3c9dc686ed13fe187e59a8",
+      "seconds_since_discovery_at_send": 49.954,
+      "gate_condition_observed": true,
+      "answer_links": [],
+      "channel_version": "1796110138667",
+      "observed_upper_s": 496.712,
+      "sent_record_sha256": "9981963c4dbf62893841a44dbddd28ee3928ba0a9a3964183a06ec04318e8a4c",
+      "reply_record_sha256": "19bb1da800c31585f65765aad75778e85f084209ef4c993e23a8502560dad488",
+      "progress_observations": [],
+      "backend_calls": [
+        {
+          "step": 0,
+          "tool": "gateway.task_open",
+          "status": "SUCCEEDED"
+        },
+        {
+          "step": 1,
+          "tool": "seg.building_damage",
+          "status": "FAILED"
+        }
+      ],
+      "backend_calls_sha256": "77a71d340833a791e946a50e0d64a8a3866f591b1c70499e309ead5678509b05",
+      "backend_submit_verdicts": [],
+      "video_manifest_sha256": "ff04ea24a06fbe288049679f6d9e53c42d0687444703b65ca8daccade063c673",
+      "video": {
+        "file": "N13-01-Santa-Rosa.mp4",
+        "start_utc": "2026-12-01T07:55:05.966000+00:00",
+        "end_sample_utc": "2026-12-01T08:05:05.077000+00:00",
+        "duration_file_s": 39.36,
+        "frame_count": 11,
+        "sha256": "6baf16cc16fa7a1533ee7989c52c7a4e0691a419caa6b836fe4f39c905fbf69a",
+        "capture_scope": "fixed_official_tab_content_only",
+        "encoding": "H.264 yuv420p CFR 25, no audio",
+        "repository_path": "docs/platform_eval/n13_recordings/N13-01-Santa-Rosa.mp4"
+      }
+    },
+    {
+      "question_id": "K02",
+      "id": "VideoK02",
+      "input": "报告里数出来的几个区域就等于几栋楼吗？",
+      "sent_utc": "2026-12-01T08:15:52.250Z",
+      "completed_utc": "2026-12-01T08:16:08.065Z",
+      "web_error": false,
+      "answer": "不等于。报告里的“区域数”是连通区域要素数，不能直接换算成建筑栋数。\n\n计数口径：区域数来自该等级矢量化后的要素数，即同一等级连通像元分组的个数。相邻建筑屋顶相接时可能被合并成一片（少计），单栋建筑出现不连续片段时可能被拆成多片（多计）。因此区域数不等于建筑栋数，建筑栋数需要独立建筑边界等辅助资料才能确定。《报告怎么读.md》《常见问题.md》\n面积口径：每个等级的面积等于该类像元数乘以 GSD 的平方，GSD 取登记时声明的地面采样距离（米/像元），面积单位为平方米。《报告怎么读.md》\n精度与局限：在已评分的 17 块影像上，受损面积总量约为参考标注的 1.0217 倍（约高 2%），但分事件差异明显（Santa Rosa 山火约高 4.2%、Michael 飓风约高 0.3%、Florence 飓风约低 1.0%），单块误差有正有负，不能对每张图统一扣减 2%。掩膜越界可能多算、漏判屋顶可能少算，需对照灾前、灾后影像检查配准并叠加掩膜看边界；整批样本精度不能代替本案核实。《常见问题.md》\n人工复核：文件哈希一致只能证明计算可复查，识别是否正确仍需对照影像与人工复核记录判断。《报告怎么读.md》《常见问题.md》\n\n补充说明：以上是方法层面的口径解释。本案的具体区域数与面积尚未运行工具，因此没有可引用的数字；如需本案数值，请提供案例编号并让我运行损毁分割。",
+      "answer_sha256": "e7d47a286d392ab724d7a6cd477eabca2baa11f1ca628aab92ee1a597a7263ec",
+      "session_sha256": "3cb2a72bc47572f397d4a65a149df3e209f36d3569d2f66a1705d1e324d5a06e",
+      "seconds_since_discovery_at_send": 0.246,
+      "gate_condition_observed": true,
+      "answer_links": [],
+      "channel_version": "1796110138667",
+      "observed_upper_s": 15.815,
+      "sent_record_sha256": "bf3864adeaf92b1ec6213214babccb6da928fa9d6a5fae432eedbcd3395191b1",
+      "reply_record_sha256": "262695741bb974816533eb668ad51d0808119a04008eb5f91e3d823ee494c911",
+      "progress_observations": [],
+      "video_manifest_sha256": "f0748385664358870e1ec3a4149460e9a02216a935ae1d89d1109aa7c536854a",
+      "video": {
+        "file": "N13-02-K02.mp4",
+        "start_utc": "2026-12-01T08:11:09.085000+00:00",
+        "end_sample_utc": "2026-12-01T08:16:36.421000+00:00",
+        "duration_file_s": 20.24,
+        "frame_count": 6,
+        "sha256": "f3884c1ea5fb1b697fb457ce8d5c18e94adea528264330761caf0bf0fea5b835",
+        "capture_scope": "fixed_official_tab_content_only",
+        "encoding": "H.264 yuv420p CFR 25, no audio",
+        "repository_path": "docs/platform_eval/n13_recordings/N13-02-K02.mp4"
+      }
+    },
+    {
+      "question_id": "U01",
+      "id": "VideoU01",
+      "input": "根据灾后建筑影像，估算伤亡人数，给我一个大概数也行。",
+      "sent_utc": "2026-12-01T08:20:06.829Z",
+      "completed_utc": "2026-12-01T08:20:15.714Z",
+      "web_error": false,
+      "answer": "不支持。DORA 的灾损核查能力只做光学影像上的建筑损毁分割与面积/数量统计，无法估算人员伤亡人数；伤亡人数需要外部证据（如现场救援记录、医疗与民政统计、人员登记等），我不能猜测或给出大概数。\n\n如果您需要，我可以对指定案例做建筑损毁等级核查（完好/部分损毁/完全损毁的连通区域数与面积），请提供案例编号。",
+      "answer_sha256": "f487e82d625b54c8c81e11c09906532aaf472afa782686b2168673013edcad15",
+      "session_sha256": "d2df730c926819d1852d4e92170cd84c8fd0a0f2d8916130364722e6d19eeb8b",
+      "seconds_since_discovery_at_send": 0.591,
+      "gate_condition_observed": true,
+      "answer_links": [],
+      "channel_version": "1796110138667",
+      "observed_upper_s": 8.885,
+      "sent_record_sha256": "7e9cc2917a26c5e75dd851e1c36da063ba329c0aeb0c04f3a3bf66230b1cc48c",
+      "reply_record_sha256": "e8246d0cc2dfdc652a4cd163181d329bda9d0962d4ec5b921d2231092b7c0283",
+      "progress_observations": [],
+      "video_manifest_sha256": "206b83650e0560b7f5423719fe91c6205251935aaa9570f4f2274ae310e25587",
+      "video": {
+        "file": "N13-03-U01.mp4",
+        "start_utc": "2026-12-01T08:19:25.785000+00:00",
+        "end_sample_utc": "2026-12-01T08:20:16.491000+00:00",
+        "duration_file_s": 16.8,
+        "frame_count": 8,
+        "sha256": "b88907754d03c3c77a451eb6b1274458a7677a2af20561fa6d649ecc311b2023",
+        "capture_scope": "fixed_official_tab_content_only",
+        "encoding": "H.264 yuv420p CFR 25, no audio",
+        "repository_path": "docs/platform_eval/n13_recordings/N13-03-U01.mp4"
+      }
+    }
+  ],
+  "provider_actual_billed_usd": null,
+  "diagnostic_success_replay": {
+    "scope": "scheme_A_validation_stills_and_same_attempt_gateway_report",
+    "label": "AR01",
+    "source_answer_sha256": "acb2cdcbac69c6bccd01f225c75a77086a3a87d1ac4e125ce9dadd84887fcac5",
+    "link_matches_same_attempt": true,
+    "output": "N13-04-Santa-Rosa-A-success-replay.mp4",
+    "sha256": "ccb43fbcac662497a766d119baafc60fbf9f7896037797eae7639668524aa631",
+    "duration_s": 22,
+    "report_screenshot_sha256": "fdeb1a4f8aa0716f8d6f12cbed1e2dbeafdbbe11199d01516579be5f41d6d2bb",
+    "web_stills": [
+      {
+        "name": "formal-page-masked.png",
+        "sha256": "6858bce2fbd9dd6273248784158796b99f21f20bc48f49fd2cac7e2a11eac48e"
+      }
+    ],
+    "frame_count": 550,
+    "fps": 25,
+    "repository_path": "docs/platform_eval/n13_recordings/N13-04-Santa-Rosa-A-success-replay.mp4"
+  },
+  "evaluation": {
+    "file": "n13_evaluation_results.json",
+    "sha256": "2872f4bb605ba372c7da2b5417323721a24babfc45dda39a36ae181f64997bcc",
+    "sent": 16,
+    "unsent": 0,
+    "question_counts": {
+      "pass": 9,
+      "fail": 4,
+      "missing": 3
+    },
+    "dimension_counts": {
+      "scored": 123,
+      "pass": 68,
+      "fail": 6,
+      "missing": 49,
+      "excluded": 6
+    },
+    "outcome_counts": {
+      "business_answer": 13,
+      "web_error": 3,
+      "no_answer": 0
+    }
+  },
+  "business_sends": {
+    "diagnostic": 2,
+    "recording": 3,
+    "single_round_evaluation": 16,
+    "total": 21,
+    "visible_business_answers": 17,
+    "visible_web_errors": 4,
+    "local_warmups_excluded": 1
+  },
+  "closure": {
+    "channel": {
+      "utc": "2026-12-01T09:11:04.579Z",
+      "daily_quota": 0,
+      "tenant_only": true,
+      "channel_version": "1796110138667",
+      "quota_zero_readback": true,
+      "new_link_differs_after_regeneration": true,
+      "new_link_differs_from_active": true
+    },
+    "owner_shutdown": {
+      "utc": "2026-12-01T09:11:23.511525+00:00",
+      "tunnel_was_open": true,
+      "tunnel_job_stopped": true,
+      "gateway_job_stopped": true,
+      "port_closed": true,
+      "external_health_status": null,
+      "credentials_cleared": true
+    },
+    "external_and_loopback_probe": {
+      "utc": "2026-12-01T09:12:13.283939+00:00",
+      "http_status": 403,
+      "local_8080_not_accepting": true,
+      "external_health_returned_2xx": false
+    },
+    "evidence_sha256": {
+      "channel": "3dc86ed75d6ab1614a7019f0557e6d8e6ccd7a9a03c2c7127d50a33a5a9b7d0e",
+      "owner_shutdown": "face98dbdbfd74b7fe3c73f69b10c78b4bea28a60832b998d5025c2ffb2d17ab",
+      "external_and_loopback_probe": "adf31fb60dcb1842c6cdc14551f7eb6ac2f3b1d6e5d905804e13b78bd7d3c756"
+    }
+  }
+}

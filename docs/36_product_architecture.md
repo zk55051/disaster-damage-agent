@@ -7,12 +7,12 @@ flowchart LR
         agent["N13 已发布 · 单智能体 v4 与五项 MCP 工具"]
         model["外接 DeepSeek · 本机模型 ID 为 deepseek-flash"]
         candidate["N14 本机验收通过 · 华为云 MaaS DeepSeek-V4.1-Flash-1017"]
-        flow["N14 标准报告工作流 · 租户开发草稿"]
+        flow["N14 标准报告工作流 · 未发布草稿"]
         kb["六篇产品文档"]
         kb -->|方法与局限| agent
         chat --> agent
         model --> agent
-        candidate -.->|阶段 D 核鉴权并发布后切换| agent
+        candidate -.->|本机验证通过，正式实例尚未切换| agent
         agent -.->|工作流发布并挂载后，按完整报告意图选择技能| flow
     end
     subgraph workstation["研判工作站"]
@@ -40,11 +40,13 @@ flowchart LR
     end
     agent -->|授权窗口内调用| gateway
     gateway -->|工具回执和报告地址| agent
-    flow -.->|开案、分割、三次矢量化、四次面积、提交| gateway
-    gateway -.->|本次报告地址与七项步骤| flow
+    flow -.->|控制台实测至四次面积调用| gateway
+    gateway -.->|草稿复测返回同一步面积，汇总拒绝提交| flow
 ```
 
-实线标示最近已核验的正式版本及工作站处理流程。N14 已在租户创建任务型开发草稿，重载后整幅画布共 27 个节点、46 条连线。主路径含 22 个节点、21 条连线，包括十次 MCP 调用和十个代码节点。五类异常出口均连至结束，成功出口指定回复本次报告正文，虚线表示仍待发布验收的连接。七次统计与提交间由确定性代码汇总七项值和实际步骤。租户草稿的技能描述已限定单个已登记案例的完整报告，实际挂载和发布路由待验。中途消息能否送达网页、数字和链接能否原样返回均待现场验证。MaaS 的 DeepSeek-V4.1-Flash-1017 已通过本机七题，阶段 D 选择该型号。图中的外接 DeepSeek 为当前已验证的正式实例配置。[N14 阶段记录](codex_reports/N14.md) · [草稿节点与连线](../../prep/N14/C/tenant_draft_readback.json) · [汇总代码实测](../../prep/N14/C/aggregate_replay.json) · [租户核实](../../prep/N14/B/official_research.md) · [正式网页协议](platform_eval/n14_protocol.md)
+实线为 N13 正式应用及工作站处理流程。虚线为 N14 的模型候选、拟挂载的技能和草稿调试路径。MaaS 的 DeepSeek-V4.1-Flash-1017 已通过本机七题。正式网页仍运行 N13 方案 A 的外接 DeepSeek，渠道版本 `1796110138667`。[模型实测及阶段记录](codex_reports/N14.md) · [正式版本与关窗读回](../../prep/N14/D/window-retest/channel-closed.json)
+
+草稿重载后有 27 个节点、46 条边。主路径 22 个节点，含十次 MCP 调用和十个代码节点。五类异常出口均通往结束，成功出口指定回复本次报告正文。技能描述限定一个已登记案例的完整报告，尚未发布挂载。Florence 复测的三个矢量化节点使用独立资产，四个面积节点收到的请求都遗漏分类，汇总代码因拿不到四个独立的面积步骤而未能交付报告。现场验证到控制台统计异常出口；正式路由、中途进度与数字和链接的原样返回均未验证。[草稿重接读回](../../prep/N14/D/window-retest/draft-readback.json) · [离线汇总回放](../../prep/N14/D/window-retest/aggregate-replay.json) · [网页验收协议](platform_eval/n14_protocol.md)
 
 正式网页负责提问与工具编排。原始影像、GPU 推理、账本和报告服务位于研判工作站，报告通过该工作站的回环 HTTP 地址打开。阶段 C 的本机对话直接接入同一产品网关。[实现与验收记录](codex_reports/N08.md)
 

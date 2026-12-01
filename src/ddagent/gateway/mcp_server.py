@@ -5,6 +5,7 @@ import logging
 from mcp import types
 from mcp.server.lowlevel import Server
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
+from starlette.requests import Request
 
 from ddagent.gateway.executor import Executor
 from ddagent.gateway.schema_profiles import decode_compat, public_tools
@@ -16,6 +17,8 @@ logger = logging.getLogger(__name__)
 def build_listing_server(config, contracts) -> Server:
     server = Server("ddagent")
     tools = public_tools(config, contracts)
+    workflow_tools = (public_tools(config, contracts, workflow_vector_number=True)
+                      if config.product is not None else None)
 
     @server.list_tools()
     async def list_tools(request: types.ListToolsRequest) -> types.ListToolsResult:
@@ -23,6 +26,10 @@ def build_listing_server(config, contracts) -> Server:
         # entry. Count only incoming tools/list requests in the audit summary.
         if request is not None:
             logger.info("mcp_request method=tools/list tool_count=%d", len(tools))
+            if workflow_tools is not None:
+                http = server.request_context.request
+                if isinstance(http, Request) and http.headers.get("x-dda-tool-view") == "workflow-vector-number":
+                    return types.ListToolsResult(tools=workflow_tools)
         return types.ListToolsResult(tools=tools)
 
     return server

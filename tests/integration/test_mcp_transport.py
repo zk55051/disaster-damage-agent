@@ -1,5 +1,6 @@
 """N04: real gateway process, GET stream refusal, stateless mode and runtime-order probe."""
 
+import copy
 import json
 
 import anyio
@@ -43,6 +44,35 @@ async def create_session(gateway, run):
                                                            "group": "G2"})
         assert created.status_code == 201, created.text
         return created.json()["session"]
+
+
+@pytest.mark.parametrize("gateway_process", [
+    {"product": True, "mcp": {"expose_tools": ["task_open", "seg_building_damage", "ras_vectorize",
+                                                "ras_area", "task_submit_answer"]}},
+    {"demo": True, "mcp": {"expose_tools": ["task_open", "seg_building_damage", "ras_vectorize",
+                                             "ras_area", "task_submit_answer"]}},
+], indirect=True)
+async def test_workflow_discovery_changes_only_optional_vector_scale(gateway_process):
+    g = gateway_process
+    async with httpx.AsyncClient(headers=g.agent, trust_env=False, timeout=20) as http:
+        async with streamable_http_client(g.url + "/mcp", http_client=http) as streams:
+            async with ClientSession(*streams[:2]) as client:
+                await client.initialize()
+
+                async def listing():
+                    return {tool.name: tool.model_dump() for tool in (await client.list_tools()).tools}
+
+                original = await listing()
+                assert len(original) == 5
+                expected_listing = copy.deepcopy(original)
+                schema = expected_listing["ras_vectorize"]["inputSchema"]
+                assert "anyOf" in schema["properties"]["pixel_size_m"] and "pixel_size_m" not in schema["required"]
+                if load_gateway(g.config).product:
+                    schema["properties"]["pixel_size_m"] = {"type": "number"}
+                http.headers["X-DDA-Tool-View"] = "workflow-vector-number"
+                assert await listing() == expected_listing
+                del http.headers["X-DDA-Tool-View"]
+                assert await listing() == original
 
 
 @pytest.mark.parametrize("gateway_process,allow", [({}, "POST, DELETE"), (STATELESS, "POST")],

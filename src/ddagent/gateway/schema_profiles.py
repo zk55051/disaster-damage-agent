@@ -102,7 +102,7 @@ def decode_compat(value, schema: dict):
     return value
 
 
-def public_tools(config: GatewayConfig, contracts: Contracts):
+def public_tools(config: GatewayConfig, contracts: Contracts, *, workflow_vector_number: bool = False):
     from mcp import types
 
     dora, gateway = strict_schemas(contracts, config.demo.enabled)
@@ -123,5 +123,9 @@ def public_tools(config: GatewayConfig, contracts: Contracts):
         schema["additionalProperties"] = False
         if config.mcp.schema_profile == "compat":
             schema = compat_schema(schema)
+        if workflow_vector_number and alias == "ras_vectorize" and "pixel_size_m" not in schema["required"]:
+            scale = nonnull_schema(schema["properties"].get("pixel_size_m", {}))
+            if scale.get("type") == "number":
+                schema["properties"]["pixel_size_m"] = scale
         tools.append(types.Tool(name=alias, description=descriptions[alias], inputSchema=schema))
     return tools

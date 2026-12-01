@@ -73,6 +73,10 @@ def gateway_process(tmp_path, request):
             raw["budgets"]["session_deadline_s"] = request.param["deadline"]
         if request.param.get("demo"):
             raw["demo"].update(enabled=True, task_ids=["synthetic_0_task0"])
+        if request.param.get("product"):
+            raw["product"] = {"registry_root": str(root / "cases"), "runtime_root": str(root / "product_runs")}
+            raw["group_profiles"]["DEMO"] = "base"
+            raw["demo"].update(enabled=True, task_ids=[])
         if "mcp" in request.param:
             raw.setdefault("mcp", {}).update(request.param["mcp"])
         config.write_text(yaml.safe_dump(raw), encoding="utf-8")

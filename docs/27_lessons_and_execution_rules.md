@@ -135,6 +135,8 @@
 
 依据：[T10](codex_reports/T10.md)、[T12](codex_reports/T12.md)、[T16](codex_reports/T16.md)、[T18](codex_reports/T18.md)、[N03](codex_reports/N03.md)、[N04](codex_reports/N04.md)。
 
+**控制台鉴权用保存后的请求验证。** N14 的网关将临时凭据送到 Windows 系统剪贴板，浏览器自动化的独立剪贴板却为空。操作者在遮盖框手工粘贴并保存后，两次控制台工具发现均返回 200，列表显示五个工具。以后先核资产、鉴权 Header 名和目标遮盖框，保存后用该时段的网关状态和控制台工具名验证。交接时在旧进程退出前验证原凭据和监听归属，新进程重新预热并沿用已批准的绝对截止时刻。[N14 鉴权记录](../../prep/N14/D/window/asset-auth-update.json) · [网关交接回执](../../prep/N14/D/window-retest/handover-verified.json)
+
 ## 10. AgentArts 发布与正式发送
 
 1. **成功阶段分别记。** 文字回复、草稿、版本提交、部署、控制台发现、正式网页发现/调用和真实 accepted 各自取证。网页/API/Trace 的完成也分开；不能用草稿或平台内部统计工作流替代项目 MCP 正式链。
@@ -171,6 +173,10 @@
 6. **诊断配置与生产配置分开。** 用本轮独立副本比较传输/工具面，记录来源和哈希；不为验证覆盖真实配置、冻结Schema或实验预算。工具发现成功只证明传输/发现，不证明task_open、感知、提交或证据下载业务成功。
 
 依据：[T07](codex_reports/T07.md)、[T18](codex_reports/T18.md)、[N03](codex_reports/N03.md)、[N04](codex_reports/N04.md)、[发布排查手册](26_publish_bisect.md)。
+
+**核对变量类型时要看网关实际接收的 JSON。** N14 的 Florence 草稿中，来源变量显示 Number，首个矢量化节点却发送字符串，P1 拒绝并返回 E-01。以后联合核对节点来源、资产导入类型和同次调用账本，离线分别回放数值、字符串和省略字段。独立资产将该字段列为可选 number，重建节点后同案实跑确认三个请求均传来数值 GSD。[首次调试](../../prep/N14/D/window/debug-florence-01.json) · [原会话回放](../../prep/N14/D/window/florence-gsd-replay.json) · [独立资产读回](../../prep/N14/D/window-retest/asset-discovery.json)
+
+**分类统计须逐项核对类别参数和原始回执步骤。** N14 的四个面积节点均在画布绑定了分类，网关实际收到的请求却全部遗漏分类键。首次执行成功，其余三次按 §7.5 重放，控制台七个统计工具的错误标记均为 false，汇总代码仍拒绝重复步骤。以后逐项核查节点绑定、原始请求键及值类型、`executed`、重放来源和回执步骤。云端只显示通用异常时，用当次原始回执在未超时的条件下重放，保留原因尚未确定的平台行为。调试未受理时按发布条件停止，分别记录正式发送数和关闭后的实际版本。[云端复测](../../prep/N14/D/window-retest/debug-florence-02.json) · [离线复核与指纹](../../prep/N14/D/window-retest/aggregate-replay.json) · [关窗读回](../../prep/N14/D/window-retest/channel-closed.json)
 
 ## 12. 正式业务、证据页与性能口径
 

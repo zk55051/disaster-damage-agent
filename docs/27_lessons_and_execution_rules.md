@@ -112,6 +112,8 @@
 
 10. **切案初始化超时先对齐主机电源事件。** N13 从 Florence 切回 Santa Rosa 时需重启案例专属服务组。失败调用锁等待为零，Windows 的合盖待机覆盖了绝大部分请求时长。以后将 HTTP 起止、账本、`executed`、锁等待及系统待机出入时间对齐。采样在服务就绪后才开始，初始化失败时 RSS、显存和具体子服务可能缺证。比赛工作站执行和录制期间保持开盖接电。清醒主机上的锁、服务切换、握手和 RPC 共用工具预算，超时后核迟到结果及所属进程回收。[N14 取证与事件记录](../../prep/N14/A/e11_forensics.json) · [工作流验收协议](platform_eval/n14_protocol.md)
 
+11. **换案后按当次分割账本判定冷启动，按网页记录判断交付。** N14 正式 Santa Rosa 复用同案服务，热分割 HTTP 耗时 4.922 秒，网页交付。随后切到 Florence，冷分割 HTTP 耗时 62.328 秒，网页报错。同窗控制台 Santa Rosa 冷分割 HTTP 耗时 63.031 秒，从分割请求开始到下一业务请求开始共 65.626 秒，控制台仍交付。N13 方案 A 也曾在两次 Florence 冷启动后正式交付。以后记录上个案例、`cold_start`、缓存命中、锁等待、工具及 HTTP 起止。测量两次请求之间的等待应从上次 HTTP 响应结束算到下次请求开始。判断网页无输出多久还需浏览器逐段接收时间或平台追踪，现有样本无法确定正式渠道的超时阈值。[N14 四次调用与 N13 对照](../../prep/N14/D/cold-start-review/route-comparison.json) · [正式网页历史时序](platform_eval/n13_session_timing.md)
+
 依据：[网关规则](../src/ddagent/gateway/AGENTS.md)、[T06](codex_reports/T06.md)、[T07](codex_reports/T07.md)、[T08](codex_reports/T08.md)、[T10](codex_reports/T10.md)、[T11](codex_reports/T11.md)、[T12](codex_reports/T12.md)、[标量来源](codex_reports/N02_scalar_provenance.md)。
 
 ## 8. Guard、零值、尺度与工具解释
@@ -179,6 +181,8 @@
 **网页报错后先核本次会话。** N10 两次 Santa Rosa 正式提问都曾出现网关已受理、网页只显示系统错误。按发送时段、案例和账本会话创建时间绑定结果，分别登记用户可见答复和后台报告。提交文件的修改时间可能晚于下一题发送，不能单独据此认定缺少提交。知识类原答中的文档名可核引用；同次切片须另有面板或追踪证据。报告的 TSV 表头、英文步骤和中文合计项同义词也可能触发固定核对器漏识别，须保留原判和逐项人工说明。[本轮实测及逐维配对](40_platform_eval_results.md)
 
 N14 两个控制台案例均首次受理并交付。正式网页两题均见进度，首题 Santa Rosa 的数字和链接正确，整段正文与同会话记录重建的工作流输出指纹不同。第二题 Florence 先显示系统错误，8.866 秒后 `submits.jsonl.at` 记受理，9.707 秒后 `calls.jsonl` 提交行的 `metrics.ended_at` 记调用结束。以后分别保存网页进度、终态、原链接、后台受理时刻及工具结束时刻。正文逐字核对须用同一会话重建，实际路由须有平台节点追踪。按冻结协议在首次失败处停测、回退并核最终渠道。[两案调试与正式网页结果](codex_reports/N14.md#正式网页五连测) · [第一题正文对照](../../prep/N14/D/area-retest/verbatim-R01a.json) · [第二题时间字段](../../prep/N14/D/area-retest/formal-R02a-receipt-timing.json) · [回退与关窗](../../prep/N14/D/area-retest/rollback-and-channel-closed.json)
+
+**核实工作流是否原样提交，要比较网关收到的答案内容。** N14 四次运行的十个工具顺序、影像句柄、统计类别及证据引用一致。控制台两次提交均为冻结汇总代码输出的七个原始统计值。正式两次各只有一笔提交，除七项外均带非空 `model_summary`，面积值按两位小数提交。这排除了这两笔答案由冻结汇总代码原样传入提交工具。以后同时核查提交字段、原始数值、网页显示的七项数值及本次原链接，并单独比对网页整段措辞。模型生成或网页展示环节都可能影响措辞，归属具体环节须取得同会话节点追踪。连接数和工具顺序只能作旁证。[四次提交与路由对照](../../prep/N14/D/cold-start-review/route-comparison.json) · [首题网页原文指纹、七项与链接](../../prep/N14/D/area-retest/verbatim-R01a.json)
 
 ## 11. MCP 传输与诊断证据
 

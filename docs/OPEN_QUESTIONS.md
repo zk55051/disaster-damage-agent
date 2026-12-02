@@ -2,6 +2,10 @@
 
 Codex 遇到实质规格歧义、错误或缺少外部信息时，在这里记录事实、影响和待决定项。仅暂停依赖该决定的步骤，其余已获授权工作继续推进。已有用户决定直接落实。
 
+## N14d · 正式网页的共享选择及关窗读回
+
+11:11 UTC 断点。浏览器工具无法识别系统共享选择器所在的当前地址，正式网页尚无已核实的首帧。三个镜头均未开录、未发送。按 §9.8 和 §14.3–5 暂停隧道，外侧返回 403、回环返回 200，原 owner 存续。需要在可确认来源的浏览器页面恢复操作；云端末次读回为仅当前租户、每日限额 17、正式实例使用 v4 + MaaS。云端归零换链、正式实例固定或回退及最终关停仍待各自回执。业务截止 12:03:21 UTC，关窗截止 12:48:21 UTC。[录制断点](../../prep/N14/D/n14d-recording/capture-hold-early.json) · [渠道最后一次读回](../../prep/N14/D/n14d-recording/recording-deployment.json) · [独立双侧探针](../../prep/N14/D/n14d-recording/pause-probe-111135988029.json)
+
 ## N14d · 录制前的双案预热（已解决）
 
 10:21 UTC 的首次启动中，Florence 已分割并生成掩膜，预热程序在管理端收尾时返回 `AdminError`。当时的 owner 随后停止网关并清除临时凭据，公网隧道尚未打开。在原会话目录上只读回放环境采集后，已定位到导出的代码目录缺 Git 来源信息，改用同一提交的完整检出目录可取得项目和 DORA 的版本。10:33 UTC，两案已在同一网关完成分割、关闭预热会话并保持同时驻留，解除录制的这一前置阻塞。该次启动没有业务模型调用。[初次预热](../../prep/N14/D/n14d-recording/private-warmup-01/warmup-florence-result.json) · [首次回收](../../prep/N14/D/n14d-recording/private-warmup-01/shutdown.json) · [同案来源信息回放](../../prep/N14/D/n14d-recording/replay-provenance-recovery.json) · [当窗锚点](../../prep/N14/D/n14d-recording/authorization.json) · [恢复后两案驻留](../../prep/N14/D/n14d-recording/warmup-result.json)

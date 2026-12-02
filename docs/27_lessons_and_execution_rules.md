@@ -198,6 +198,8 @@ N14 两个控制台案例均首次受理并交付。正式网页两题均见进�
 
 **工作流结束时，分别核对展示文本、技能返回值和异常出口。** N14b 应用预览选中了报告技能，父应用的结果栏为空；N14c 检查草稿时看到结束节点已有指定回复，输出参数尚未配置。以后分别核对指定回复模板引用的输入变量、供调用方读取的输出字段及其上游类型，保存后重载验证，再用同次调用比对技能输出与网页终态。官方说明直接绑定工作流的智能体会总结输出参数形成的 JSON。异常节点会抛错并中断当前分支，即便连到结束也不产生成功路径的正文；要确认阶段失败文案到达用户，须核对实际走过的异常分支、调用方收到的结果和页面文案。[草稿重载记录](../../prep/N14/D/n14c-offline/draft-end-output.json) · [预览调用详情](../../prep/N14/D/n14b-window/trace-previewR02.json) · [结束节点](https://support.huaweicloud.com/lowcode-agentarts/end_node.html) · [异常节点](https://support.huaweicloud.com/lowcode-agentarts/agentarts_05_0082.html)
 
+**聚合节点的显示名与引用名要分别读回。** N14c 草稿把开案、分割、统计、提交和返回五个抛错出口换成五个阶段文案节点。变量聚合面板显示 `Group1 String`，结束节点引用的字段实际是小写 `group1`。以后从引用选择器读取实际字段，硬刷新后核对成功正文与五个失败正文这六个来源，再分别核对结束输入、结构化返回字段与指定回复模板。沿端口清点每条异常连线，逐条比对其源节点、阶段出口和方向，检查失败后是否还会触发提交。本次图中 28 个节点、47 条边，其中 20 条异常连线归入五个阶段。[硬刷新后的节点、边和引用](../../prep/N14/D/n14c-offline/terminal-tenant-readback.json) · [六路聚合面板](../../prep/N14/D/n14c-offline/six-source-group.jpg) · [结束节点面板](../../prep/N14/D/n14c-offline/six-source-end.jpg)
+
 ## 11. MCP 传输与诊断证据
 
 1. **保留已验证默认值。** `get_stream=false`、stateful；鉴权通过后 GET405 且 Allow 非空，无 token GET仍401。可选stateless必须 `session_idle_timeout_s=null`，不能为页面错误随意改默认状态或关闭鉴权。

@@ -52,6 +52,8 @@ flowchart LR
 
 N14b 的产品网关支持同时保留最近使用的两个案例服务组，两个案例之间仍串行执行工具。每案有独立的影像根、临时目录、会话、句柄和账本。第三个案例需要原生服务时，先停止最久未使用的组。固定 DORA 在分割后将模型移回 CPU，复用收益来自原生进程和已载入主存的模型。产品提示词 v5 把完整报告交给工作流，并要求原样返回技能正文。正式路由是否生效，逐题用同次平台调用链和后端提交核对。[网关驻留与淘汰](../src/ddagent/product/runtime.py) · [容量与分段计时](../../prep/N14/D/n14b-local/capacity-20261202T015215Z/result.json) · [产品 v5](../prompts/product/agentarts_n14_v5.txt)
 
+本次应用预检确认了从 v5 到「生成标准灾损报告」的技能选择，调用携带本次 Florence 案例编号。网关未形成开案或提交记录。同期唯一的 `initialize=401` 缺少可归属该技能的请求标识，技能内部到网关的具体失败位置仍未知。[模型节点及技能调用](../../prep/N14/D/n14b-window/trace-previewR02.json) · [同期网关传输](../../prep/N14/D/n14b-window/previewR02-post-send-http-0401.json)
+
 网关用 `X-DDA-Tool-View` 为工作流专用资产 `N14-Workflow-MCP` 提供单独的工具发现描述。五项工具中有两个可选字段在默认描述中使用「具体类型或 null」。本轮离线读回的工作流描述将 `ras_vectorize.pixel_size_m` 列为 number、`ras_area.classes` 列为整数数组。两字段均可省略，默认描述的 6,162 字节与旧窗快照完全一致。本轮改绑窗口在同步前已从七个统计节点读回全部 28 处引用。三个矢量化节点使用专用资产，四个面积节点均使用 `N03-Project-MCP`。控制台同步专用资产首次收到 401，同窗交接凭据后工具发现成功。四个面积节点已从 N03 画布节点换为 N14 节点，原 N03 资产保留。重新打开草稿后共 27 个节点、46 条边；四个面积面板的 classes 下拉均显示可选 `Array<Integer>`。三个矢量化和四个面积节点的 28 处输入、四个面积节点的 12 条关联边和 14 项下游引用均已重新读回。[五工具默认描述](../../prep/N14/D/window-retest/tool-definitions.json) · [本轮工作流专用描述及逐字节核对](../../prep/N14/D/area-retest/offline-discovery.json) · [同步前七个节点的资产及绑定](../../prep/N14/D/area-retest/pre-sync-bindings.json) · [重载后逐项回执](../../prep/N14/D/area-retest/post-sync-draft-readback.json)
 
 正式网页负责提问与工具编排。原始影像、GPU 推理、账本和报告服务位于研判工作站，报告通过该工作站的回环 HTTP 地址打开。阶段 C 的本机对话直接接入同一产品网关。[实现与验收记录](codex_reports/N08.md)

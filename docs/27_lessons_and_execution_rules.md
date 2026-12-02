@@ -114,6 +114,8 @@
 
 11. **换案后按当次分割账本判定冷启动，按网页记录判断交付。** N14 正式 Santa Rosa 复用同案服务，热分割 HTTP 耗时 4.922 秒，网页交付。随后切到 Florence，冷分割 HTTP 耗时 62.328 秒，网页报错。同窗控制台 Santa Rosa 冷分割 HTTP 耗时 63.031 秒，从分割请求开始到下一业务请求开始共 65.626 秒，控制台仍交付。N13 方案 A 也曾在两次 Florence 冷启动后正式交付。以后记录上个案例、`cold_start`、缓存命中、锁等待、工具及 HTTP 起止。测量两次请求之间的等待应从上次 HTTP 响应结束算到下次请求开始。判断网页无输出多久还需浏览器逐段接收时间或平台追踪，现有样本无法确定正式渠道的超时阈值。[N14 四次调用与 N13 对照](../../prep/N14/D/cold-start-review/route-comparison.json) · [正式网页历史时序](platform_eval/n13_session_timing.md)
 
+12. **双案交替前，在同一个产品网关进程预热两个案例。** N14b 的双组实测中，模型在推理后留在主存，两个案例均已分割后，后续四次切案都复用了服务。以后先核 N15 已释放 GPU，再测整卡显存、系统可用主存及两组进程工作集；以真实 MCP 新会话、关闭结果缓存的六次交替调用验收热分割。网关上限设为 2，第三案进入时回收最久未使用的一组；进程重启后重新预热并核驻留。管理客户端在一次分割落盘后关闭会话时读超时；先核已有会话终态和所属进程，再决定是否重验，保留中断记录。未提交报告的预热会话经管理端主动收尾后，实测终态为 `aborted`、原因为 `done`。关闭请求使用新连接；若超时，只读核对归属本轮的会话及回放文件，再核成功分割和掩膜。Windows 上多个桌面进程会持有 WDDM 的 `C+G` 上下文，排查 N15 时需结合进程身份、任务、服务和监听表，身份未知的条目单列。采样频率、工具耗时、客户端往返与原始账本精度分别记录。[预热收尾和进程检查回放](../../prep/N14/D/n14b-window/offline-preopen-recheck.json) · [双组容量](../../prep/N14/D/n14b-local/capacity-20261202T015215Z/result.json) · [第一次收尾中断](../../prep/N14/D/n14b-local/verify-20261202T020238Z/result.json) · [独立六次交替](../../prep/N14/D/n14b-local/verify-20261202T020658Z/result.json)
+
 依据：[网关规则](../src/ddagent/gateway/AGENTS.md)、[T06](codex_reports/T06.md)、[T07](codex_reports/T07.md)、[T08](codex_reports/T08.md)、[T10](codex_reports/T10.md)、[T11](codex_reports/T11.md)、[T12](codex_reports/T12.md)、[标量来源](codex_reports/N02_scalar_provenance.md)。
 
 ## 8. Guard、零值、尺度与工具解释
@@ -183,6 +185,8 @@
 N14 两个控制台案例均首次受理并交付。正式网页两题均见进度，首题 Santa Rosa 的数字和链接正确，整段正文与同会话记录重建的工作流输出指纹不同。第二题 Florence 先显示系统错误，8.866 秒后 `submits.jsonl.at` 记受理，9.707 秒后 `calls.jsonl` 提交行的 `metrics.ended_at` 记调用结束。以后分别保存网页进度、终态、原链接、后台受理时刻及工具结束时刻。正文逐字核对须用同一会话重建，实际路由须有平台节点追踪。按冻结协议在首次失败处停测、回退并核最终渠道。[两案调试与正式网页结果](codex_reports/N14.md#正式网页五连测) · [第一题正文对照](../../prep/N14/D/area-retest/verbatim-R01a.json) · [第二题时间字段](../../prep/N14/D/area-retest/formal-R02a-receipt-timing.json) · [回退与关窗](../../prep/N14/D/area-retest/rollback-and-channel-closed.json)
 
 **核实工作流是否原样提交，要比较网关收到的答案内容。** N14 四次运行的十个工具顺序、影像句柄、统计类别及证据引用一致。控制台两次提交均为冻结汇总代码输出的七个原始统计值。正式两次各只有一笔提交，除七项外均带非空 `model_summary`，面积值按两位小数提交。这排除了这两笔答案由冻结汇总代码原样传入提交工具。以后同时核查提交字段、原始数值、网页显示的七项数值及本次原链接，并单独比对网页整段措辞。模型生成或网页展示环节都可能影响措辞，归属具体环节须取得同会话节点追踪。连接数和工具顺序只能作旁证。[四次提交与路由对照](../../prep/N14/D/cold-start-review/route-comparison.json) · [首题网页原文指纹、七项与链接](../../prep/N14/D/area-retest/verbatim-R01a.json)
+
+**挂载技能后须用同次调用链和提交载荷确认正式路径。** 上窗发布并挂载了工作流，工作流控制台直接调试两案均按冻结逻辑提交；正式网页两案却都出现了汇总代码没有生成的字段。以后先在单智能体应用预览中查一次该技能的调用，再逐题查正式会话可归属的调用链，按同次统计回执核七个原值与后台原始字段。分享页没有可配对调用链时将路径登记为未知，仍可独立核网页数字、步骤和本次链接。[发布及挂载回执](../../prep/N14/D/area-retest/workflow-published-skill-and-model.json) · [旧窗四次载荷回放](../../prep/N14/D/n14b-evaluation/archived-payload-replay.json) · [应用调试与正式观测入口](codex_reports/N14.md#n14b--工作流调用链取证)
 
 ## 11. MCP 传输与诊断证据
 

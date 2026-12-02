@@ -44,7 +44,7 @@ flowchart LR
     gateway -.->|两案均提交受理，控制台收到本次报告链接| flow
 ```
 
-实线表示当前 N13 方案 A 与研判工作站的处理流程，虚线标出本轮 N14 试测的模型和技能。MaaS 模型通过本机七题后，应用版本 `v20261201165757` 曾部署到既有实例 `n03-mcp-bisect`，网页渠道从 `1796110138667` 升至 `1796162347503`。正式网页第二题报错后已从历史卡恢复 N13 方案 A。关窗时渠道实读 `1796163242822`、限额 0、当前租户，正式应用的技能列表已移除 N14 工作流。[N14 部署核对](../../prep/N14/D/area-retest/deployment-and-web-channel.json) · [历史卡回退及最终渠道](../../prep/N14/D/area-retest/rollback-and-channel-closed.json)
+实线表示 N13 方案 A 与研判工作站的处理流程，虚线标出 N14 首次试测的模型和技能。MaaS 模型通过本机七题后，应用版本 `v20261201165757` 曾部署到既有实例 `n03-mcp-bisect`，网页渠道从 `1796110138667` 升至 `1796162347503`。正式网页第二题报错后已从历史卡恢复 N13 方案 A。关窗时渠道实读 `1796163242822`、限额 0、当前租户，正式应用的技能列表已移除 N14 工作流。[N14 部署核对](../../prep/N14/D/area-retest/deployment-and-web-channel.json) · [历史卡回退及最终渠道](../../prep/N14/D/area-retest/rollback-and-channel-closed.json)
 
 草稿重载后有 27 个节点、46 条边。主路径 22 个节点，含十次 MCP 调用和十个代码节点。五类异常出口均通往结束，成功出口指定回复本次报告正文。技能描述限定一个已登记案例的完整报告。工作流版本 `v20261201165507` 已发布，试测时曾在既有应用的技能列表读回。前一窗口的 Florence 复测的三个矢量化节点使用独立资产，四个面积节点收到的请求都遗漏分类，汇总代码因拿不到四个独立的面积步骤而未能交付报告。本轮改绑后，两案均在控制台完成七项统计并交付各自的报告链接。另在正式网页两题均观察到正文进度。Santa Rosa 最终数字和链接正确，整段文字与冻结工作流渲染结果不同；Florence 网页报错，只在后台受理。平台未提供足以确认实际路由的逐节点追踪。[草稿重接读回](../../prep/N14/D/window-retest/draft-readback.json) · [离线汇总回放](../../prep/N14/D/window-retest/aggregate-replay.json) · [网页验收协议](platform_eval/n14_protocol.md)
 
@@ -59,6 +59,8 @@ N14b 的产品网关支持同时保留最近使用的两个案例服务组，两
 N14c 草稿的成功路径将「生成正文」节点的 `report_text` 同时绑定到结束节点的输入 `result` 和字符串输出 `report_text`。指定回复模板继续使用 `{{result}}`。按平台说明，输出参数组成供调用方读取的 JSON，直接绑定工作流的单智能体会用模型总结。开案、分割、统计、提交、返回五个异常出口各抛出阶段错误并中断当前分支，这五条路径此前没有生成成功正文。草稿保存时尚未发布，父应用能否收到正文或阶段错误文案仍待同次运行取证。[结束节点草稿与异常出口](../../prep/N14/D/n14c-offline/draft-end-output.json) · [平台结束节点说明](https://support.huaweicloud.com/lowcode-agentarts/end_node.html)
 
 N14c 随后将五个抛错出口换成代码节点，分别返回固定的阶段文案。重开草稿后共 28 个节点、47 条边，其中 20 条异常边分入这五个出口。「生成正文」和五个出口各提供一个字符串，变量聚合组 `Group1` 取首个非空值。结束节点输入 `result` 与输出 `report_text` 均引用实际字段 `变量聚合.group1`，指定回复仍用 `{{result}}`。两案成功回放保留正文与原链接。该次验证没有发起云工作流运行。[节点与绑定](../../prep/N14/D/n14c-offline/terminal-tenant-readback.json) · [实际脚本离线验证](../../prep/N14/D/n14c-offline/terminal-tenant-verification.json)
+
+正式开窗后，租户草稿中十个 MCP 节点的三处 N03 和七处 N14 资产、七个统计节点共 28 处入参均获确认。Florence 从开案走到损毁分割时，该 MCP 节点触发 80.0 秒超时。结束节点的 `report_text` 和 `responseContent` 均输出分割阶段失败文案。正式试测因此采用路线二。06:23 UTC 同步的渠道版本 `1796192288611` 由 MaaS DeepSeek-V4.1-Flash-1017 配合 v4 提示词直接调用 N03，保留知识库，应用中已移除报告工作流技能。[十节点绑定](../../prep/N14/D/n14c-window/canvas-gate1-confirmed.json) · [结束节点双输出](../../prep/N14/D/n14c-window/canvasR02-end-details.json) · [部署与渠道](../../prep/N14/D/n14c-window/route-selection.json)
 
 网关用 `X-DDA-Tool-View` 为工作流专用资产 `N14-Workflow-MCP` 提供单独的工具发现描述。五项工具中有两个可选字段在默认描述中使用「具体类型或 null」。本轮离线读回的工作流描述将 `ras_vectorize.pixel_size_m` 列为 number、`ras_area.classes` 列为整数数组。两字段均可省略，默认描述的 6,162 字节与旧窗快照完全一致。本轮改绑窗口在同步前已从七个统计节点读回全部 28 处引用。三个矢量化节点使用专用资产，四个面积节点均使用 `N03-Project-MCP`。控制台同步专用资产首次收到 401，同窗交接凭据后工具发现成功。四个面积节点已从 N03 画布节点换为 N14 节点，原 N03 资产保留。重新打开草稿后共 27 个节点、46 条边；四个面积面板的 classes 下拉均显示可选 `Array<Integer>`。三个矢量化和四个面积节点的 28 处输入、四个面积节点的 12 条关联边和 14 项下游引用均已重新读回。[五工具默认描述](../../prep/N14/D/window-retest/tool-definitions.json) · [本轮工作流专用描述及逐字节核对](../../prep/N14/D/area-retest/offline-discovery.json) · [同步前七个节点的资产及绑定](../../prep/N14/D/area-retest/pre-sync-bindings.json) · [重载后逐项回执](../../prep/N14/D/area-retest/post-sync-draft-readback.json)
 

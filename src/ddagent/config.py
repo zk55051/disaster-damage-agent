@@ -104,6 +104,7 @@ class ProductConfig(ConfigModel):
     registry_root: Path
     runtime_root: Path
     client: Literal["local_runner", "agentarts_demo"] = "local_runner"
+    max_resident_cases: int = Field(default=2, strict=True, ge=1, le=2)
 
 
 class MonitorConfig(ConfigModel):

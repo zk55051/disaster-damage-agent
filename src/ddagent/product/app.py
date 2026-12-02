@@ -42,9 +42,9 @@ def create_product_app(config, paths, contracts, bridge) -> Starlette:
                 await runtime.stop()
 
     async def health(request):
-        services = runtime.active.alive() if runtime.active else {}
-        return JSONResponse({"ok": runtime.ready and all(services.values()), "mode": "product",
-                             "bridge": {"started": runtime.active is not None, "servers_alive": services},
+        bridge_health = runtime.bridge_health()
+        return JSONResponse({"ok": runtime.ready and all(bridge_health["servers_alive"].values()), "mode": "product",
+                             "bridge": bridge_health,
                              "dora_commit": contracts.dora_commit})
 
     async def question(request):

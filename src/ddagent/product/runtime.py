@@ -3,6 +3,7 @@
 import asyncio
 import re
 import secrets
+from collections import OrderedDict
 
 import anyio
 
@@ -58,7 +59,7 @@ class CaseStore(SessionStore):
 
 
 class CaseRuntime:
-    """Multiplex MCP sessions; at most one native process group owns the GPU."""
+    """Serialize tool execution while retaining recently used case-specific bridges."""
 
     def __init__(self, config: GatewayConfig, paths: PathsConfig, contracts: Contracts, prototype: Bridge | None) -> None:
         registry, self.root = validate_product(config, paths)
@@ -69,7 +70,8 @@ class CaseRuntime:
         self.registry = CaseRegistry(registry, paths.data_public)
         self.executors: dict[str, Executor] = {}
         self.by_session: dict[str, Executor] = {}
-        self.active: Bridge | None = None
+        # Oldest first. An unfinished start/stop still owns a slot until reaped.
+        self._residents: OrderedDict[Bridge, bool] = OrderedDict()
         self.lock = asyncio.Lock()
         self.ready = False
 
@@ -119,19 +121,47 @@ class CaseRuntime:
     async def stop(self) -> None:
         async with self.lock:
             self.ready = False
-            if self.active is not None:
-                await self.active.stop()
-                self.active = None
+            failures = []
+            for bridge in tuple(self._residents):
+                try:
+                    await self._stop_bridge(bridge)
+                except Exception as exc:
+                    failures.append(exc)
+            if failures:
+                raise ExceptionGroup("case bridge shutdown failed", failures)
+
+    async def _stop_bridge(self, bridge: Bridge) -> None:
+        self._residents[bridge] = False
+        with anyio.CancelScope(shield=True):
+            await bridge.stop()
+            del self._residents[bridge]
+
+    def bridge_health(self) -> dict:
+        services = {}
+        for bridge, started in self._residents.items():
+            for server, alive in bridge.alive().items():
+                services[server] = services.get(server, True) and started and alive
+        return {"started": any(self._residents.values()), "servers_alive": services,
+                "resident_cases": sum(self._residents.values()),
+                "max_resident_cases": self.config.product.max_resident_cases}
 
     async def _activate(self, bridge: Bridge) -> None:
         # Called only after P1/S0 and repeat/cache checks, inside the executor
         # transaction and runtime lock. Constructor/start errors enter its ledger.
-        if self.active is not bridge:
-            if self.active is not None:
-                await self.active.stop()
-                self.active = None
+        if self._residents.get(bridge):
+            self._residents.move_to_end(bridge)
+            return
+        if bridge in self._residents:
+            await self._stop_bridge(bridge)
+        elif len(self._residents) >= self.config.product.max_resident_cases:
+            await self._stop_bridge(next(iter(self._residents)))
+        self._residents[bridge] = False
+        try:
             await bridge.start()
-            self.active = bridge
+        except BaseException:
+            await self._stop_bridge(bridge)
+            raise
+        self._residents[bridge] = True
 
     async def handle_call(self, alias: str, arguments: dict) -> dict:
         public_alias = alias if re.fullmatch(r"[A-Za-z0-9_]{1,128}", alias) else "unknown"
@@ -141,6 +171,8 @@ class CaseRuntime:
         # including file publication; a case switch cannot interrupt a commit.
         async with self.lock:
             with anyio.CancelScope(shield=True):
+                if not self.ready:
+                    return observation_error(public_alias, 0, make_error("E-10", "case runtime unavailable"), failed=True)
                 if alias == "task_open":
                     if not validate_args(arguments, self.gateway_schemas[alias]):
                         return observation_error(alias, 0, make_error("E-01", "invalid case open request"))

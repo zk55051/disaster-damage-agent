@@ -14,6 +14,7 @@ contracts: ${DDA_PRODUCT_CONTRACTS:-../prep/N06/dev_scalar19_v2/contracts/tool_c
 whitelist: ${DDA_PRODUCT_WHITELIST:-configs/tool_whitelist.json}
 product:
   client: local_runner
+  max_resident_cases: 2
   registry_root: ${DDA_PRODUCT_REGISTRY:-../prep/N08/cases}
   runtime_root: ${DDA_PRODUCT_RUNTIME:-../prep/N08/runtime}
 mcp:

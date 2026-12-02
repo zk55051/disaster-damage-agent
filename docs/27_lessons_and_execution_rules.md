@@ -60,6 +60,8 @@
 
 依据：[T02](codex_reports/T02.md)、[T06](codex_reports/T06.md)、[T12](codex_reports/T12.md)、[T16](codex_reports/T16.md)、[N01](codex_reports/N01.md)、[N02 CPU](codex_reports/N02_cpu_v2.md)、[标量来源](codex_reports/N02_scalar_provenance.md)、[图表](codex_reports/N02_chart_v2.md)。
 
+N14c 的发送前检查一度将可用内存低于 1 GB 直接标为不可发送。本窗冻结条件要求记录真实字节数并在低于门槛时先提醒用户关闭无关程序。以后遇到同一约定，逐题关联提醒与发送前复测的两个读数；发送时间、实际发现及 401、预算和截止时刻继续独立核验。遇到一项检查过期，只重做该项预检。[冻结的当窗条件](platform_eval/n14c_protocol.md#当窗条件) · [低内存采样及提醒](../../prep/N14/D/n14c-window/ram-user-notice-R02a846bf69c.json) · [该题实际发送及复测](../../prep/N14/D/n14c-window/R02a-action.json)
+
 **N15 开源数据实测。**
 
 - 水城在 rasterio 1.4.4 注册 COG 读取器时，GDAL 以单参数调用 opener 检查文件大小，最初的回调强制要求第二个 mode 参数，触发 OpenerRegistrationError。以后按实际注册和读取签名实现默认读模式，并核 206、Content-Range、实际字节与 SHA。该修复在本轮 12 段 GLO-30 和最终 14 波段 GeoTIFF 完成验证。[读取器](../../prep/N15/scripts/stack_shuicheng.py) · [分块回执](../../prep/N15/B/input_manifest_dem.json) · [栈核验](../../prep/N15/B/stack_receipt.json)

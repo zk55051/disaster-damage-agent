@@ -56,6 +56,8 @@ N14b 的产品网关支持同时保留最近使用的两个案例服务组，两
 
 关窗时应用草稿已还原至 N13 方案 A 的提示词、模型和技能。既有实例状态正常，正式网页沿用已发布版本 `1796163242822`。本机隧道、网关及两组原生服务均已回收。[云端回退及正式版本](../../prep/N14/D/n14b-window/cloud-rollback-and-channel.json) · [本机回收核验](../../prep/N14/D/n14b-window/local-close-verification.json)
 
+N14c 草稿的成功路径将「生成正文」节点的 `report_text` 同时绑定到结束节点的输入 `result` 和字符串输出 `report_text`。指定回复模板继续使用 `{{result}}`。按平台说明，输出参数组成供调用方读取的 JSON，直接绑定工作流的单智能体会用模型总结。开案、分割、统计、提交、返回五个异常出口各抛出阶段错误并中断当前分支，这五条路径此前没有生成成功正文。草稿保存时尚未发布，父应用能否收到正文或阶段错误文案仍待同次运行取证。[结束节点草稿与异常出口](../../prep/N14/D/n14c-offline/draft-end-output.json) · [平台结束节点说明](https://support.huaweicloud.com/lowcode-agentarts/end_node.html)
+
 网关用 `X-DDA-Tool-View` 为工作流专用资产 `N14-Workflow-MCP` 提供单独的工具发现描述。五项工具中有两个可选字段在默认描述中使用「具体类型或 null」。本轮离线读回的工作流描述将 `ras_vectorize.pixel_size_m` 列为 number、`ras_area.classes` 列为整数数组。两字段均可省略，默认描述的 6,162 字节与旧窗快照完全一致。本轮改绑窗口在同步前已从七个统计节点读回全部 28 处引用。三个矢量化节点使用专用资产，四个面积节点均使用 `N03-Project-MCP`。控制台同步专用资产首次收到 401，同窗交接凭据后工具发现成功。四个面积节点已从 N03 画布节点换为 N14 节点，原 N03 资产保留。重新打开草稿后共 27 个节点、46 条边；四个面积面板的 classes 下拉均显示可选 `Array<Integer>`。三个矢量化和四个面积节点的 28 处输入、四个面积节点的 12 条关联边和 14 项下游引用均已重新读回。[五工具默认描述](../../prep/N14/D/window-retest/tool-definitions.json) · [本轮工作流专用描述及逐字节核对](../../prep/N14/D/area-retest/offline-discovery.json) · [同步前七个节点的资产及绑定](../../prep/N14/D/area-retest/pre-sync-bindings.json) · [重载后逐项回执](../../prep/N14/D/area-retest/post-sync-draft-readback.json)
 
 正式网页负责提问与工具编排。原始影像、GPU 推理、账本和报告服务位于研判工作站，报告通过该工作站的回环 HTTP 地址打开。阶段 C 的本机对话直接接入同一产品网关。[实现与验收记录](codex_reports/N08.md)

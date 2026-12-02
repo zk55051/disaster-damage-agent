@@ -60,8 +60,6 @@
 
 依据：[T02](codex_reports/T02.md)、[T06](codex_reports/T06.md)、[T12](codex_reports/T12.md)、[T16](codex_reports/T16.md)、[N01](codex_reports/N01.md)、[N02 CPU](codex_reports/N02_cpu_v2.md)、[标量来源](codex_reports/N02_scalar_provenance.md)、[图表](codex_reports/N02_chart_v2.md)。
 
-N14c 的发送前检查一度将可用内存低于 1 GB 直接标为不可发送。本窗冻结条件要求记录真实字节数并在低于门槛时先提醒用户关闭无关程序。以后遇到同一约定，逐题关联提醒与发送前复测的两个读数；发送时间、实际发现及 401、预算和截止时刻继续独立核验。遇到一项检查过期，只重做该项预检。[冻结的当窗条件](platform_eval/n14c_protocol.md#当窗条件) · [低内存采样及提醒](../../prep/N14/D/n14c-window/ram-user-notice-R02a846bf69c.json) · [该题实际发送及复测](../../prep/N14/D/n14c-window/R02a-action.json)
-
 **N15 开源数据实测。**
 
 - 水城在 rasterio 1.4.4 注册 COG 读取器时，GDAL 以单参数调用 opener 检查文件大小，最初的回调强制要求第二个 mode 参数，触发 OpenerRegistrationError。以后按实际注册和读取签名实现默认读模式，并核 206、Content-Range、实际字节与 SHA。该修复在本轮 12 段 GLO-30 和最终 14 波段 GeoTIFF 完成验证。[读取器](../../prep/N15/scripts/stack_shuicheng.py) · [分块回执](../../prep/N15/B/input_manifest_dem.json) · [栈核验](../../prep/N15/B/stack_receipt.json)
@@ -303,6 +301,10 @@ N14 两个控制台案例均首次受理并交付。正式网页两题均见进�
 9. **开窗期间笔记本全程接电、保持开盖。** N13 录制 Santa Rosa 时，主机因合盖待机 403.297 秒，恢复后 0.766 秒即记录 E-11，当次分割尚未执行。从预热、控制台调试到正式网页验收、录制和关窗都须保持工作站清醒。若出现中断，按 §7.10 将系统电源事件与同次请求、账本时间对齐，再判定失败环节。[电源事件和分割账本](../../prep/N14/A/e11_forensics.json) · [工作站与开窗条件](platform_eval/n14_protocol.md#开窗与观测)
 
 依据：[N03](codex_reports/N03.md)、[N04](codex_reports/N04.md)、[发布排查手册](26_publish_bisect.md)、[云端交接](codex_reports/N02_cloud_product_handoff.md)。
+
+N14c 的发送前检查一度将可用内存低于 1 GB 直接标为不可发送。本窗冻结条件要求记录真实字节数并在低于门槛时先提醒用户关闭无关程序。以后遇到同一约定，逐题关联提醒与发送前复测的两个读数；发送时间、实际发现及 401、预算和截止时刻继续独立核验。遇到一项检查过期，只重做该项预检。[冻结的当窗条件](platform_eval/n14c_protocol.md#当窗条件) · [低内存采样及提醒](../../prep/N14/D/n14c-window/ram-user-notice-R02a846bf69c.json) · [该题实际发送及复测](../../prep/N14/D/n14c-window/R02a-action.json)
+
+**本地自动关停与云端回退分别交接。** N14c 五次正式和三次辅助请求均已结束，随后操作中断。本机在期限内停隧道、停网关并清除凭据，网页归零、换链和正式实例读回却延至期限后。今后在最后一道辅助题完成后立即依验收结果固定或回退应用，核网页版本、每日额度、租户范围及换发地址，并核正式实例。在中断后按自动关停回执独立确认覆盖范围，再补云端未完成项。云端控制台收尾期间保持已关闭的网关和隧道停用。[本机关停](../../prep/N14/D/n14c-window/shutdown.json) · [云端回退及最终时间](../../prep/N14/D/n14c-window/cloud-rollback-and-channel.json)
 
 **N15 开源数据实测。**
 

@@ -44,6 +44,8 @@
 7. **启动隔离用新进程。** 全套 pytest 可能已导入 eval/gold，真实 app selfcheck 在干净子进程验证；不能清空 `sys.modules` 假造隔离。DORA CPU 对照只在测试子进程设置 checkout 的 PYTHONPATH、合成 DORA_DATA、禁写 bytecode，不改用户永久环境。
 8. **先看机器可读判据。** doctor 退出 0、health HTTP 200、smoke CLI 成功均不等于所有门槛通过；读取 JSON 的真布尔 ok、warnings、gates、stage1_pass 和 null/unverified。未运行、缺采样、缺外部证据不能写 PASS。
 
+   **录屏器须从开始采集验到逐帧回放。** N14d 的第一轮 Edge 双镜头设备检查只走到录制器首页，等候视频超时。随后在 Chrome 的临时配置里共用一个合成画面来源，实际录制并分别保存两段 WebM。首次各解码 25 帧；修正刷新遮盖区域会覆盖录制状态提示的问题后，最终版本各解码 28 帧。每帧均保留公开文字，移动标识和换行遮盖区均不可见。以后先用无凭据测试画面核对开始、停止、原片和解码，再在正式页核对实际选中的标签及当前画面。设备检查的片段与正式业务尝试分别归档。[同源切镜与回放](../../prep/N14/D/n14d-recording/capture-ui-selftest-20261202T103209687652Z.json) · [逐帧遮盖检查](../../prep/N14/D/n14d-recording/capture-selftest-20261202T100021599543Z.json)
+
 9. **按各阶段原协议写受理条件和停测条件。** N14 的 B 初版判定程序误用了 A 的首次提交门槛。B 要求报告最终受理且七项正确，首次结果另列。以后逐阶段核对初次、终态与数据完整性的口径，用首拒后成功、无回执和回执缺字段回放。保留每次失败及后续独立题，鉴权或预算触发停测时按原控制条件收束。[N14 分阶段规则与七题调度回放](../../prep/N14/B/decision_replay.json)
 
 依据：[测试规则](../tests/AGENTS.md)、[T00](codex_reports/T00.md)、[T06](codex_reports/T06.md)、[T10](codex_reports/T10.md)、[T18](codex_reports/T18.md)、[N02 CPU](codex_reports/N02_cpu_v2.md)、[N02 坐标接续](codex_reports/N02_public_entry_and_coordinates.md)、[N04](codex_reports/N04.md)。
@@ -120,6 +122,8 @@
 11. **换案后按当次分割账本判定冷启动，按网页记录判断交付。** N14 正式 Santa Rosa 复用同案服务，热分割 HTTP 耗时 4.922 秒，网页交付。随后切到 Florence，冷分割 HTTP 耗时 62.328 秒，网页报错。同窗控制台 Santa Rosa 冷分割 HTTP 耗时 63.031 秒，从分割请求开始到下一业务请求开始共 65.626 秒，控制台仍交付。N13 方案 A 也曾在两次 Florence 冷启动后正式交付。以后记录上个案例、`cold_start`、缓存命中、锁等待、工具及 HTTP 起止。测量两次请求之间的等待应从上次 HTTP 响应结束算到下次请求开始。判断网页无输出多久还需浏览器逐段接收时间或平台追踪，现有样本无法确定正式渠道的超时阈值。[N14 四次调用与 N13 对照](../../prep/N14/D/cold-start-review/route-comparison.json) · [正式网页历史时序](platform_eval/n13_session_timing.md)
 
 12. **双案交替前，在同一个产品网关进程预热两个案例。** N14b 的双组实测中，模型在推理后留在主存，两个案例均已分割后，后续四次切案都复用了服务。以后先核 N15 已释放 GPU，再测整卡显存、系统可用主存及两组进程工作集；以真实 MCP 新会话、关闭结果缓存的六次交替调用验收热分割。网关上限设为 2，第三案进入时回收最久未使用的一组；进程重启后重新预热并核驻留。管理客户端在一次分割落盘后关闭会话时读超时；先核已有会话终态和所属进程，再决定是否重验，保留中断记录。未提交报告的预热会话经管理端主动收尾后，实测终态为 `aborted`、原因为 `done`。关闭请求使用新连接；若超时，只读核对归属本轮的会话及回放文件，再核成功分割和掩膜。Windows 上多个桌面进程会持有 WDDM 的 `C+G` 上下文，排查 N15 时需结合进程身份、任务、服务和监听表，身份未知的条目单列。采样频率、工具耗时、客户端往返与原始账本精度分别记录。[预热收尾和进程检查回放](../../prep/N14/D/n14b-window/offline-preopen-recheck.json) · [双组容量](../../prep/N14/D/n14b-local/capacity-20261202T015215Z/result.json) · [第一次收尾中断](../../prep/N14/D/n14b-local/verify-20261202T020238Z/result.json) · [独立六次交替](../../prep/N14/D/n14b-local/verify-20261202T020658Z/result.json)
+
+   **隔离运行时须保留可核验的 Git 来源。** N14d 首次私有预热在导出的代码目录中完成分割并写下掩膜，管理端关闭会话时收集不到项目提交和补丁状态，预热报错。改用同一项目提交及固定 DORA 提交的干净检出目录，环境采集回放通过，重新预热的 Florence 也正常收尾。以后隔离并发改动时，先从拟启动目录调用实际环境采集器，确认项目提交、DORA 提交和补丁状态可解析；启动失败要保留原进程与账本回执，再在原授权时段恢复。[原预热回执](../../prep/N14/D/n14d-recording/private-warmup-01/warmup-florence-result.json) · [同会话环境采集回放](../../prep/N14/D/n14d-recording/replay-provenance-recovery.json) · [更换检出目录后的同案预热](../../prep/N14/D/n14d-recording/warmup-florence-result.json)
 
 依据：[网关规则](../src/ddagent/gateway/AGENTS.md)、[T06](codex_reports/T06.md)、[T07](codex_reports/T07.md)、[T08](codex_reports/T08.md)、[T10](codex_reports/T10.md)、[T11](codex_reports/T11.md)、[T12](codex_reports/T12.md)、[标量来源](codex_reports/N02_scalar_provenance.md)。
 

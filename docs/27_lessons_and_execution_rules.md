@@ -52,6 +52,10 @@
 
 依据：[测试规则](../tests/AGENTS.md)、[T00](codex_reports/T00.md)、[T06](codex_reports/T06.md)、[T10](codex_reports/T10.md)、[T18](codex_reports/T18.md)、[N02 CPU](codex_reports/N02_cpu_v2.md)、[N02 坐标接续](codex_reports/N02_public_entry_and_coordinates.md)、[N04](codex_reports/N04.md)。
 
+**Windows 的 CPU 对照须确认实际设备。** N17 首次固定 DORA 合成对照将子进程的 `CUDA_VISIBLE_DEVICES` 设为空串，DORA 仍选中 CUDA。设备断言在模型运行前中止了该次测试。此机后续在导入 torch 与 DORA 前将子进程的值设为 `-1`，并保留实际设备为 CPU 的断言。改后原生掩膜、内存路径和磁盘路径通过同一组对照。[首次设备断言](../../prep/N17/B/probability-tests-01/results.xml) · [最终对照](../../prep/N17/B/probability-tests-04/results.xml)
+
+**全量回执缺少逐文件清单时，先核同源证据。** N17 B 的原始 JUnit 记录 2,341 项全部通过，Ruff 通过，回执中的测试前后总摘要相同，但归档只保存了测试前的逐文件清单。恢复时先核该清单的规范化 SHA-256 与原回执两个摘要，再核当前路径集合和 408 个文件的每个 SHA。三者一致后才恢复清单，并在 C、D 回执中标明复用 B 的执行时间、原件哈希及范围。保留 C 两次原始失败记录。最后一次失败出现在 `EnvironmentCollector.get` 采集来源信息时，历史日志无法逐项归因。该用例随后在 `D:\dda\pytest_tmp` 的新目录用原源码独立复测通过。记录本次定向结果时，单列测试数和非同步运行目录。[B 清单恢复](../../prep/N17/B/full-20261202T060815Z/source_reconstruction.json) · [C 原始回执](../../prep/N17/C/full-20261202T070604Z/acceptance.json) · [定向复测](../../prep/N17/C/provenance_targeted_recheck.json) · [D 复用回执](../../prep/N17/D/full-reused-B-20261202T060815Z/acceptance.json)
+
 ## 4. 外部接口与工具扩展
 
 1. **先读实际 API。** MCP、Starlette、OpenAI、httpx 等签名以已安装源码为准；平台 API 以真实脱敏 request/response/notes/Trace 为准。网页联调成功不能补出不存在的 IAM API 样例；缺样例时保留可配置/模拟能力并说明未完成，不能杜撰 batch/probe 已实现。
@@ -106,6 +110,8 @@
 依据：[T03](codex_reports/T03.md)、[T04](codex_reports/T04.md)、[T05](codex_reports/T05.md)、[T07](codex_reports/T07.md)、[T11](codex_reports/T11.md)、[T18](codex_reports/T18.md)、[N03](codex_reports/N03.md)、[N04](codex_reports/N04.md)。
 
 **案例登记要在实际运行账户下验收。** N10 在沙箱内用 CLI 登记成功，但桌面网关读取同一案例的 case.json 时得到 PermissionError。以服务账户从同一对原图另行登记、重核两个 SHA 和清单后，网关预检及三问均成功。登记会产生新案例编号，即使清单 SHA 相同也须把实际通过预检的编号传给后续问答和评测集。[N10 登记与预检](codex_reports/N10.md)
+
+**登记与复核表单须用真实浏览器提交。** N17 已配对的 Chromium 在回环登记页提交时，表单文档的 `no-referrer` 策略令 POST 携带 `Origin: null`，被同源检查拒绝。表单文档改用 `strict-origin`，继续精确核对源。浏览器提交真实水城影像后取得业务红灯，HTTP 422，登记数为零。验收须覆盖表单导航、配对 cookie、浏览器生成的 Origin 和最终业务状态。诊断只记录同源与否，不记录配对值或带签名的 URL。[原 403](../../prep/N17/B/upload_headers_403.json) · [修正后 422](../../prep/N17/B/upload_headers_422.json) · [登记回执](../../prep/N17/B/red_http.json)
 
 ## 7. 锁、事务、缓存与进程恢复
 

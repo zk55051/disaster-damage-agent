@@ -14,6 +14,10 @@ Codex 遇到实质规格歧义、错误或缺少外部信息时，在这里记�
 
 10:21 UTC 的首次启动中，Florence 已分割并生成掩膜，预热程序在管理端收尾时返回 `AdminError`。当时的 owner 随后停止网关并清除临时凭据，公网隧道尚未打开。在原会话目录上只读回放环境采集后，已定位到导出的代码目录缺 Git 来源信息，改用同一提交的完整检出目录可取得项目和 DORA 的版本。10:33 UTC，两案已在同一网关完成分割、关闭预热会话并保持同时驻留，解除录制的这一前置阻塞。该次启动没有业务模型调用。[初次预热](../../prep/N14/D/n14d-recording/private-warmup-01/warmup-florence-result.json) · [首次回收](../../prep/N14/D/n14d-recording/private-warmup-01/shutdown.json) · [同案来源信息回放](../../prep/N14/D/n14d-recording/replay-provenance-recovery.json) · [当窗锚点](../../prep/N14/D/n14d-recording/authorization.json) · [恢复后两案驻留](../../prep/N14/D/n14d-recording/warmup-result.json)
 
+## N17 · 分享网页附件到竞赛工具的绑定
+
+官方文档已确认网页分享支持上传、工作流开始节点可收文件、附件可由配置好的 MCP 或插件解析。现有竞赛工具接受已登记的案例或会话句柄。当前租户中，从分享页的一次真实附件上传到这些参数的绑定仍缺同次记录，后续如需现场展示该入口，须在另行授权的窗口验证。N17 本机演示采用登记后返回的案例编号。[官方资料与本轮核对](codex_reports/N17.md#agentarts-网页附件)
+
 ## N15b · 三地复测的数据可验证范围
 
 华容的原 N15 缺景记录对应 7 天灾后窗口。N15b 已在新窗口配对并实测，榕江 78 天无影像。剩余数据限制是华容两份 RTC 资产没有独立的叠掩分类、没有现场或盲绘边界；水城仍缺可配准的滑坡实测边界。因此两地的边界精度未测。人工勾画由赛事团队另行决定，封存的展示门槛结论已完成。日本正对照源 TIFF 未提供成像时间，此字段保留为空。[华容数据与配对](../../prep/N15b/C/acquisition.json) · [榕江过境](../../prep/N15b/C/pairing.json) · [正对照来源](../../prep/N15b/B/reference_manifest.json)

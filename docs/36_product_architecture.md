@@ -34,7 +34,12 @@ flowchart LR
         ledger -->|原始要素与掩膜| review
         review --> snapshot --> report
         accuracy --> report
-        upload --> registry
+        health["双期影像体检 · 分辨率、外观、疑似云雾"]
+        confidence["离线补算 · 固定 DORA 四类概率"]
+        upload --> health -->|绿灯或黄灯| registry
+        health -->|红灯| refusal["拒绝登记并给出原因"]
+        registry --> confidence
+        confidence -->|绑定输入、权重和代码的本案旁挂| report
         registry --> gateway
         gateway --> gpu --> stats
         gpu --> ledger
@@ -47,6 +52,8 @@ flowchart LR
     flow -.->|控制台实测完成开案、分割、七项统计和提交| gateway
     gateway -.->|两案均提交受理，控制台收到本次报告链接| flow
 ```
+
+登记网页和命令行共用体检判定。参考统计来自开发事件的双期光学影像。计算偏离时，同一瓦片的两期影像都从参考集中留出。报告按原案例身份读取独立体检记录和七项统计。单独的 CPU 补算命令载入模型，保存每个像元的最大类及其概率。报告 GET 将最大类与本次原生掩膜逐像元核对，再按原始矢量要素计算区域平均概率。打印视图、截图和 PDF 同时绑定体检、区域可信度、统计回执与复核快照。[N17 协议](../prompts/codex/N17_trust_check_and_region_confidence.md) · [可信度体检怎么看](kb/可信度体检怎么看.md)
 
 实线表示 N13 方案 A 与研判工作站的处理流程，虚线标出 N14 首次试测的模型和技能。MaaS 模型通过本机七题后，应用版本 `v20261201165757` 曾部署到既有实例 `n03-mcp-bisect`，网页渠道从 `1796110138667` 升至 `1796162347503`。正式网页第二题报错后已从历史卡恢复 N13 方案 A。关窗时渠道实读 `1796163242822`、限额 0、当前租户，正式应用的技能列表已移除 N14 工作流。[N14 部署核对](../../prep/N14/D/area-retest/deployment-and-web-channel.json) · [历史卡回退及最终渠道](../../prep/N14/D/area-retest/rollback-and-channel-closed.json)
 

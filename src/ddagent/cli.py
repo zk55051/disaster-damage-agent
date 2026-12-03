@@ -13,6 +13,7 @@ COMMAND_TASKS: dict[str, str] = {
     "case analyze": "N08",
     "case authorize-upload": "N08",
     "case authorize-review": "N09",
+    "case confidence": "N17",
     "schemas export": "T01",
     "contracts export": "T02",
     "data inventory": "T03",
@@ -80,8 +81,14 @@ def _register_arguments(parser: argparse.ArgumentParser, command: str) -> None:
         options["--gsd"]["type"] = float
         options.update({"--modality": {"choices": ["optical"], "default": "optical"},
                         "--source": {"default": "用户上传"}, "--dev-xbd": {"action": "store_true"},
+                        "--pre-date": {"help": "灾前影像日期 YYYY-MM-DD"},
+                        "--post-date": {"help": "灾后影像日期 YYYY-MM-DD"},
                         "--registry": {"help": "独立案例登记目录（默认读取 DDA_CASE_ROOT）"},
                         "--weights-root": {"help": "已校验的公开资源根（默认读取 DDA_CASE_WEIGHTS_ROOT）"}})
+    if command == "case confidence":
+        options.update({"--case-id": {"required": True}, "--registry": {},
+                        "--dora-root": {"default": "third_party/DORA"},
+                        "--mask": {"help": "用于逐像元核对的本案 DORA 原始掩膜"}})
     if command == "case analyze":
         options.update({key: {"required": True} for key in ("--case-id", "--question", "--gateway-url", "--llm-config")})
         options["--open-report"] = {"action": "store_true"}
@@ -285,6 +292,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         from ddagent.product.cases import CaseRegistry
 
         registry = args.registry or os.environ.get("DDA_CASE_ROOT")
+        if args.command == "confidence":
+            from ddagent.product.confidence import compute_case_confidence
+
+            if not registry:
+                print("请指定 --registry 或 DDA_CASE_ROOT。", file=sys.stderr)
+                return 1
+            try:
+                case = CaseRegistry(Path(registry)).open(args.case_id)
+                compute_case_confidence(case, dora_root=Path(args.dora_root),
+                                        mask_path=Path(args.mask) if args.mask else None)
+            except (OSError, ValueError, RuntimeError) as exc:
+                print(f"可信度补算失败：{exc}", file=sys.stderr)
+                return 1
+            print(canonical_json({"case_id": case.case_id, "confidence_cached": True}))
+            return 0
         weights = args.weights_root or os.environ.get("DDA_CASE_WEIGHTS_ROOT")
         if not registry or not weights:
             print("请指定 --registry 与 --weights-root，或在本机配置对应的环境变量。", file=sys.stderr)
@@ -292,7 +314,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         try:
             case = CaseRegistry(Path(registry), Path(weights)).create(
                 Path(args.pre), Path(args.post), gsd=args.gsd, name=args.name, modality=args.modality,
-                source=args.source, demo_xbd=args.dev_xbd)
+                source=args.source, demo_xbd=args.dev_xbd, pre_date=args.pre_date, post_date=args.post_date)
         except (OSError, ValueError, KeyError) as exc:
             print(str(exc) if isinstance(exc, ValueError) else "案例登记失败，请检查输入和资源权限。", file=sys.stderr)
             return 1

@@ -31,6 +31,16 @@ details{border-top:1px solid #bec8bc;margin:15px 0 0;padding:7px 0}summary{curso
 .stat-source{display:inline-block;vertical-align:baseline;margin:0;padding:0;border:0;font-size:.85em}.stat-source summary{font-weight:normal;cursor:pointer}.stat-source code{display:block}.files small{font-family:Consolas,monospace;color:#52675f;overflow-wrap:anywhere}.files code{overflow-wrap:anywhere;min-width:0}
 @media print{main:has(.region-summary) .method{break-before:page;margin-top:0}main:has(.region-summary) .scenes img{height:45mm}}
 .region-summary .meta{overflow-wrap:anywhere}
+.health{margin-top:16px;padding:10px 16px;border-left:5px solid #607368;background:#eff2ec}
+.health.green{border-color:#277252;background:#eaf4eb}.health.yellow{border-color:#a56c11;background:#fff3d9}.health.red{border-color:#a34035;background:#fbebe7}
+.health h2{margin:0 0 3px;font:700 19px/1.4 "Source Sans 3","Microsoft YaHei",sans-serif}
+.health details{margin:5px 0 0;font-size:13px}.health td,.health th{padding:4px 7px}
+.queue{margin:10px 0 15px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.queue article{border-top:2px solid #537565;padding:6px 0;break-inside:avoid}.queue h3{margin:2px 0}.queue .pair{display:grid;grid-template-columns:1fr 1fr;gap:3px}
+.queue img{width:100%;height:clamp(60px,7vw,96px);object-fit:contain;background:#263a32;display:block;image-rendering:pixelated}
+.queue figcaption{padding:1px 0;font-size:12px}.queue p{font-size:13px}.queue .meta{display:block}
+@media(max-width:780px){.queue{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{.health{margin-top:2mm;padding:2mm}.queue{gap:2mm;margin:2mm 0}.queue img{height:16mm}.queue p,.queue figcaption,.queue h3{font-size:7.5pt}.health h2{font-size:11pt}}
 </style></head>
 {% macro reference(stat) -%}
 {% set label = '步骤 ' ~ stat.ref.split('.')[0][2:] ~ ' · ' ~ ('面积回执' if stat.tool == 'ras.area' else '计数回执') %}
@@ -41,11 +51,13 @@ details{border-top:1px solid #bec8bc;margin:15px 0 0;padding:7px 0}summary{curso
 <p class="meta">案例 {{ r.case_id }}　·　{{ r.created_at }}（UTC）</p></div>
 {% if not printing %}<nav class="toolbar" aria-label="导出报告"><a href="{{ urls['report.pdf'] }}" download>下载 PDF</a><a href="{{ urls['screenshot.png'] }}" download>下载截图</a></nav>{% endif %}</header>
 {% if text_status %}<p class="status"><b>{{ "不支持" if text_status == "unsupported" else "需要补充信息" }}</b>　详见下方模型说明。</p>{% elif not r.complete %}<p class="status"><b>未完成</b>　{% if r.write_failed %}账本或产物写入失败。{% else %}本次会话缺少完整分级统计所需的工具回执。{% endif %}</p>{% endif %}
-<h2>双时相影像与损毁叠加</h2><div class="scenes">
-{% for key,label in [('pre_image','灾前影像'),('post_image','灾后影像'),('overlay','灾后影像 · 损毁叠加')] %}
-<figure>{% if key in images %}<img src="{{ images[key] }}" alt="{{ label }}">{% else %}<div class="missing-image">无已登记掩膜</div>{% endif %}<figcaption>{{ label }}</figcaption></figure>
-{% endfor %}</div>
-<div class="legend">掩膜图例　0 背景（透明）{% for code,en,zh in r.levels %}<span><i class="swatch c{{ code }}"></i>{{ code }} {{ zh }} / {{ en }}</span>{% endfor %}</div>
+{% set lamps={'green':'绿灯','yellow':'黄灯','red':'红灯'} %}
+<section class="health {{ health.status if health else '' }}"><h2>影像体检 · {{ lamps[health.status] if health else '未做体检' }}</h2>
+{% if health %}<p>{{ health.reasons|join(' ') }} {{ health.advice }}</p>
+{% if not printing %}<details><summary>查看两期影像的体检指标</summary>{% endif %}
+<table><thead><tr><th>影像</th><th>声明分辨率</th><th>外观偏离</th><th>疑似云雾（粗略指标）</th></tr></thead><tbody>
+{% for phase,label in [('pre','灾前'),('post','灾后')] %}<tr><th>{{ label }} {{ health.dates[phase] or '' }}</th>{% for item in ['resolution','appearance','cloud'] %}{% set rule=health.images[phase][item] %}<td>{{ lamps[rule.status] }} · {{ rule.reason }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+<p class="meta">{{ health.note }}</p>{% if not printing %}</details>{% endif %}{% endif %}</section>
 {% set total = r.measurements.get('total_damaged_area_m2') %}
 <div class="total"><div>总损毁面积 <span>（等级 2、3）</span></div><div>{% if total %}<strong class="number">{{ display_number(total.value) }}</strong> m²　{{ reference(total) }}{% else %}未计算{% endif %}</div></div>
 <table aria-label="逐级损毁统计"><thead><tr><th>模型等级</th><th>连通区域个数</th><th>像元估算面积（m²）</th></tr></thead><tbody>
@@ -54,6 +66,18 @@ details{border-top:1px solid #bec8bc;margin:15px 0 0;padding:7px 0}summary{curso
 <td>{% if stat %}<span class="number">{{ display_number(stat.value) }}</span>{{ reference(stat) }}{% else %}未计算<span class="ref">缺相应步骤或来源</span>{% endif %}</td>{% endfor %}
 </tr>{% endfor %}</tbody></table>
 <p class="meta">计数为逐级矢量化后的要素数，不能视为建筑栋数。面积按选中像元数 × GSD² 计算。</p>
+<section aria-label="优先复核区域"><h2>最该人工看的 5 处</h2>
+{% if priorities is none %}<p>可信度计算中</p>{% elif not priorities %}<p>本次掩膜中没有部分损毁或完全毁坏的区域。</p>{% else %}
+<p class="meta">按受损区域的可信度从低到高排列。黄色轮廓标出两期影像中的同一区域。</p>
+<div class="queue">{% for row in priorities %}<article><h3>{% if not printing %}<a href="{{ urls.review }}&amp;list=damaged&amp;region={{ row.key }}">{% endif %}{{ '部分损毁' if row.level==2 else '完全毁坏' }} #{{ row.index+1 }}{% if not printing %}</a>{% endif %}</h3>
+<div class="pair">{% for src,label in [(row.pre,'灾前'),(row.post,'灾后')] %}<figure><img src="{{ src }}" alt="{{ label }} · 区域 {{ row.key }}"><figcaption>{{ label }}</figcaption></figure>{% endfor %}</div>
+<p>可信度 <b>{{ '%.2f'|format(row.score) }} · {{ row.band }}</b><span class="meta">{{ '%.2f'|format(row.area) }} m²</span></p></article>{% endfor %}</div>{% endif %}
+<p class="meta">可信度是模型给自身判定的概率在区域内的平均值，不等于准确率。低、中、高档位未经校准。</p></section>
+<h2>双时相影像与损毁叠加</h2><div class="scenes">
+{% for key,label in [('pre_image','灾前影像'),('post_image','灾后影像'),('overlay','灾后影像 · 损毁叠加')] %}
+<figure>{% if key in images %}<img src="{{ images[key] }}" alt="{{ label }}">{% else %}<div class="missing-image">无已登记掩膜</div>{% endif %}<figcaption>{{ label }}</figcaption></figure>
+{% endfor %}</div>
+<div class="legend">掩膜图例　0 背景（透明）{% for code,en,zh in r.levels %}<span><i class="swatch c{{ code }}"></i>{{ code }} {{ zh }} / {{ en }}</span>{% endfor %}</div>
 {% if r.trips %}<h3>清运估算</h3><p>{{ r.trips.value }} 车次（{{ r.trips.ref }}）。深度 {{ r.trips.depth_m }} m、容量 {{ r.trips.capacity_m3 }} m³ 均来自提问。面积 {{ r.trips.area_ref }} → 体积 {{ r.trips.volume_ref }} → 车次向上取整。</p>{% endif %}
 {% if review %}
 <section class="region-summary" aria-label="人工复核"><h2>人工复核 · {{ review.status }}</h2>

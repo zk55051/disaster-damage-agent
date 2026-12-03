@@ -205,7 +205,8 @@ def build(store: SessionStore, session: Session, task: PublicTask, submission: S
 
 
 def render(report: dict, urls: dict[str, str], images: dict[str, str], receipt_sha: str, *, printing: bool,
-           review: dict | None = None, review_sha: str | None = None, accuracy: dict | None = None) -> str:
+           review: dict | None = None, review_sha: str | None = None, accuracy: dict | None = None,
+           health: dict | None = None, priorities: list[dict] | None = None) -> str:
     text_status = None
     if not report["write_failed"] and not report["measurements"] and not report["trips"]:
         text_status = model_reply_status(report["summary"].strip())
@@ -220,6 +221,7 @@ def render(report: dict, urls: dict[str, str], images: dict[str, str], receipt_s
         downloads[handle] = f"{label} {'GeoJSON' if extension == 'GEOJSON' else extension}"
     return TEMPLATE.render(r=report, urls=urls, images=images, receipt_sha=receipt_sha, printing=printing,
                            downloads=downloads, review=review, review_sha=review_sha, accuracy=accuracy,
+                           health=health, priorities=priorities,
                            demo_note=DEMO_NOTE, display_number=display_number, text_status=text_status)
 
 

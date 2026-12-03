@@ -90,7 +90,9 @@ def _write_new(path: Path, data: bytes) -> None:
         os.fsync(out.fileno())
 
 
-def _image(stream: BinaryIO, filename: str, dest: Path, role: str) -> tuple[str, tuple]:
+def _image(stream: BinaryIO, filename: str, dest: Path, role: str) -> tuple[str, tuple, dict]:
+    from ddagent.product.health import describe_rgb
+
     ext = _suffix(filename)
     data = stream.read(MAX_IMAGE_BYTES + 1)
     if not data or len(data) > MAX_IMAGE_BYTES:
@@ -117,7 +119,7 @@ def _image(stream: BinaryIO, filename: str, dest: Path, role: str) -> tuple[str,
                     raise ValueError("需使用单幅已配准的仿射网格")
                 if ds.count == 4 and not (ds.read(4) == 255).all():
                     raise ValueError("PNG 的 Alpha 必须全不透明")
-                ds.read((1, 2, 3))
+                observation = describe_rgb(ds.read((1, 2, 3)))
                 if not all(math.isfinite(v) for v in ds.transform) or ds.transform.is_degenerate:
                     raise ValueError("影像的仿射网格无效")
                 grid = (ds.width, ds.height, ds.crs, tuple(ds.transform))
@@ -130,7 +132,7 @@ def _image(stream: BinaryIO, filename: str, dest: Path, role: str) -> tuple[str,
         raise ValueError("影像无法完整解码") from exc
     leaf = role + ext
     _write_new(dest / leaf, data)
-    return leaf, grid
+    return leaf, grid, observation
 
 
 def _checkpoint(source: Path, target: Path) -> str:
@@ -206,20 +208,25 @@ class CaseRegistry:
         return RegisteredCase(public_root=public, **row)
 
     def create(self, pre: Path, post: Path, *, gsd: float, name: str, modality: str = "optical",
-               source: str = "用户上传", demo_xbd: bool = False) -> RegisteredCase:
+               source: str = "用户上传", demo_xbd: bool = False,
+               pre_date: str | None = None, post_date: str | None = None) -> RegisteredCase:
         pre, post = _local_path(pre), _local_path(post)
         if not all(path.is_file() for path in (pre, post)):
             raise ValueError("需提供两份常规影像文件")
         with pre.open("rb") as before, post.open("rb") as after:
             return self.create_files(before, pre.name, after, post.name, gsd=gsd, name=name,
-                                     modality=modality, source=source, demo_xbd=demo_xbd)
+                                     modality=modality, source=source, demo_xbd=demo_xbd,
+                                     pre_date=pre_date, post_date=post_date)
 
     def create_files(self, pre: BinaryIO, pre_name: str, post: BinaryIO, post_name: str, *,
                      gsd: float, name: str, modality: str = "optical", source: str = "用户上传",
-                     demo_xbd: bool = False) -> RegisteredCase:
+                     demo_xbd: bool = False, pre_date: str | None = None,
+                     post_date: str | None = None) -> RegisteredCase:
+        from ddagent.product.health import SIDECAR, HealthRejected, assess
+
         name, source = _text(name, 100), _text(source, 512)
-        if modality != "optical" or type(gsd) not in (int, float) or not math.isfinite(gsd) or gsd <= 0:
-            raise ValueError("光学影像须声明有限正数 GSD（米/像元）")
+        if modality != "optical" or type(gsd) not in (int, float) or not math.isfinite(gsd):
+            raise ValueError("光学影像须声明有限数值 GSD（米/像元）")
         if type(demo_xbd) is not bool:
             raise ValueError("演示来源标记无效")
         if self.weights_root is None:
@@ -235,10 +242,13 @@ class CaseRegistry:
             images = public / "images"
             images.mkdir(parents=True)
             (public / "checkpoints").mkdir()
-            pre_leaf, pre_grid = _image(pre, pre_name, images, "pre")
-            post_leaf, post_grid = _image(post, post_name, images, "post")
+            pre_leaf, pre_grid, before = _image(pre, pre_name, images, "pre")
+            post_leaf, post_grid, after = _image(post, post_name, images, "post")
             if pre_grid != post_grid:
                 raise ValueError("两期影像尺寸、CRS 或仿射网格不一致")
+            card = assess(before, after, gsd, pre_date, post_date)
+            if card["status"] == "red":
+                raise HealthRejected(card)
             weight_sha = _checkpoint(self.weights_root, public / "checkpoints" / WEIGHT)
             manifest = _manifest(public)
             identity = sha256_text(canonical_json(manifest))
@@ -249,5 +259,6 @@ class CaseRegistry:
                        pre_rel=pre_leaf, post_rel=post_leaf, manifest_sha256=identity,
                        weight_sha256=weight_sha, demo_xbd=demo_xbd)
             _write_new(stage / "case.json", json_bytes(row))
+            _write_new(stage / SIDECAR, json_bytes(dict(card, case_id=case_id, manifest_sha256=identity)))
             replace(stage, dest)
         return RegisteredCase(public_root=dest / "public", **row)

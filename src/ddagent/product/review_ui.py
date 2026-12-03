@@ -13,6 +13,7 @@ from ddagent.data.io import json_bytes
 from ddagent.gateway.evidence import signed_url
 from ddagent.hashing import sha256_bytes
 from ddagent.ops.redact import redact
+from ddagent.product.confidence import confidence_band
 from ddagent.product.report import TEMPLATE, _bound_file
 from ddagent.product.review import DECISIONS, LEVEL_NAMES, Conflict, append_review
 from ddagent.product.upload import _admin, loopback_origin
@@ -21,7 +22,9 @@ COOKIE = "ddagent_region_pair"
 TEMPLATE_REVIEW = TEMPLATE.environment.get_template("region_review.html.j2")
 HEADERS = {
     "Cache-Control": "no-store",
-    "Referrer-Policy": "no-referrer",
+    # Chromium uses the referrer policy for Origin on ordinary form navigation.
+    # Send just the origin; the signed report path must never enter the referrer.
+    "Referrer-Policy": "strict-origin",
     "X-Content-Type-Options": "nosniff",
     "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; "
     "form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
@@ -76,7 +79,7 @@ class ReviewBrowser:
             self.pairs[key] = pair
             return key, pair
 
-    def page(self, request, config, store, session, report, inventory, state, latest):
+    def page(self, request, config, store, session, report, inventory, state, latest, scores=None):
         token = session.session
         prefix = f"/reports/{token}"
         exp = int(request.query_params["exp"])
@@ -88,6 +91,8 @@ class ReviewBrowser:
             origin=loopback_origin(request),
             names=LEVEL_NAMES,
             decisions=DECISIONS,
+            scores=scores,
+            band=confidence_band,
         )
         key, pair = self.find(request, token, create=True)
         if not pair:
@@ -98,13 +103,10 @@ class ReviewBrowser:
                 COOKIE, pair.cookie, path=prefix + "/", max_age=1800, httponly=True, samesite="strict"
             )
             return response
-        scope = request.query_params.get("list", "damaged")
+        scope = request.query_params.get("list", "all" if scores is not None else "damaged")
         if scope not in {"damaged", "all"}:
             raise ValueError("invalid filter")
-        regions = sorted(
-            (r for r in inventory.regions.values() if scope == "all" or r["level"] >= 2),
-            key=lambda r: (-r["pixels"], r["serial"]),
-        )
+        regions = inventory.ordered(scope, scores)
         selected = request.query_params.get("region", regions[0]["key"] if regions else "")
         if selected and selected not in {r["key"] for r in regions}:
             raise ValueError("region outside the selected list")

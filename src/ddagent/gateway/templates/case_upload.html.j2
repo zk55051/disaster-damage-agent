@@ -10,10 +10,25 @@ label{display:block;font-weight:600}input,select{width:100%;padding:10px;margin-
 .fields{margin:22px 0}.check{font-weight:normal}.check input{width:auto}.grant{margin:22px 0;padding:12px 0;border-block:1px solid var(--border)}code{font-family:"IBM Plex Mono",Consolas,monospace;overflow-wrap:anywhere}
 button{padding:11px 26px;border:1px solid var(--ink);background:var(--accent);color:var(--ink);font:600 16px inherit;cursor:pointer}button:hover,button:focus-visible{background:#d5e573}
 small{font-weight:normal}.result{border-left:4px solid #789345;padding:12px 18px}.result code{font-size:1.12em}@media(max-width:640px){main{margin-top:26px}.pair,.fields{grid-template-columns:1fr}}
+.health{padding:20px 24px;border-top:5px solid var(--signal);background:#fffef9}.red{--signal:#a32c22}.yellow{--signal:#92620a}.green{--signal:#36634a}
+.health h2{margin:0 0 4px;color:var(--signal)}.health h3{font-size:1.1em;margin-bottom:4px}.health dl{margin:0}.health dt{font-weight:650}
+.health dd{margin:0 0 .55em}.health .readings{display:grid;grid-template-columns:1fr 1fr;gap:24px}.health .lamp{color:var(--signal);font-weight:bold}
+@media(max-width:640px){.health .readings{grid-template-columns:1fr;gap:4px}}
 </style></head><body><header>DORA · 灾损核查</header><main>
+{% macro results() -%}
+<section class="health {{ card.status }}"><h2>影像体检 · {{ lamps[card.status] }}</h2><p>{{ card.advice }}</p>
+<div class="readings">{% for role, phase in [('pre','灾前'),('post','灾后')] %}<section><h3>{{ phase }}影像</h3>
+<small>{{ card.dates[role] or '日期未声明' }}</small><dl>{% for key, title in [('resolution','分辨率'),('appearance','外观偏离'),('cloud','疑似云雾')] %}
+{% set item=card.images[role][key] %}<dt>{{ title }} · <span class="lamp {{ item.status }}">{{ lamps[item.status] }}</span></dt><dd>{{ item.reason }}</dd>
+{% endfor %}</dl></section>{% endfor %}</div>
+{% if card.dates.pre and card.dates.post and card.dates.post < card.dates.pre %}<p>灾后日期早于灾前日期，请检查影像顺序和声明日期。</p>{% endif %}
+<small>{{ card.note }}</small></section>
+{%- endmacro %}
 {% if case %}
 <h1>案例已登记</h1><p>{{ case.name }}</p><div class="result">案例编号<br><code>{{ case.case_id }}</code></div>
-<p>复制编号，在产品对话中输入「分析案例 {{ case.case_id }}，出灾损报告」。</p><a href="/cases/new">登记另一组影像</a>
+<p>复制编号，在产品对话中输入「分析案例 {{ case.case_id }}，出灾损报告」。</p>{{ results() }}<a href="/cases/new">登记另一组影像</a>
+{% elif card %}
+<h1>影像未通过登记</h1><p>{{ name }} · 红灯拒绝登记</p>{{ results() }}<p><a href="/cases/new">重新选择影像</a></p>
 {% else %}
 <h1>登记灾前与灾后影像</h1><p>选择同一区域的两期光学影像。支持 8 位 RGB 的 PNG 和 GeoTIFF，单幅不超过 32 MiB、每边不超过 4096 像素。</p>
 <form method="post" action="/cases" enctype="multipart/form-data">
@@ -22,7 +37,9 @@ small{font-weight:normal}.result{border-left:4px solid #789345;padding:12px 18px
 <div class="fields"><label>案例名称<input name="name" maxlength="100" required></label>
 <label>像元地面尺寸 <small>GSD 声明值 · 米/像元</small><input name="gsd" type="number" min="0" step="any" required></label>
 <label>影像来源或许可署名<input name="source" maxlength="512" required></label>
-<label>影像模态<select name="modality"><option value="optical">光学 RGB</option></select></label></div>
+<label>影像模态<select name="modality"><option value="optical">光学 RGB</option></select></label>
+<label>灾前日期 <small>选填</small><input name="pre_date" type="date"></label>
+<label>灾后日期 <small>选填</small><input name="post_date" type="date"></label></div>
 <label class="check"><input name="aligned" type="checkbox" value="yes" required> 我已核对灾前、灾后顺序，确认两期影像已配准。</label>
 <div class="grant"><strong>本机上传授权</strong><p>在网关的受保护终端执行以下命令，为此页授权一次上传。配对编号十分钟有效。</p>
 <code>ddagent case authorize-upload --gateway-url {{ origin }} --pair {{ pair }}</code></div>

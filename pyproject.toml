@@ -47,7 +47,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "ddagent.gateway" = ["templates/*.j2"]
-"ddagent.product" = ["assets/xbd_seg_accuracy.json"]
+"ddagent.product" = ["assets/xbd_seg_accuracy.json", "assets/xbd_health_reference.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

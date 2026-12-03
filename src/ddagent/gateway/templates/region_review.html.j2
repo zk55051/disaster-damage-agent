@@ -15,9 +15,10 @@ input,button{font:inherit}input[type=text]{width:100%;padding:.48rem;border:1px 
 {% if pair_key %}<section class="pair"><h2>授权本机浏览器</h2><p>在持有本机管理凭据的终端执行以下命令，随后刷新此页。</p>
 <code>ddagent case authorize-review --gateway-url {{ origin }} --pair {{ pair_key }}</code><p><a href="{{ review_url }}">刷新配对状态</a></p></section>
 {% else %}<div class="layout"><aside><h2>原始区域</h2><nav><a href="{{ review_url }}&amp;list=damaged">受损清单</a><a href="{{ review_url }}&amp;list=all">含完好区域</a></nav>
-<small>共 {{ regions|length }} 处，按原面积降序</small><ol>{% for r in regions %}<li><a href="{{ review_url }}&amp;list={{ scope }}&amp;region={{ r.key }}" {% if region and r.key==region.key %}aria-current="true"{% endif %}>
-{{ names[r.level] }} #{{ r.index+1 }}　{{ '%.2f'|format(r.area) }} m²{% if r.key in latest %} · {{ decisions[latest[r.key].decision] }}{% endif %}</a></li>{% endfor %}</ol></aside>
+<small>共 {{ regions|length }} 处。{% if scores is not none %}可信度从低到高，同分时大区域优先。{% else %}可信度计算中，暂按原面积降序。{% endif %}</small><ol>{% for r in regions %}<li><a href="{{ review_url }}&amp;list={{ scope }}&amp;region={{ r.key }}" {% if region and r.key==region.key %}aria-current="true"{% endif %}>
+{{ names[r.level] }} #{{ r.index+1 }}　{{ '%.2f'|format(r.area) }} m²{% if scores is not none %}<br>可信度 {{ '%.2f'|format(scores[r.key]) }} · {{ band(scores[r.key]) }}{% endif %}{% if r.key in latest %} · {{ decisions[latest[r.key].decision] }}{% endif %}</a></li>{% endfor %}</ol></aside>
 <section>{% if region %}<h2>{{ names[region.level] }} #{{ region.index+1 }}　{{ '%.2f'|format(region.area) }} m²</h2>
+{% if scores is not none %}<p>模型可信度 <b>{{ '%.2f'|format(scores[region.key]) }} · {{ band(scores[region.key]) }}</b>。概率未经校准，不等于准确率。</p>{% endif %}
 <div class="frames">{% for key,label in [('pre_image','灾前'),('post_image','灾后')] %}<figure><img src="{{ images[key] }}" alt="{{ label }}影像与当前区域轮廓"><figcaption>{{ label }} · 黄色轮廓为同一原始区域</figcaption></figure>{% endfor %}</div>
 <form action="{{ review_url }}&amp;list={{ scope }}" method="post">{% for k,v in [('csrf',csrf),('source',source),('version',state.log_sha256),('region',region.key),('request_id',request_id)] %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
 {% set prev = latest.get(region.key) %}<fieldset><legend>本区域判定</legend>{% for key,label in decisions.items() %}<label><input type="radio" required name="decision" value="{{ key }}" {% if prev and prev.decision==key %}checked{% endif %}>{{ label }}</label>{% endfor %}</fieldset>

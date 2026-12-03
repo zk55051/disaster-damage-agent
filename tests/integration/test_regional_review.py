@@ -4,6 +4,7 @@ import asyncio
 import io
 import json
 import re
+import time
 from html import unescape
 from pathlib import Path
 from types import SimpleNamespace
@@ -13,32 +14,49 @@ import httpx
 import numpy as np
 import pytest
 from PIL import Image
-from rasterio.features import shapes
+from rasterio.features import geometry_mask, shapes
 from starlette.applications import Starlette
 
 from ddagent.config import load_gateway
 from ddagent.data.io import json_bytes
 from ddagent.gateway.evidence import signed_url
 from ddagent.hashing import sha256_bytes
-from ddagent.product import accuracy
+from ddagent.product import accuracy, confidence, health
+from ddagent.product.cases import WEIGHT
 from ddagent.product.report import LEVELS
 from ddagent.product.report_http import report_routes
+from tests.integration import test_case_residency as residency
 
 BASE = Path(__file__).resolve().parents[2]
 ORIGIN = "http://127.0.0.1"
+product_cases = residency.product_cases
 
 
-def synthetic(root, token, cfg, georeferenced=False):
+def synthetic(root, token, cfg, georeferenced=False, *, mask=None, with_case=False):
     root.mkdir()
     evidence = root / "evidence"
     evidence.mkdir()
-    mask = np.array([[1, 1, 2, 2], [0, 0, 0, 0], [3, 0, 0, 0]], dtype="uint8")
+    if mask is None:
+        mask = np.array([[1, 1, 2, 2], [0, 0, 0, 0], [3, 0, 0, 0]], dtype="uint8")
     source = root / "input.png"
     Image.fromarray(np.repeat(mask[:, :, None], 3, axis=2)).save(source)
     inputs = [
         SimpleNamespace(role=k, sha256=sha256_bytes(source.read_bytes()), abs_path=str(source))
         for k in ("pre_image", "post_image")
     ]
+    public = root
+    weight_sha = json.loads(accuracy.SUMMARY.read_bytes())["weight_sha256"]
+    if with_case:
+        public = root / "public"
+        (public / "images").mkdir(parents=True)
+        (public / "checkpoints").mkdir()
+        weight = public / "checkpoints" / WEIGHT
+        weight.write_bytes(b"synthetic review model")
+        weight_sha = sha256_bytes(weight.read_bytes())
+        for offset, entry in enumerate(inputs):
+            target = public / "images" / (entry.role + ".png")
+            Image.fromarray(np.repeat((mask + offset * 100)[:, :, None], 3, axis=2)).save(target)
+            entry.abs_path, entry.sha256 = str(target), sha256_bytes(target.read_bytes())
     measurements, files, downloads = {}, {}, {}
 
     def publish(name, data):
@@ -78,7 +96,8 @@ def synthetic(root, token, cfg, georeferenced=False):
         features = [
             {
                 "type": "Feature",
-                "properties": {"class": code, "pixel_count": int((mask == code).sum())},
+                "properties": {"class": code, "pixel_count": int(geometry_mask(
+                    [geom], out_shape=mask.shape, transform=transform, invert=True).sum())},
                 "geometry": geom,
             }
             for geom, _ in shapes(mask, mask=mask == code, transform=transform)
@@ -100,7 +119,7 @@ def synthetic(root, token, cfg, georeferenced=False):
     measurements["total_damaged_area_m2"] = {
         **measurements["level_2_area_m2"],
         "classes": [2, 3],
-        "value": 0.75,
+        "value": float(np.count_nonzero(mask >= 2) * .25),
     }
     registry = json.loads(accuracy.SUMMARY.read_bytes())
     case = "case-" + token
@@ -121,7 +140,7 @@ def synthetic(root, token, cfg, georeferenced=False):
         "trips": None,
         "summary": "",
         "audit": [],
-        "weight_sha256": registry["weight_sha256"],
+        "weight_sha256": weight_sha,
         "dora_commit": registry["dora_commit"],
     }
     publish("receipt.json", json_bytes(report))
@@ -132,14 +151,19 @@ def synthetic(root, token, cfg, georeferenced=False):
     session = SimpleNamespace(
         profile="base", group="DEMO", session=token, task_id=case + "_task0", state="closed"
     )
-    return SimpleNamespace(
+    store = SimpleNamespace(
         directory=lambda _: root,
         get=lambda _: session,
         locks={token: anyio.Lock()},
-        paths=SimpleNamespace(data_public=root),
+        paths=SimpleNamespace(data_public=public),
         inputs={token: inputs},
         submits={token: [SimpleNamespace(verdict="accepted")]},
     )
+    if with_case:
+        store.case = SimpleNamespace(public_root=public, case_id=case, weight_sha256=weight_sha,
+                                     manifest_sha256="synthetic-manifest", pre_rel="pre_image.png",
+                                     post_rel="post_image.png")
+    return store
 
 
 def form(text):
@@ -151,8 +175,6 @@ def form(text):
 
 @pytest.mark.anyio
 async def test_local_review_lifecycle(tmp_path, monkeypatch):
-    import time
-
     cfg = load_gateway(BASE / "configs/gateway.product.example.yaml")
     for key, value in (
         (cfg.auth.agent_token_env, "a"),
@@ -246,3 +268,117 @@ async def test_local_review_lifecycle(tmp_path, monkeypatch):
     assert len(journals) == 1 and len(journals[0].read_bytes().splitlines()) == 5
     cfg_routes = (BASE / "deploy/cloudflared/config.example.yml").read_text(encoding="utf-8")
     assert "^/(mcp|healthz|evidence|artifacts)" in cfg_routes and "http_status:404" in cfg_routes
+
+
+@pytest.mark.anyio
+async def test_report_and_review_follow_offline_health_and_probability_sidecars(tmp_path, monkeypatch):
+    from ddagent.product.fields import display_number
+
+    cfg = load_gateway(BASE / "configs/gateway.product.example.yaml")
+    for env, letter in ((cfg.auth.agent_token_env, "a"), (cfg.auth.admin_token_env, "b"),
+                        (cfg.auth.signing_secret_env, "c")):
+        monkeypatch.setenv(env, letter * 40)
+    token = "1" * 32
+    mask = np.array([[1, 0, 2, 2, 0, 3, 0, 2, 0, 3, 0, 2, 0, 3, 0, 2]], dtype=np.uint8)
+    root = tmp_path / "attempt"
+    store = synthetic(root, token, cfg, mask=mask, with_case=True)
+    app = Starlette(routes=report_routes(cfg, {token: store}.get))
+    expiry = int(time.time()) + 600
+    url = signed_url(cfg, "/reports/" + token, expiry)
+    receipt_url = signed_url(cfg, f"/reports/{token}/receipt.json", expiry)
+    review_url = signed_url(cfg, f"/reports/{token}/review", expiry)
+    print_url = signed_url(cfg, f"/reports/{token}/print", expiry)
+    receipt_bytes = (root / "evidence/receipt.json").read_bytes()
+    stats = json.loads(receipt_bytes)["measurements"]
+    ordered_keys = ["total_damaged_area_m2", *(f"level_{n}_{key}" for n in (1, 2, 3)
+                                               for key in ("count", "area_m2"))]
+    expected_seven = [display_number(stats[key]["value"]) for key in ordered_keys]
+
+    def pdf_link(page):
+        return unescape(re.search(r'href="([^"]+/report\.pdf\?[^"]+)"', page)[1])
+
+    def numbers(page):
+        return re.findall(r'class="number">([^<]+)', page)
+
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app, client=("127.0.0.1", 1234)),
+                                 base_url=ORIGIN) as client:
+        old_page = await client.get(url)
+        assert old_page.status_code == 200
+        assert "未做体检" in old_page.text and "可信度计算中" in old_page.text
+        assert numbers(old_page.text) == expected_seven
+        observation = dict(features=json.loads(health.REFERENCE.read_bytes())["median"],
+                           pixel_sha256="synthetic", cloud_fraction=.10)
+        card = health.assess(observation, observation, .5)
+        (root / health.SIDECAR).write_bytes(json_bytes(dict(
+            card, case_id=store.case.case_id, manifest_sha256=store.case.manifest_sha256)))
+        yellow = await client.get(url)
+        assert "影像体检 · 黄灯" in yellow.text and "疑似云雾占比 10.00%" in yellow.text
+        assert "优先人工复核" in yellow.text and "可信度计算中" in yellow.text
+        assert numbers(yellow.text) == expected_seven
+        assert pdf_link(old_page.text) != pdf_link(yellow.text)
+        assert (await client.get(pdf_link(old_page.text))).status_code == 409
+
+        columns = np.array([.5, 1, .625, .625, 1, .625, 1, .5625, 1, .75, 1, .875, 1, .9375, 1, .6875])
+        predictions = np.broadcast_to((1-columns)/3, (4, *mask.shape)).astype(np.float32)
+        predictions[mask[0], 0, np.arange(mask.size)] = columns
+        confidence.publish_probabilities(store.case, confidence.confidence_identity(store.case), predictions, "cpu")
+        final = await client.get(url)
+        printable = await client.get(print_url)
+        assert pdf_link(yellow.text) != pdf_link(final.text)
+        assert (await client.get(pdf_link(yellow.text))).status_code == 409
+        first_five = ["2-1", "2-0", "3-0", "2-3", "3-1"]
+        for page in (final, printable):
+            assert page.status_code == 200
+            assert numbers(page.text) == expected_seven
+            assert "未做体检" not in page.text and "可信度计算中" not in page.text
+            assert "不等于准确率" in page.text
+            assert re.findall(r'alt="灾前 · 区域 ([\d-]+)"', page.text) == first_five
+            assert re.findall(r'alt="灾后 · 区域 ([\d-]+)"', page.text) == first_five
+            images = re.findall(r'<img src="data:image/png;base64,([^"]+)"', page.text)
+            assert len(images) == 10 and all(x != y for x, y in zip(images[::2], images[1::2], strict=True))
+        downloaded = await client.get(receipt_url)
+        assert downloaded.content == receipt_bytes and downloaded.headers["X-Content-SHA256"] == sha256_bytes(receipt_bytes)
+
+        pairing = await client.get(review_url)
+        pair = re.search(r"--pair ([0-9a-f]{16})", pairing.text)[1]
+        assert (await client.post("/reviews/pair/" + pair, headers={"Authorization": "Bearer " + "b"*40})).is_success
+        page = await client.get(review_url)
+        assert page.status_code == 200 and "同分时大区域优先" in page.text
+        assert re.findall(r'list=all&amp;region=([\d-]+)', page.text) == ["1-0", *first_five, "2-2", "3-2"]
+        assert "0.50 · 低" in page.text and "0.75 · 中" in page.text and "0.94 · 高" in page.text
+        assert page.text.count("data:image/png;base64,") == 2
+
+
+@pytest.mark.anyio
+async def test_five_product_tools_operate_without_intake_or_confidence_computation(product_cases, monkeypatch):
+    runtime, (case, _, _) = product_cases
+    for env in (runtime.config.auth.admin_token_env, runtime.config.auth.agent_token_env,
+                runtime.config.auth.signing_secret_env):
+        monkeypatch.setenv(env, sha256_bytes(env.encode()))
+    # A malformed sidecar would fail a report GET. The frozen tool path must never consult it.
+    (case.public_root.parent / health.SIDECAR).write_bytes(b"invalid")
+    def forbidden(*args, **kwargs):
+        pytest.fail("a product tool executed an offline intake, cache or inference operation")
+    for module, names in ((health, ("assess", "describe_rgb", "read_health")),
+                          (confidence, ("compute_case_confidence", "load_region_confidence", "load_fixed_model"))):
+        for name in names:
+            monkeypatch.setattr(module, name, forbidden)
+    token = await residency.open_case(runtime, case)
+    segmented = await residency.segment(runtime, token)
+    assert segmented["status"] == "ok"
+    mask = segmented["result"]["mask_path"]
+    values, evidence = {}, {}
+    for classes in ([1], [2], [3], [2, 3]):
+        params = dict(session=token, mask_path=mask, classes=classes)
+        area = await runtime.handle_call("ras_area", dict(params, pixel_size_m=case.gsd_m))
+        assert area["status"] == "ok"
+        key = f"level_{classes[0]}_area_m2" if len(classes) == 1 else "total_damaged_area_m2"
+        values[key], evidence[key] = area["result"]["area_m2"], f"@s{area['step']}.area_m2"
+        if len(classes) == 1:
+            vector = await runtime.handle_call("ras_vectorize", params)
+            assert vector["status"] == "ok"
+            key = f"level_{classes[0]}_count"
+            values[key], evidence[key] = vector["result"]["count"], f"@s{vector['step']}.count"
+    submitted = await runtime.handle_call("task_submit_answer", dict(session=token, answer=values, evidence=evidence))
+    assert submitted["status"] == "ok" and submitted["result"]["verdict"] == "accepted"
+    assert len(values) == 7 and not (case.public_root.parent / "confidence").exists()

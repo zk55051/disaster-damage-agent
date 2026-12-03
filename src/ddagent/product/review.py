@@ -38,6 +38,12 @@ class Inventory:
     regions: dict
     grid: np.ndarray
 
+    def ordered(self, scope: str, scores: dict[str, float] | None) -> list[dict]:
+        regions = (r for r in self.regions.values() if scope == "all" or r["level"] in (2, 3))
+        return sorted(regions, key=lambda r: (
+            scores[r["key"]] if scores is not None else 0, -r["pixels"], r["serial"]
+        ))
+
     @classmethod
     def build(cls, report: dict, session: str, ledger_sha: str, receipt_sha: str, read_file):
         if not report["complete"]:

@@ -21,7 +21,9 @@ from ddagent.gateway.sessions import SessionStore
 from ddagent.hashing import sha256_bytes
 from ddagent.ledger import store as disk
 from ddagent.product.accuracy import verified_accuracy
-from ddagent.product.report import TEMPLATE_SHA, render
+from ddagent.product.confidence import confidence_band, load_region_confidence
+from ddagent.product.health import read_health
+from ddagent.product.report import TEMPLATE_SHA, _bound_file, render
 from ddagent.product.report_export import capture
 from ddagent.product.review import Conflict, Inventory, snapshot
 from ddagent.product.review_ui import PairingRequired, ReviewBrowser
@@ -142,7 +144,16 @@ def report_routes(
                         )
                         folder.mkdir(exist_ok=True)
                         accuracy = verified_accuracy(report)
-                        state = inventory = None
+                        case = getattr(store, "case", None)
+                        if case and (case.case_id != report["case_id"] or case.weight_sha256 != report["weight_sha256"]
+                                     or case.public_root != store.paths.data_public):
+                            raise ValueError("report and case registration differ")
+                        if case:
+                            for role, name in (("pre_image", case.pre_rel), ("post_image", case.post_rel)):
+                                _bound_file(case.public_root, str(case.public_root / "images" / name),
+                                            report["inputs"][role])
+                        health = read_health(case) if case else None
+                        state = inventory = scores = None
                         latest, digest = {}, None
                         if report["complete"]:
                             ledger = disk.child(attempt, "ledger.json").read_bytes()
@@ -160,6 +171,8 @@ def report_routes(
                                 functools.partial(_read, store, session, files),
                             )
                             state, digest, latest = snapshot(folder, inventory)
+                            if case:
+                                scores = load_region_confidence(case, inventory)
                         identity = sha256_bytes(
                             json_bytes(
                                 [
@@ -167,6 +180,7 @@ def report_routes(
                                     files["receipt.json"]["sha256"],
                                     digest,
                                     accuracy["sha256"] if accuracy else None,
+                                    health, scores,
                                 ]
                             )
                         )
@@ -182,7 +196,7 @@ def report_routes(
                             if writing:
                                 return browser.save(fields, folder, inventory, config, request, session)
                             return browser.page(
-                                request, config, store, session, report, inventory, state, latest
+                                request, config, store, session, report, inventory, state, latest, scores
                             )
                         if key == "review-summary.json":
                             if digest is None:
@@ -191,6 +205,24 @@ def report_routes(
                         if exporting:
                             return folder, identity
                         images = {role: urls[name] for role, name in report["pictures"].items()}
+                        priorities = None
+                        if scores is not None:
+                            sources = {
+                                entry.role: _bound_file(store.paths.data_public, entry.abs_path, entry.sha256)
+                                for entry in store.inputs[token] if entry.role in ("pre_image", "post_image")
+                                and entry.sha256 == report["inputs"][entry.role]
+                            }
+                            if set(sources) != {"pre_image", "post_image"}:
+                                raise ValueError("missing paired report images")
+                            priorities = []
+                            for region in inventory.ordered("damaged", scores)[:5]:
+                                region_key = region["key"]
+                                score = scores[region_key]
+                                priorities.append({
+                                    **region, "score": score, "band": confidence_band(score),
+                                    "pre": inventory.crop(region_key, sources["pre_image"]),
+                                    "post": inventory.crop(region_key, sources["post_image"]),
+                                })
                         html = render(
                             report,
                             urls,
@@ -200,6 +232,7 @@ def report_routes(
                             review=state,
                             review_sha=digest,
                             accuracy=accuracy,
+                            health=health, priorities=priorities,
                         )
                         return HTMLResponse(html, headers=HEADERS)
 

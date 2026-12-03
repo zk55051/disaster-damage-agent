@@ -17,6 +17,7 @@ from starlette.responses import HTMLResponse, JSONResponse, Response
 from starlette.routing import Route
 
 from ddagent.product.cases import MAX_IMAGE_BYTES, CaseRegistry
+from ddagent.product.health import LAMPS, HealthRejected, read_health
 
 MAX_REQUEST = 2 * MAX_IMAGE_BYTES + 32768
 COOKIE = "ddagent_case_pair"
@@ -97,7 +98,10 @@ def upload_routes(registry: CaseRegistry, admin_token: bytes) -> list[Route]:
         key = secrets.token_hex(8)
         pair = _Pair(secrets.token_urlsafe(32), time.monotonic() + 600)
         pairs[key] = pair
-        response = HTMLResponse(template.render(pair=key, origin=origin), headers=PRIVATE_HEADERS)
+        # Chromium uses the form document's referrer policy to serialize the
+        # Origin on POST. Keep the origin available for the exact same-origin check.
+        response = HTMLResponse(template.render(pair=key, origin=origin),
+                                headers={**PRIVATE_HEADERS, "Referrer-Policy": "strict-origin"})
         response.set_cookie(COOKIE, pair.cookie, path="/cases", httponly=True, samesite="strict", max_age=600)
         return response
 
@@ -141,11 +145,11 @@ def upload_routes(registry: CaseRegistry, admin_token: bytes) -> list[Route]:
                     raise _UploadLimit("上传内容过大")
                 yield chunk
 
-        parser = _LimitedForm(request.headers, chunks(), max_files=2, max_fields=5, max_part_size=1024)
+        parser = _LimitedForm(request.headers, chunks(), max_files=2, max_fields=7, max_part_size=1024)
         try:
             form = await parser.parse()
             keys = {"pre", "post", "name", "gsd", "source", "modality", "aligned"}
-            if set(form) != keys or len(form.multi_items()) != len(keys):
+            if not keys <= set(form) <= keys | {"pre_date", "post_date"} or len(form.multi_items()) != len(form):
                 return error("请完整填写表单，每栏仅提交一次", 400)
             pre, post = form["pre"], form["post"]
             if not isinstance(pre, UploadFile) or not isinstance(post, UploadFile) or form["aligned"] != "yes":
@@ -153,7 +157,14 @@ def upload_routes(registry: CaseRegistry, admin_token: bytes) -> list[Route]:
             gsd = float(form["gsd"])
             case = await anyio.to_thread.run_sync(partial(
                 registry.create_files, pre.file, pre.filename, post.file, post.filename, name=form["name"],
-                gsd=gsd, source=form["source"], modality=form["modality"]))
+                gsd=gsd, source=form["source"], modality=form["modality"], pre_date=form.get("pre_date"),
+                post_date=form.get("post_date")))
+            card = await anyio.to_thread.run_sync(read_health, case)
+        except HealthRejected as exc:
+            if "text/html" in request.headers.get("accept", ""):
+                return HTMLResponse(template.render(card=exc.card, lamps=LAMPS, name=form["name"]), status_code=422,
+                                    headers=PRIVATE_HEADERS)
+            return JSONResponse({"error": "红灯 · 拒绝登记", "health": exc.card}, status_code=422, headers=PRIVATE_HEADERS)
         except _UploadLimit:
             return error("上传内容过大", 413)
         except (MultiPartException, ClientDisconnect, ValueError, TypeError):
@@ -166,7 +177,7 @@ def upload_routes(registry: CaseRegistry, admin_token: bytes) -> list[Route]:
             for stream in parser._files_to_close_on_error:
                 stream.close()
         if "text/html" in request.headers.get("accept", ""):
-            return HTMLResponse(template.render(case=case), status_code=201, headers=PRIVATE_HEADERS)
+            return HTMLResponse(template.render(case=case, card=card, lamps=LAMPS), status_code=201, headers=PRIVATE_HEADERS)
         return JSONResponse({"case_id": case.case_id, "manifest_sha256": case.manifest_sha256},
                             status_code=201, headers=PRIVATE_HEADERS)
 

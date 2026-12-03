@@ -17,6 +17,7 @@ from ddagent.product.confidence import confidence_band
 from ddagent.product.report import TEMPLATE, _bound_file
 from ddagent.product.review import DECISIONS, LEVEL_NAMES, Conflict, append_review
 from ddagent.product.upload import _admin, loopback_origin
+from ddagent.product.workbench import embed_headers, owns_report
 
 COOKIE = "ddagent_region_pair"
 TEMPLATE_REVIEW = TEMPLATE.environment.get_template("region_review.html.j2")
@@ -38,6 +39,7 @@ class Pair:
     csrf: str
     until: float
     approved: bool = False
+    workbench: bool = False
 
 
 class PairingRequired(PermissionError):
@@ -69,13 +71,19 @@ class ReviewBrowser:
         with self.lock:
             self.expire()
             cookie = request.cookies.get(COOKIE, "").encode()
+            workbench = owns_report(request, token)
             for key, pair in self.pairs.items():
                 if pair.session == token and hmac.compare_digest(pair.cookie.encode(), cookie):
+                    if pair.workbench and not workbench:
+                        continue
+                    if workbench and not pair.approved:
+                        pair.approved, pair.workbench = True, True
                     return key, pair
             if not create or len(self.pairs) >= 128:
                 return None, None
             key = secrets.token_hex(8)
-            pair = Pair(token, secrets.token_urlsafe(32), secrets.token_hex(32), time.monotonic() + 1800)
+            pair = Pair(token, secrets.token_urlsafe(32), secrets.token_hex(32), time.monotonic() + 1800,
+                        approved=workbench, workbench=workbench)
             self.pairs[key] = pair
             return key, pair
 
@@ -119,7 +127,7 @@ class ReviewBrowser:
                     images[entry.role] = inventory.crop(selected, source)
             if len(images) != 2:
                 raise ValueError("paired inputs missing")
-        return HTMLResponse(
+        response = HTMLResponse(
             TEMPLATE_REVIEW.render(
                 **context,
                 pair_key=None,
@@ -133,13 +141,16 @@ class ReviewBrowser:
                 source=sha256_bytes(json_bytes(inventory.sources)),
                 request_id=secrets.token_hex(16),
             ),
-            headers=HEADERS,
+            headers=embed_headers(request, token, HEADERS),
         )
+        if not hmac.compare_digest(request.cookies.get(COOKIE, "").encode(), pair.cookie.encode()):
+            response.set_cookie(COOKIE, pair.cookie, path=prefix + "/", max_age=1800, httponly=True, samesite="strict")
+        return response
 
     async def form(self, request, session):
         origin = loopback_origin(request)
         _, pair = self.find(request, session.session)
-        if not pair or not pair.approved or request.headers.getlist("origin") != [origin]:
+        if not origin or not pair or not pair.approved or request.headers.getlist("origin") != [origin]:
             raise PairingRequired
         if request.headers.get("content-type", "").split(";")[0] != "application/x-www-form-urlencoded":
             raise ValueError("expected review form")

@@ -28,6 +28,7 @@ from ddagent.product.report_export import capture
 from ddagent.product.review import Conflict, Inventory, snapshot
 from ddagent.product.review_ui import PairingRequired, ReviewBrowser
 from ddagent.product.upload import loopback_origin
+from ddagent.product.workbench import embed_headers
 from ddagent.schemas.session import Session
 
 HEADERS = {
@@ -72,6 +73,15 @@ def _files(store: SessionStore, session: Session) -> dict:
     ):
         raise ValueError("未完成")
     return read_json(disk.child(directory, "evidence", "downloads.json"))
+
+
+def report_inventory(store, session, report, files) -> Inventory:
+    ledger = disk.child(store.directory(session), "ledger.json").read_bytes()
+    entries = {row["handle"]: row["sha256"] for row in json.loads(ledger)}
+    if any(entries.get(handle) != item["sha256"] for handle, item in report["files"].items()):
+        raise ValueError("report differs from source ledger")
+    return Inventory.build(report, session.session, sha256_bytes(ledger), files["receipt.json"]["sha256"],
+                           functools.partial(_read, store, session, files))
 
 
 def _download(key: str, data: bytes, inline: bool = False) -> Response:
@@ -156,20 +166,7 @@ def report_routes(
                         state = inventory = scores = None
                         latest, digest = {}, None
                         if report["complete"]:
-                            ledger = disk.child(attempt, "ledger.json").read_bytes()
-                            entries = {row["handle"]: row["sha256"] for row in json.loads(ledger)}
-                            if any(
-                                entries.get(handle) != item["sha256"]
-                                for handle, item in report["files"].items()
-                            ):
-                                raise ValueError("report differs from source ledger")
-                            inventory = Inventory.build(
-                                report,
-                                token,
-                                sha256_bytes(ledger),
-                                files["receipt.json"]["sha256"],
-                                functools.partial(_read, store, session, files),
-                            )
+                            inventory = report_inventory(store, session, report, files)
                             state, digest, latest = snapshot(folder, inventory)
                             if case:
                                 scores = load_region_confidence(case, inventory)
@@ -234,7 +231,7 @@ def report_routes(
                             accuracy=accuracy,
                             health=health, priorities=priorities,
                         )
-                        return HTMLResponse(html, headers=HEADERS)
+                        return HTMLResponse(html, headers=embed_headers(request, token, HEADERS))
 
                     result = await anyio.to_thread.run_sync(prepare)
                     if isinstance(result, Response):

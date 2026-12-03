@@ -22,12 +22,14 @@ from ddagent.ops.redact import redact
 from ddagent.product.report import routes as report_routes
 from ddagent.product.runtime import CaseRuntime
 from ddagent.product.upload import loopback_origin, upload_routes
+from ddagent.product.workbench import Workbench
 
 
 def create_product_app(config, paths, contracts, bridge) -> Starlette:
     _, admin = tokens(config.auth)
     signing_secret(config)
     runtime = CaseRuntime(config, paths, contracts, bridge)
+    workbench = Workbench(runtime, config, admin)
     server, manager = build_server(runtime)
 
     @asynccontextmanager
@@ -86,9 +88,10 @@ def create_product_app(config, paths, contracts, bridge) -> Starlette:
     routes = [Route("/healthz", health), Route("/mcp", MCPTransport(manager, config.mcp.transport),
               methods=["GET", "POST", "DELETE"]), *admin_routes(None, find_case_store=runtime.find_store),
               Route("/admin/sessions/{session}/case-question", question, methods=["POST"]),
-              *upload_routes(runtime.registry, admin), *report_routes(config, runtime.find_store)]
+              *workbench.routes(), *upload_routes(runtime.registry, admin), *report_routes(config, runtime.find_store)]
     app = Starlette(routes=routes, middleware=[Middleware(MCPTrace), Middleware(AuthMiddleware, config=config.auth)],
                     lifespan=lifespan)
     app.router.redirect_slashes = False
     app.state.executor, app.state.mcp_server, app.state.mcp_manager = runtime, server, manager
+    app.state.workbench = workbench
     return app

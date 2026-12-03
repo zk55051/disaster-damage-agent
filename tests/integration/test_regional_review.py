@@ -124,6 +124,7 @@ def synthetic(root, token, cfg, georeferenced=False, *, mask=None, with_case=Fal
     registry = json.loads(accuracy.SUMMARY.read_bytes())
     case = "case-" + token
     report = {
+        "schema": "case-report-v1",
         "complete": True,
         "case_id": case,
         "name": "合成案例",

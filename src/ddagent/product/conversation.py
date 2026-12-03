@@ -121,21 +121,39 @@ def receipt_reply(data: dict) -> tuple[str, dict]:
 
 
 async def analyze(case_id: str, question: str, *, origin: str, llm, gw, admin,
-                  config: LLMConfig) -> dict:
+                  config: LLMConfig, trust: dict | None = None, model_opens: bool = False,
+                  instructions: str = PRODUCT_INSTRUCTIONS) -> dict:
     """Return the private report link to the local caller only; close every opened session."""
     origin = loopback_origin(origin)
     if not re.fullmatch(r"case-[0-9a-f]{32}", case_id) or not question.strip() or len(question) > 4000:
         raise ValueError("请输入有效的案例编号和问题")
     started = time.monotonic()
     tools = await gw.list_tools()
+    usage, turns = Usage(), 0
+    if model_opens:
+        opening = [{"role": "system", "content": "先调用 task_open 打开指定的本机案例。"},
+                   {"role": "user", "content": case_data_block({"task_id": case_id})}]
+        tool = [t for t in tools if t["function"]["name"] == "task_open"]
+        if len(tool) != 1:
+            raise ValueError("五工具缺少开案入口")
+        first = await llm.complete(opening, tool)
+        usage.add(first)
+        turns = 1
+        args = None
+        if len(first.tool_calls) == 1 and first.tool_calls[0].name == "task_open":
+            try:
+                args = json.loads(first.tool_calls[0].arguments_json)
+            except (ValueError, TypeError):
+                pass
+        if args != {"task_id": case_id}:
+            raise LLMError("invalid_case_open")
     opened, _ = await gw.call("task_open", {"task_id": case_id})
     context = opened.get("result") or {}
     token = context.get("session")
     if opened.get("status") != "ok" or not isinstance(token, str) or not re.fullmatch(SESSION_PATTERN, token):
         raise ValueError("无法打开此案例")
-    usage, turns = Usage(), 0
     reason, result = "aborted", {"status": "incomplete", "reply": "未完成"}
-    prompt_hash = sha256_text(PRODUCT_INSTRUCTIONS)
+    prompt_hash = sha256_text(instructions)
     try:
         state = await admin.confirmed_session(token)
         if state.group != "DEMO" or state.profile != "base" or state.task_id != case_id + "_task0":
@@ -144,12 +162,15 @@ async def analyze(case_id: str, question: str, *, origin: str, llm, gw, admin,
         if not bound.is_success:
             raise ValueError("无法登记本次提问")
         deadline = time.monotonic() + (parse_iso(state.deadline_at) - datetime.now(UTC)).total_seconds()
-        messages = [{"role": "system", "content": PRODUCT_INSTRUCTIONS},
-                    {"role": "user", "content": case_data_block(context["metadata"]) + "\n" + question}]
+        public = {"metadata": context["metadata"]}
+        if trust is not None:
+            public["case_trust"] = trust
+        messages = [{"role": "system", "content": instructions},
+                    {"role": "user", "content": case_data_block(public) + "\n" + question}]
         prompt_hash = sha256_text(canonical_json(messages))
         tools = [tool for tool in tools if tool["function"]["name"] != "task_open"]
         names = {tool["function"]["name"] for tool in tools}
-        for _ in range(config.max_llm_turns):
+        for _ in range(config.max_llm_turns - turns):
             turns += 1
             response = await llm.complete(messages, tools, deadline=deadline)
             usage.add(response)

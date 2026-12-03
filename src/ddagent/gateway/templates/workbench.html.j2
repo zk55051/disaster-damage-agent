@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin">
+<title>{{ product_name }}</title>
+<style nonce="{{ nonce }}">
+:root{color-scheme:light;--forest:#103e37;--ink:#19332c;--green:#286546;--lime:#d8ed80;--paper:#f1f2e9;--white:#fffef8;--line:#ced5c7;--muted:#57685d;--amber:#845b16;--red:#9a382b;--mono:"IBM Plex Mono",Consolas,monospace;--sans:"Source Sans 3","Microsoft YaHei UI","PingFang SC",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 var(--sans)}
+[hidden]{display:none!important}button,input,textarea,select{font:inherit;color:inherit}button,summary,select{cursor:pointer}
+button{border:1px solid var(--line);background:var(--white);border-radius:4px;padding:6px 10px;line-height:1.45}
+button:hover:not(:disabled),summary:hover{border-color:#708470;color:var(--forest)}button:disabled{opacity:.57;cursor:default}
+:focus-visible{outline:3px solid #ecae43;outline-offset:3px}input,textarea,select{width:100%;border:1px solid #a9b7a8;border-radius:4px;background:#fffef9;padding:8px 10px}
+input::placeholder,textarea::placeholder{color:#737f73}textarea{resize:vertical;min-height:75px;line-height:1.6}
+h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.3}h1{font-size:clamp(17px,1.45vw,24px);font-weight:680;letter-spacing:.02em}h2{font-size:21px;letter-spacing:.025em}h3{font-size:15px}
+.masthead{background:var(--forest);color:#fffef0;border-bottom:4px solid var(--lime)}
+.mast-inner,.desk,footer{max-width:1900px;margin:auto}.mast-inner{min-height:70px;display:flex;align-items:center;gap:15px;padding:10px clamp(16px,2.5vw,48px)}
+.mark{flex:none;width:38px;height:38px;border:1px solid #aecbb0;display:grid;place-items:center;position:relative;transform:rotate(-6deg)}
+.mark:before,.mark:after{content:"";position:absolute;width:19px;height:11px;border:2px solid var(--lime);transform:skewY(-23deg)}.mark:before{top:8px;left:6px}.mark:after{top:15px;left:12px}
+.station{margin-left:auto;display:flex;align-items:center;gap:9px;white-space:nowrap;font-size:13px;color:#d1e1cb}
+.lamp{display:inline-block;width:9px;height:9px;background:#a7b29e;border:1px solid #718675;border-radius:50%}.lamp.on{background:var(--lime);border-color:var(--lime)}.lamp.off{background:#f6bf74;border-color:#f6bf74}
+.mast-inner time{font:13px var(--mono);color:#dce6d5;padding-left:16px;border-left:1px solid #496c5e}
+.desk{display:grid;grid-template-columns:minmax(350px,31%) minmax(0,1fr);gap:clamp(14px,1.6vw,30px);padding:22px clamp(14px,2.5vw,48px) 14px;align-items:start}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.panel-heading{padding:15px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);min-height:60px;gap:10px}
+.panel-heading h2{display:flex;align-items:center;gap:10px}.panel-heading h2:before{content:"";width:5px;height:22px;background:var(--green);border-radius:1px}
+.subtle{color:var(--muted);font-size:12px}.input-body{padding:16px 20px 19px}
+.tabs{display:flex;gap:3px;background:#e9ede1;border:1px solid #d8dece;padding:3px;border-radius:5px}.tabs button{flex:1;border:0;background:transparent;padding:7px 3px;font-weight:600;color:#526554}
+.tabs button[aria-pressed="true"]{background:#fffef9;color:var(--forest);box-shadow:0 1px 3px #3b54352e}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}.slot{position:relative;min-width:0;border:1px dashed #8ca38c;background:#f4f6ec;border-radius:4px;padding:11px;display:flex;flex-direction:column;gap:3px;cursor:pointer}
+.slot:hover,.slot.dragging{background:#e7efd3;border-color:var(--green)}.slot.ready{border-style:solid}
+.slot strong{font-size:14px;display:flex;align-items:center;gap:6px}.slot strong:before{content:"";width:12px;height:12px;border:1px solid #496e55;background:repeating-linear-gradient(135deg,transparent 0 3px,#baceb0 3px 5px)}
+.slot input{position:absolute;inset:0;opacity:0;cursor:pointer}.slot:focus-within{outline:3px solid #ecae43;outline-offset:2px}
+.filename{font-size:12px;color:#4a6450;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.slot img{width:100%;height:52px;object-fit:cover;border-radius:2px;display:block}
+.file-note{font-size:12px;color:var(--muted);margin:7px 0 12px}.field{display:block;font-weight:600;font-size:13px;margin-top:10px}.field input,.field textarea,.field select{display:block;margin-top:4px;font-weight:400}
+.field small{font-size:11px;color:var(--muted);font-weight:400}.row{display:grid;grid-template-columns:1.25fr 1fr;gap:10px}
+.optional{margin:10px 0;color:var(--muted);font-size:12px}.optional summary{width:fit-content}.optional .row{grid-template-columns:1fr 1fr}
+.divide{border:0;border-top:1px solid var(--line);margin:16px 0 12px}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0 10px}.quick button{background:#f1f4e9;color:#35553e;border-color:#cdd9c7;border-radius:12px;font-size:12px;padding:3px 9px}
+.submit-row{display:flex;align-items:center;justify-content:space-between;gap:8px}.send{background:var(--forest);color:white;border-color:var(--forest);font-weight:650;padding:10px 15px;min-width:130px}
+.send:hover:not(:disabled){background:#1c5548;color:white}.send:after{content:"↗";margin-left:12px;color:var(--lime)}
+.chat{margin-top:14px}.chat-head{display:flex;justify-content:space-between;align-items:center;padding:12px 20px;border-bottom:1px solid var(--line)}
+.messages{max-height:410px;overflow-y:auto;padding:14px 20px;display:grid;gap:11px}.message{border-left:3px solid #a0bfa0;padding:4px 8px;color:#203a2b}
+.message[data-role="user"]{border-color:#b4baaa}.message strong{display:block;font-size:12px;margin-bottom:3px;color:#556b55}.message p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.result{min-height:calc(100vh - 150px);display:flex;flex-direction:column}.result .waiting{flex:1}.result .panel-heading{background:#fafbf2}.report-actions{display:flex;gap:5px}.report-actions button{font-size:13px;padding:5px 10px}.report-actions button[aria-pressed="true"]{color:white;background:var(--forest);border-color:var(--forest)}
+.stagebar{display:flex;list-style:none;margin:0;padding:11px clamp(12px,1.3vw,24px);border-bottom:1px solid var(--line);background:#eef1e6}
+.stagebar li{flex:1;display:flex;align-items:center;gap:7px;color:#63715f;font-size:12px;font-weight:600}
+.stagebar li+li:before{content:"";width:clamp(3px,1vw,22px);height:1px;background:#bfc9b8}.stagebar i{width:11px;height:11px;border:1px solid #9ba995;border-radius:50%;flex:none}
+.stagebar li.is-active{color:var(--forest)}.stagebar li.is-active i{background:var(--lime);border:3px solid var(--green)}.stagebar li.is-done i{background:var(--green);border-color:var(--green)}.stagebar li.is-blocked i{background:#ca6546;border-color:#a14332}
+.status-line{color:var(--muted);font-size:13px;padding:8px 18px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.waiting{min-height:clamp(390px,57vh,740px);display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:22px;background-color:#f5f6ec;background-image:linear-gradient(#a5b6a025 1px,transparent 1px),linear-gradient(90deg,#a5b6a025 1px,transparent 1px);background-size:28px 28px}
+.scene-icon{width:120px;height:76px;position:relative;margin-bottom:15px}.scene-icon:before,.scene-icon:after{content:"";position:absolute;width:65px;height:43px;transform:skewY(-20deg);border:1.5px solid #6c8c71;border-radius:2px}
+.scene-icon:before{left:14px;top:23px;background:#d8e3ce}.scene-icon:after{left:36px;top:9px;background:repeating-linear-gradient(0deg,#ecf0e2 0 7px,#cfddc4 7px 8px)}
+.waiting h3{font-size:20px;letter-spacing:.04em}.waiting p{margin-top:7px;color:var(--muted);font-size:13px}
+.notice,.diagnosis{border:1px solid #d7bc8e;background:#fff7e3;color:#674d1d;border-radius:4px;padding:12px 14px;overflow-wrap:anywhere}
+.notice{margin:0 0 13px}.notice p,.diagnosis p{margin:5px 0}.notice button{margin:4px 5px 0 0}.notice code{display:block;background:#fffdf4;padding:8px;white-space:pre-wrap;font:12px/1.6 var(--mono);overflow-wrap:anywhere;margin:5px 0}
+.diagnosis{margin:16px;border-left-width:4px}.diagnosis.red{background:#fff1e9;border-color:#c77964;color:var(--red)}.diagnosis ul{margin:8px 0;padding-left:20px}
+.report-frame{width:100%;display:block;border:0;background:white;height:calc(100vh - 235px);min-height:520px}
+footer{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;padding:0 clamp(16px,2.5vw,48px) 16px}footer span+span:before{content:"·";margin-right:10px}
+@media(min-width:1800px){.desk{grid-template-columns:510px minmax(0,1fr)}}
+@media(max-width:960px){.desk{grid-template-columns:minmax(305px,40%) minmax(0,1fr);gap:10px}.input-body,.panel-heading,.chat-head,.messages{padding-left:13px;padding-right:13px}.stagebar li{font-size:11px;gap:3px}.report-actions button{padding:4px 6px}}
+@media(max-width:720px){.desk{grid-template-columns:1fr}.result{min-height:0}.mast-inner{gap:9px;min-height:59px}.mast-inner time{display:none}.mark{width:29px;height:29px}.mark:before,.mark:after{width:14px;height:8px}.mark:after{top:12px;left:9px}.station{font-size:11px;gap:4px}.mast-inner h1{font-size:15px}.panel-heading{min-height:48px}.waiting{min-height:210px}.report-frame{height:75vh;min-height:360px}.stagebar li{font-size:12px}.messages{max-height:250px}}
+@media(max-width:380px){.row{grid-template-columns:1fr}.report-actions button{font-size:12px}.mast-inner{padding:8px}.submit-row .subtle{display:none}}
+@media(prefers-reduced-motion:no-preference){.slot,button{transition:background-color .12s,border-color .12s}}
+</style>
+</head>
+<body>
+<header class="masthead"><div class="mast-inner">
+  <span class="mark" aria-hidden="true"></span><h1>{{ product_name }}</h1>
+  <div class="station" role="status"><span id="connectionLamp" class="lamp"></span><span id="connection">正在连接</span></div>
+  <time id="clock" aria-label="本机时间"></time>
+</div></header>
+<main class="desk" data-workbench>
+  <div>
+    <section class="panel" aria-labelledby="inputTitle">
+      <div class="panel-heading"><h2 id="inputTitle">作业输入</h2><span class="subtle">本机回环</span></div>
+      <div class="input-body">
+        <div class="notice" id="access" hidden>
+          <strong>设备尚未配对</strong><p>使用一键启动器打开工作台，或在此授权当前浏览器。</p>
+          <button type="button" id="pair">生成配对命令</button><button type="button" id="recheck">检查授权</button>
+          <code id="pairCommand" hidden></code>
+        </div>
+        <div class="tabs" role="group" aria-label="案例来源">
+          <button type="button" id="uploadTab" aria-pressed="true">上传新影像</button>
+          <button type="button" id="caseTab" aria-pressed="false">已登记案例</button>
+        </div>
+        <form id="job">
+          <div id="uploadSection">
+            <div class="slots">
+              {% for role, title in [('pre','灾前影像'),('post','灾后影像')] %}
+              <label class="slot" id="{{ role }}Slot"><strong>{{ title }}</strong><span class="filename" id="{{ role }}Label">拖入或选择文件</span>
+                <img id="{{ role }}Preview" alt="{{ title }}缩略图" hidden><input type="file" id="{{ role }}" accept=".png,.tif,.tiff" aria-label="{{ title }}">
+              </label>{% endfor %}
+            </div>
+            <p class="file-note">PNG / GeoTIFF，单幅 ≤ 256 MiB，最长边 8192 像元。</p>
+            <div class="row">
+              <label class="field">案例名称 <small>选填</small><input id="name" maxlength="100" placeholder="如某乡镇灾后初筛"></label>
+              <label class="field">地面分辨率 <small>米/像元</small><input id="gsd" type="number" min="0.000001" step="any" placeholder="GeoTIFF 自动读取"></label>
+            </div>
+            <details class="optional"><summary>来源与成像日期</summary>
+              <label class="field">影像来源或署名<input id="source" maxlength="512" placeholder="如现场航测队"></label>
+              <div class="row"><label class="field">灾前日期<input id="pre_date" type="date"></label>
+              <label class="field">灾后日期<input id="post_date" type="date"></label></div>
+            </details>
+          </div>
+          <div id="caseSection" hidden><label class="field">选择案例<select id="caseSelect"><option value="">请选择已登记的案例</option></select></label>
+            <p class="file-note" id="caseInfo"></p>
+          </div>
+          <hr class="divide">
+          <label class="field" for="question">研判问题</label>
+          <textarea id="question" rows="3" maxlength="1500" placeholder="描述需要核查的灾情，或选择下方快捷提问。" required></textarea>
+          <div class="quick" role="group" aria-label="快捷提问"><button type="button" data-prompt="请出一份完整建筑灾损初筛报告与政务快报。">出报告与快报</button><button type="button" data-prompt="哪些区域模型最拿不准，需要优先人工复核？">查看优先核查点</button></div>
+          <div class="submit-row"><span class="subtle">Ctrl + Enter 提交</span><button id="send" class="send" type="submit" disabled>发起研判</button></div>
+        </form>
+      </div>
+    </section>
+    <section class="panel chat" aria-labelledby="chatTitle"><div class="chat-head"><h3 id="chatTitle">作业对话</h3><span class="subtle" id="chatCount">0 条</span></div>
+      <div id="messages" class="messages" role="log" aria-live="polite" aria-relevant="additions"></div>
+    </section>
+  </div>
+  <section class="panel result" id="result" aria-labelledby="resultTitle">
+    <div class="panel-heading"><h2 id="resultTitle">研判结果</h2>
+      <div class="report-actions" hidden id="reportActions" role="group" aria-label="结果视图">
+        <button type="button" id="showReport" aria-pressed="true">灾损报告</button>
+        <button type="button" id="showReview" aria-pressed="false">人工复核</button>
+      </div>
+    </div>
+    <ol id="stagebar" class="stagebar" aria-label="作业进度"><li><i></i>影像体检</li><li><i></i>案例登记</li><li><i></i>智能研判</li><li><i></i>报告复核</li></ol>
+    <div class="status-line" id="status" role="status">等待作业输入。</div>
+    <div id="diagnosis" class="diagnosis" role="alert" hidden><h3 id="diagnosisTitle"></h3><ul id="reasons"></ul><p id="advice"></p></div>
+    <div class="waiting" id="waiting"><div class="scene-icon" aria-hidden="true"></div><h3 id="emptyTitle">等待生成灾损报告</h3>
+      <p id="emptyText">上传双期影像，或选择已登记案例发起研判。</p></div>
+    <iframe hidden class="report-frame" id="frame" title="本案研判报告" referrerpolicy="no-referrer" allow="clipboard-write 'self'"></iframe>
+  </section>
+</main>
+<footer><span>感知模型 DORA v1.1</span><span>开发基准 xBD</span></footer>
+<script nonce="{{ nonce }}">
+(() => {
+  'use strict';
+  const launch = new URLSearchParams(location.hash.slice(1)).get('launch');
+  if (location.hash) history.replaceState(null, '', location.pathname);
+  const el = id => document.getElementById(id);
+  const files = {pre:null, post:null}, previews = {pre:null, post:null}, scales = new Map();
+  let authorized = false, busy = false, mode = 'upload', current = '', cases = [], historyGeneration = 0;
+  let report = '', review = '', turnCount = 0;
+  function safeText(value) {
+    return String(value ?? '').replace(/(?:https?:\/\/[^\s<>，。]+|\/(?:reports|evidence)\/[^\s<>，。]+)\?(?=[^\s<>]*(?:sig|token|ticket)=)[^\s<>，。]+/gi,'〔本机证据链接〕');
+  }
+  function status(value) { el('status').textContent = safeText(value); }
+  function access(ok) {
+    authorized = ok;
+    el('access').hidden = ok;
+    el('connection').textContent = ok ? '本机已连接' : '待授权';
+    el('connectionLamp').className = 'lamp ' + (ok ? 'on' : 'off');
+    el('send').disabled = busy || !ok;
+    if (ok) { el('pairCommand').hidden = true; el('pairCommand').textContent = ''; }
+  }
+  async function api(path, options = {}) {
+    const response = await fetch(path, {cache:'no-store', credentials:'same-origin', referrerPolicy:'strict-origin', ...options});
+    let data = {};
+    try { data = await response.json(); } catch { if (response.ok) throw new Error('本机服务返回了无法读取的数据。'); }
+    if (!response.ok) {
+      if (response.status === 403 && path !== '/workbench/session') access(false);
+      const err = new Error(safeText(data.error || ('本机请求未完成（HTTP ' + response.status + '）。')));
+      err.body = data; err.http = response.status; throw err;
+    }
+    return data;
+  }
+  const postJson = (path, value) => api(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(value)});
+  function setBusy(active) {
+    busy = active;
+    for (const control of document.querySelectorAll('#job input, #job select, #job textarea, #job button, .tabs button')) control.disabled = active;
+    el('send').disabled = active || !authorized;
+    el('send').textContent = active ? '正在处理' : (current ? '发送提问' : '发起研判');
+    el('job').setAttribute('aria-busy', String(active));
+  }
+  function stages(phase) {
+    const index = {preprocess:0, registered:1, agent:2, report:3, blocked:0}[phase];
+    Array.from(el('stagebar').children).forEach((li,i) => {
+      li.className = phase === 'blocked' && i === 0 ? 'is-blocked' : i === index ? 'is-active' : i < index ? 'is-done' : '';
+      if (i === index) li.setAttribute('aria-current','step'); else li.removeAttribute('aria-current');
+    });
+  }
+  function showHealth(health, title, detail) {
+    const box=el('diagnosis'), list=el('reasons');
+    list.replaceChildren();
+    for (const reason of health?.reasons || []) {const row=document.createElement('li'); row.textContent=safeText(reason); list.append(row);}
+    list.hidden = !list.childElementCount;
+    el('diagnosisTitle').textContent=title;
+    el('advice').textContent=safeText(health?.advice || detail || '');
+    box.className='diagnosis' + (health?.status === 'red' ? ' red' : '');
+    box.hidden=false;
+  }
+  function messages(history) {
+    el('messages').replaceChildren(); turnCount=0;
+    for (const msg of history) if (['user','assistant'].includes(msg.role) && typeof msg.content === 'string') addMessage(msg.role,msg.content);
+    if (!turnCount) {
+      const note=document.createElement('p'); note.className='subtle'; note.textContent='本案的提问与答复将保存在此处。';
+      el('messages').append(note); el('chatCount').textContent='0 条';
+    }
+  }
+  function addMessage(role, content) {
+    if (!turnCount) el('messages').replaceChildren();
+    const box=document.createElement('article'), label=document.createElement('strong'), body=document.createElement('p');
+    box.className='message'; box.dataset.role=role;
+    label.textContent=role === 'user' ? '值班员' : '研判智能体'; body.textContent=safeText(content);
+    box.append(label,body); el('messages').append(box); el('chatCount').textContent=(++turnCount)+' 条';
+    el('messages').scrollTop=el('messages').scrollHeight;
+  }
+  function reportUrl(value, isReview) {
+    if (!value || typeof value !== 'string') return '';
+    try {
+      const url = new URL(value,location.origin);
+      const rule = isReview ? /^\/reports\/[^/]+\/review$/ : /^\/reports\/[^/]+\/?$/;
+      return url.origin===location.origin && !url.username && !url.password && rule.test(url.pathname) ? url.pathname + url.search : '';
+    } catch { return ''; }
+  }
+  function display(kind) {
+    const url=kind==='review' ? review : report;
+    if (!url) return;
+    el('frame').setAttribute('src',url); el('frame').title=kind==='review' ? '本案键盘复核' : '本案研判报告';
+    el('showReport').setAttribute('aria-pressed',String(kind==='report'));
+    el('showReview').setAttribute('aria-pressed',String(kind==='review'));
+    el('waiting').hidden=true; el('reportActions').hidden=false; el('frame').hidden=false;
+    if (kind==='review') el('frame').focus();
+  }
+  function useReport(data) {
+    const next=reportUrl(data.report_url,false), nextReview=reportUrl(data.review_url,true);
+    if (nextReview) review=nextReview;
+    if (next) { const changed=report !== next; report=next; if (changed || el('frame').hidden) display('report'); }
+    el('showReview').disabled=!review;
+  }
+  function resetResult() {
+    report=''; review=''; el('frame').removeAttribute('src'); el('frame').hidden=true;
+    el('reportActions').hidden=true; el('waiting').hidden=false; el('diagnosis').hidden=true;
+    stages('idle'); status('等待作业输入。'); messages([]);
+  }
+  function selectMode(next) {
+    mode=next; el('uploadTab').setAttribute('aria-pressed',String(next==='upload'));
+    el('caseTab').setAttribute('aria-pressed',String(next==='case'));
+    el('uploadSection').hidden=next!=='upload'; el('caseSection').hidden=next!=='case';
+  }
+  function updateCaseInfo() {
+    const item=cases.find(c=>c.case_id===current);
+    const scale=scales.get(current);
+    const gsd=scale || (Number.isFinite(item?.gsd_m) ? '工作尺度 '+Number(item.gsd_m.toFixed(3))+' 米/像元' : '');
+    el('caseInfo').textContent=item ? [item.source,gsd].filter(Boolean).join(' · ') : '';
+  }
+  async function loadCases() {
+    const response=await api('/workbench/cases'); cases=response.cases || [];
+    el('caseSelect').replaceChildren(new Option(cases.length ? '请选择已登记的案例' : '暂无已登记案例',''));
+    for (const item of cases) el('caseSelect').add(new Option(item.name,item.case_id));
+    if (current) el('caseSelect').value=current;
+    updateCaseInfo(); access(true);
+  }
+  async function changeCase() {
+    const generation=++historyGeneration; current=el('caseSelect').value; resetResult(); updateCaseInfo();
+    el('send').textContent=current ? '发送提问' : '发起研判';
+    if (!current) return;
+    try {
+      const value=await api('/workbench/cases/'+encodeURIComponent(current)+'/history');
+      if (generation!==historyGeneration) return;
+      messages(value.history || []); useReport(value);
+      if (report) stages('report');
+      status(report ? '已载入本案报告，可以继续追问。' : '已载入登记案例，等待研判问题。');
+    } catch(err) { if (generation===historyGeneration) status(err.message); }
+  }
+  function selectFile(role, file) {
+    const preview=el(role+'Preview'); preview.hidden=true; preview.removeAttribute('src');
+    if (previews[role]) { URL.revokeObjectURL(previews[role]); previews[role]=null; }
+    files[role]=null; el(role+'Slot').classList.remove('ready'); el(role+'Label').textContent='拖入或选择文件';
+    if (!file) return;
+    if (!/\.(png|tiff?)$/i.test(file.name) || file.size>256*1024*1024 || file.size===0) {
+      el(role).value=''; status('请选择 256 MiB 以内的 PNG 或 GeoTIFF 文件。'); return;
+    }
+    files[role]=file; el(role+'Label').textContent=file.name; el(role+'Slot').classList.add('ready');
+    if (/\.png$/i.test(file.name)) {
+      previews[role]=URL.createObjectURL(file); preview.src=previews[role]; preview.hidden=false;
+    }
+    el('diagnosis').hidden=true;
+  }
+  for (const role of ['pre','post']) {
+    const input=el(role), slot=el(role+'Slot'); input.addEventListener('change',()=>selectFile(role,input.files[0]));
+    slot.addEventListener('dragover',e=>{e.preventDefault(); if (!busy) slot.classList.add('dragging');});
+    slot.addEventListener('dragleave',()=>slot.classList.remove('dragging'));
+    slot.addEventListener('drop',e=>{e.preventDefault(); slot.classList.remove('dragging'); if (!busy) selectFile(role,e.dataTransfer.files[0]);});
+  }
+  function startProgress() {
+    let done=false, pending=false;
+    const timer=setInterval(async ()=>{
+      if (pending) return;
+      pending=true;
+      try {
+        const p=await api('/workbench/progress');
+        if (!done && p.phase && p.phase!=='idle') { stages(p.phase); if(p.detail) status(p.detail); }
+      } catch { /* The upload/chat request carries its own authoritative error. */ }
+      finally { pending=false; }
+    },850);
+    return ()=>{done=true; clearInterval(timer);};
+  }
+  el('job').addEventListener('submit', async event=>{
+    event.preventDefault();
+    if (busy || !authorized) return;
+    const q=el('question').value.trim();
+    if (!q) { el('question').focus(); return; }
+    if (mode==='upload' && (!files.pre || !files.post)) {status('请分别选择一幅灾前影像和一幅灾后影像。');return;}
+    if (mode==='upload' && !el('gsd').value && [files.pre,files.post].some(f=>/\.png$/i.test(f.name))) {
+      status('PNG 缺少地理尺度，请填写已确认的地面分辨率（米/像元）。'); el('gsd').focus(); return;
+    }
+    if (mode==='case' && !current) {status('请先选择本次研判的登记案例。');el('caseSelect').focus();return;}
+    ++historyGeneration; setBusy(true); el('diagnosis').hidden=true;
+    const stop=startProgress();
+    try {
+      if (mode==='upload') {
+        resetResult(); status('正在提交两期影像并等待体检。');
+        const data=new FormData(); data.set('pre',files.pre); data.set('post',files.post);
+        for (const name of ['name','source','gsd','pre_date','post_date']) if (el(name).value.trim()) data.set(name,el(name).value.trim());
+        const item=await api('/workbench/upload',{method:'POST',body:data});
+        const prep=item.preprocess;
+        if (Number.isFinite(prep?.source_gsd_m) && Number.isFinite(prep?.working_gsd_m)) {
+          const source=prep.gsd_source==='geotiff' ? 'GeoTIFF 原图' : '声明尺度';
+          scales.set(item.case_id,source+' '+Number(prep.source_gsd_m.toFixed(3))+
+            (prep.resampled ? ' → 工作尺度 '+Number(prep.working_gsd_m.toFixed(3)) : '')+' 米/像元');
+        }
+        current=item.case_id; selectMode('case'); await loadCases(); stages('registered');
+        const scale=item.preprocess?.working_gsd_m;
+        status('案例已登记。'+(Number.isFinite(scale) ? '工作尺度 '+Number(scale.toFixed(3))+' 米/像元。' : ''));
+        if (item.health?.status==='yellow') showHealth(item.health,'黄灯 · 优先复核提示');
+      }
+      addMessage('user',q); status('已提交研判问题，等待智能体答复。');
+      const answer=await postJson('/workbench/chat',{case_id:current,question:q});
+      if (Array.isArray(answer.history) && answer.history.length) messages(answer.history);
+      else if (answer.answer) addMessage('assistant',answer.answer);
+      useReport(answer); if (report) stages('report');
+      status(report ? '本案报告已就绪，可以继续追问或进入人工复核。' : '智能体已答复，可以继续追问。');
+      el('question').value='';
+    } catch (err) {
+      if (err.body?.health?.status==='red') {
+        stages('blocked'); el('waiting').hidden=true;
+        showHealth(err.body.health,'红灯 · 影像未通过单栋研判准入'); status('影像体检已拦截此次登记。');
+      } else { showHealth(null,'本次请求未完成',err.message); status(err.message); }
+    } finally { stop(); setBusy(false); }
+  });
+  el('uploadTab').onclick=()=>{
+    if(mode==='upload')return; ++historyGeneration; current=''; selectMode('upload'); resetResult(); setBusy(false);
+  };
+  el('caseTab').onclick=()=>{ if(mode==='case')return; selectMode('case'); changeCase(); };
+  el('caseSelect').onchange=changeCase;
+  document.querySelectorAll('[data-prompt]').forEach(button=>button.onclick=()=>{el('question').value=button.dataset.prompt; el('question').focus();});
+  el('question').onkeydown=e=>{if ((e.ctrlKey || e.metaKey) && e.key==='Enter') {e.preventDefault();el('job').requestSubmit();}};
+  el('showReport').onclick=()=>display('report'); el('showReview').onclick=()=>display('review');
+  el('pair').onclick=async()=>{
+    try {const p=await postJson('/workbench/pair',{}); el('pairCommand').textContent=p.command; el('pairCommand').hidden=false;
+      status('请在本机终端运行配对命令，再点击“检查授权”。');} catch(err){status(err.message);}
+  };
+  el('recheck').onclick=async()=>{try {await loadCases(); status('设备已授权。');} catch(err){status(err.message);}};
+  function clock() {const now=new Date();el('clock').dateTime=now.toISOString();el('clock').textContent=now.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false});}
+  clock();setInterval(clock,30000);messages([]);
+  (async()=>{try {if(launch) await postJson('/workbench/session',{ticket:launch}); await loadCases();}
+    catch(err){access(false);status(err.http===403 ? '浏览器需要本机授权。' : err.message);}})();
+})();
+</script>
+</body></html>

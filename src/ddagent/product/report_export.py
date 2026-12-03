@@ -82,9 +82,11 @@ def capture(url: str, pdf: bool, *, secret_envs: tuple[str, ...] = (), interacti
                 invoke("Emulation.setDeviceMetricsOverride", width=1400, height=1000, deviceScaleFactor=1, mobile=False)
                 if invoke("Page.navigate", url=url).get("errorText"):
                     raise OSError("loopback navigation failed")
+                marker = ("main[data-workbench]" if interactive and address.path == "/workbench"
+                          else "main[data-case-report]")
                 while time.monotonic() < deadline:
                     result = invoke("Runtime.evaluate", expression=(
-                        "document.readyState === 'complete' && !!document.querySelector('main[data-case-report]') && "
+                        f"document.readyState === 'complete' && !!document.querySelector('{marker}') && "
                         "[...document.images].every(i => i.complete && i.naturalWidth > 0)"))
                     if result["result"].get("value") is True:
                         break

@@ -16,8 +16,10 @@ from starlette.requests import ClientDisconnect, Request
 from starlette.responses import HTMLResponse, JSONResponse, Response
 from starlette.routing import Route
 
-from ddagent.product.cases import MAX_IMAGE_BYTES, CaseRegistry
+from ddagent.product.cases import CaseRegistry
 from ddagent.product.health import LAMPS, HealthRejected, read_health
+from ddagent.product.metadata import clean_text
+from ddagent.product.preprocess import MAX_IMAGE_BYTES
 
 MAX_REQUEST = 2 * MAX_IMAGE_BYTES + 32768
 COOKIE = "ddagent_case_pair"
@@ -35,7 +37,7 @@ class _LimitedForm(MultiPartParser):
     def on_part_data(self, data: bytes, start: int, end: int) -> None:
         self.part_bytes += end - start
         if self.part_bytes > MAX_IMAGE_BYTES:
-            raise _UploadLimit("单幅影像超过 32 MiB")
+            raise _UploadLimit("单幅影像超过上传上限")
         super().on_part_data(data, start, end)
 
 
@@ -148,13 +150,13 @@ def upload_routes(registry: CaseRegistry, admin_token: bytes) -> list[Route]:
         parser = _LimitedForm(request.headers, chunks(), max_files=2, max_fields=7, max_part_size=1024)
         try:
             form = await parser.parse()
-            keys = {"pre", "post", "name", "gsd", "source", "modality", "aligned"}
-            if not keys <= set(form) <= keys | {"pre_date", "post_date"} or len(form.multi_items()) != len(form):
+            keys = {"pre", "post", "name", "source", "modality", "aligned"}
+            if not keys <= set(form) <= keys | {"gsd", "pre_date", "post_date"} or len(form.multi_items()) != len(form):
                 return error("请完整填写表单，每栏仅提交一次", 400)
             pre, post = form["pre"], form["post"]
             if not isinstance(pre, UploadFile) or not isinstance(post, UploadFile) or form["aligned"] != "yes":
                 return error("请选择两份影像，并确认两期已配准", 400)
-            gsd = float(form["gsd"])
+            gsd = float(form["gsd"]) if form.get("gsd") else None
             case = await anyio.to_thread.run_sync(partial(
                 registry.create_files, pre.file, pre.filename, post.file, post.filename, name=form["name"],
                 gsd=gsd, source=form["source"], modality=form["modality"], pre_date=form.get("pre_date"),
@@ -162,7 +164,7 @@ def upload_routes(registry: CaseRegistry, admin_token: bytes) -> list[Route]:
             card = await anyio.to_thread.run_sync(read_health, case)
         except HealthRejected as exc:
             if "text/html" in request.headers.get("accept", ""):
-                return HTMLResponse(template.render(card=exc.card, lamps=LAMPS, name=form["name"]), status_code=422,
+                return HTMLResponse(template.render(card=exc.card, lamps=LAMPS, name=clean_text(form["name"], 100)), status_code=422,
                                     headers=PRIVATE_HEADERS)
             return JSONResponse({"error": "红灯 · 拒绝登记", "health": exc.card}, status_code=422, headers=PRIVATE_HEADERS)
         except _UploadLimit:

@@ -77,8 +77,8 @@ def _register_arguments(parser: argparse.ArgumentParser, command: str) -> None:
                         "--rules": {"choices": ["v1", "v2"], "default": "v1"},
                         "--sources": {"default": "docs/platform_eval/n10_sources.json"}})
     if command == "case create":
-        options.update({key: {"required": True} for key in ("--pre", "--post", "--gsd", "--name")})
-        options["--gsd"]["type"] = float
+        options.update({key: {"required": True} for key in ("--pre", "--post", "--name")})
+        options["--gsd"] = {"type": float, "help": "米/像元。有地理参考的 GeoTIFF 可自动读取，显式填写可覆盖。"}
         options.update({"--modality": {"choices": ["optical"], "default": "optical"},
                         "--source": {"default": "用户上传"}, "--dev-xbd": {"action": "store_true"},
                         "--pre-date": {"help": "灾前影像日期 YYYY-MM-DD"},

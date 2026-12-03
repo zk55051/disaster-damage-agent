@@ -21,6 +21,7 @@ small{font-weight:normal}.result{border-left:4px solid #789345;padding:12px 18px
 <small>{{ card.dates[role] or '日期未声明' }}</small><dl>{% for key, title in [('resolution','分辨率'),('appearance','外观偏离'),('cloud','疑似云雾')] %}
 {% set item=card.images[role][key] %}<dt>{{ title }} · <span class="lamp {{ item.status }}">{{ lamps[item.status] }}</span></dt><dd>{{ item.reason }}</dd>
 {% endfor %}</dl></section>{% endfor %}</div>
+{% if card.registration %}<p>双期配准 · {{ lamps[card.registration.status] }}　{{ card.registration.reason }}</p>{% endif %}
 {% if card.dates.pre and card.dates.post and card.dates.post < card.dates.pre %}<p>灾后日期早于灾前日期，请检查影像顺序和声明日期。</p>{% endif %}
 <small>{{ card.note }}</small></section>
 {%- endmacro %}
@@ -30,12 +31,12 @@ small{font-weight:normal}.result{border-left:4px solid #789345;padding:12px 18px
 {% elif card %}
 <h1>影像未通过登记</h1><p>{{ name }} · 红灯拒绝登记</p>{{ results() }}<p><a href="/cases/new">重新选择影像</a></p>
 {% else %}
-<h1>登记灾前与灾后影像</h1><p>选择同一区域的两期光学影像。支持 8 位 RGB 的 PNG 和 GeoTIFF，单幅不超过 32 MiB、每边不超过 4096 像素。</p>
+<h1>登记灾前与灾后影像</h1><p>选择同一区域的两期光学 PNG 或 GeoTIFF。GeoTIFF 支持 16 位及多波段，最长边 8192 像素，单幅限 256 MiB。</p>
 <form method="post" action="/cases" enctype="multipart/form-data">
 <div class="pair"><label>灾前影像<input name="pre" type="file" accept=".png,.tif,.tiff" required></label>
 <label>灾后影像<input name="post" type="file" accept=".png,.tif,.tiff" required></label></div>
 <div class="fields"><label>案例名称<input name="name" maxlength="100" required></label>
-<label>像元地面尺寸 <small>GSD 声明值 · 米/像元</small><input name="gsd" type="number" min="0" step="any" required></label>
+<label>像元地面尺寸 <small>米/像元，GeoTIFF 可留空自动读取。无地理参考时填写。</small><input name="gsd" type="number" min="0" step="any"></label>
 <label>影像来源或许可署名<input name="source" maxlength="512" required></label>
 <label>影像模态<select name="modality"><option value="optical">光学 RGB</option></select></label>
 <label>灾前日期 <small>选填</small><input name="pre_date" type="date"></label>

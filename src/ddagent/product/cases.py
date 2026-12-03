@@ -8,25 +8,18 @@ import secrets
 import shutil
 import stat
 import tempfile
-import warnings
 from dataclasses import dataclass
-from io import BytesIO
 from pathlib import Path, PureWindowsPath
 from typing import BinaryIO
 
-import rasterio
-from PIL import Image
-from rasterio.errors import NotGeoreferencedWarning
-from rasterio.io import MemoryFile
-
 from ddagent.data.io import json_bytes, read_json
 from ddagent.data.roots import MARKER, _manifest, verify_public_root
-from ddagent.hashing import canonical_json, sha256_file_uncached, sha256_text
+from ddagent.hashing import canonical_json, sha256_bytes, sha256_file_uncached, sha256_text
 from ddagent.ledger.store import replace
+from ddagent.product.metadata import clean_text
+from ddagent.product.preprocess import preprocess_pair
 from ddagent.timeutil import utc_now_iso
 
-MAX_IMAGE_BYTES = 32 * 1024 * 1024
-MAX_EDGE = 4096
 CASE_ID = re.compile(r"case-[0-9a-f]{32}")
 WEIGHT = "seg_building_damage.safetensors"
 
@@ -44,6 +37,7 @@ class RegisteredCase:
     manifest_sha256: str
     weight_sha256: str
     demo_xbd: bool
+    preprocess_sha256: str | None = None
 
 
 def _local_path(path: Path) -> Path:
@@ -64,12 +58,6 @@ def _local_path(path: Path) -> Path:
     return path
 
 
-def _text(value: str, limit: int) -> str:
-    if not isinstance(value, str) or not value.strip() or len(value) > limit or not value.isprintable():
-        raise ValueError("名称或来源为空、过长或含控制字符")
-    return value.strip()
-
-
 def _suffix(filename: str) -> str:
     # The caller's name is used only for a type check. No caller-controlled
     # name participates in the storage path.
@@ -88,51 +76,6 @@ def _write_new(path: Path, data: bytes) -> None:
         out.write(data)
         out.flush()
         os.fsync(out.fileno())
-
-
-def _image(stream: BinaryIO, filename: str, dest: Path, role: str) -> tuple[str, tuple, dict]:
-    from ddagent.product.health import describe_rgb
-
-    ext = _suffix(filename)
-    data = stream.read(MAX_IMAGE_BYTES + 1)
-    if not data or len(data) > MAX_IMAGE_BYTES:
-        raise ValueError("单幅影像须大于 0 且不超过 32 MiB")
-    png = ext == ".png"
-    if png:
-        if not data.startswith(b"\x89PNG\r\n\x1a\n") or data[24:26] not in (b"\x08\x02", b"\x08\x06"):
-            raise ValueError("PNG 扩展名、编码或 RGB 波段不符")
-    elif data[:4] not in (b"II*\x00", b"MM\x00*"):
-        raise ValueError("GeoTIFF 扩展名或文件签名不符")
-    # A private in-memory dataset has no external sidecars. The restricted
-    # driver choice precedes decoding, so VRT or mislabelled containers fail.
-    try:
-        with (warnings.catch_warnings(), rasterio.Env(GDAL_PAM_ENABLED="NO", GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR"),
-              MemoryFile(data, ext=ext) as mem):
-            warnings.simplefilter("ignore", NotGeoreferencedWarning)
-            with mem.open(driver="PNG" if png else "GTiff") as ds:
-                if (max(ds.width, ds.height) > MAX_EDGE or min(ds.width, ds.height) < 1
-                        or ds.count not in ((3, 4) if png else (3,)) or set(ds.dtypes) != {"uint8"}
-                        or any(max(block) > MAX_EDGE for block in ds.block_shapes)
-                        or [color.name for color in ds.colorinterp[:3]] != ["red", "green", "blue"]):
-                    raise ValueError("影像尺寸、波段或位深超出允许范围")
-                if ds.subdatasets or ds.gcps[0] or ds.rpcs is not None:
-                    raise ValueError("需使用单幅已配准的仿射网格")
-                if ds.count == 4 and not (ds.read(4) == 255).all():
-                    raise ValueError("PNG 的 Alpha 必须全不透明")
-                observation = describe_rgb(ds.read((1, 2, 3)))
-                if not all(math.isfinite(v) for v in ds.transform) or ds.transform.is_degenerate:
-                    raise ValueError("影像的仿射网格无效")
-                grid = (ds.width, ds.height, ds.crs, tuple(ds.transform))
-        if png:
-            with Image.open(BytesIO(data)) as image:
-                if image.is_animated:
-                    raise ValueError("仅支持单帧 PNG")
-                image.verify()
-    except (rasterio.errors.RasterioError, OSError, SyntaxError) as exc:
-        raise ValueError("影像无法完整解码") from exc
-    leaf = role + ext
-    _write_new(dest / leaf, data)
-    return leaf, grid, observation
 
 
 def _checkpoint(source: Path, target: Path) -> str:
@@ -188,14 +131,15 @@ class CaseRegistry:
         marker = read_json(public / MARKER)
         expected = {"case_id", "name", "source", "modality", "gsd_m", "pre_rel", "post_rel",
                     "manifest_sha256", "weight_sha256", "demo_xbd"}
-        if (not isinstance(row, dict) or set(row) != expected or row["case_id"] != case_id
+        if (not isinstance(row, dict) or set(row) not in (expected, expected | {"preprocess_sha256"})
+                or row["case_id"] != case_id
                 or marker["source"] != str(directory) or row["manifest_sha256"] != marker["manifest_sha256"]
                 or row["pre_rel"] not in ("pre.png", "pre.tif") or row["post_rel"] not in ("post.png", "post.tif")
                 or type(row["demo_xbd"]) is not bool or row["modality"] != "optical"
                 or type(row["gsd_m"]) not in (int, float) or not math.isfinite(row["gsd_m"]) or row["gsd_m"] <= 0):
             raise ValueError("案例登记与公开根不一致")
-        _text(row["name"], 100)
-        _text(row["source"], 512)
+        row["name"] = clean_text(row["name"], 100)
+        row["source"] = clean_text(row["source"], 512)
         files = {item["path"]: item for item in marker["manifest"]}
         weight = f"checkpoints/{WEIGHT}"
         if set(files) != {f"images/{row['pre_rel']}", f"images/{row['post_rel']}", weight}:
@@ -205,9 +149,16 @@ class CaseRegistry:
                 raise ValueError("影像哈希与登记不一致")
         if row["weight_sha256"] != files[weight]["sha256"] or sha256_file_uncached(public / weight) != row["weight_sha256"]:
             raise ValueError("权重身份与登记不一致")
-        return RegisteredCase(public_root=public, **row)
+        case = RegisteredCase(public_root=public, **row)
+        if "preprocess_sha256" in row:
+            from ddagent.product.health import read_preprocess
 
-    def create(self, pre: Path, post: Path, *, gsd: float, name: str, modality: str = "optical",
+            if not isinstance(case.preprocess_sha256, str) or not re.fullmatch("[0-9a-f]{64}", case.preprocess_sha256):
+                raise ValueError("案例预处理回执指纹无效")
+            read_preprocess(case)
+        return case
+
+    def create(self, pre: Path, post: Path, *, gsd: float | None = None, name: str, modality: str = "optical",
                source: str = "用户上传", demo_xbd: bool = False,
                pre_date: str | None = None, post_date: str | None = None) -> RegisteredCase:
         pre, post = _local_path(pre), _local_path(post)
@@ -219,14 +170,14 @@ class CaseRegistry:
                                      pre_date=pre_date, post_date=post_date)
 
     def create_files(self, pre: BinaryIO, pre_name: str, post: BinaryIO, post_name: str, *,
-                     gsd: float, name: str, modality: str = "optical", source: str = "用户上传",
+                     gsd: float | None = None, name: str, modality: str = "optical", source: str = "用户上传",
                      demo_xbd: bool = False, pre_date: str | None = None,
                      post_date: str | None = None) -> RegisteredCase:
-        from ddagent.product.health import SIDECAR, HealthRejected, assess
+        from ddagent.product.health import PREPROCESS_SIDECAR, SIDECAR, HealthRejected, assess
 
-        name, source = _text(name, 100), _text(source, 512)
-        if modality != "optical" or type(gsd) not in (int, float) or not math.isfinite(gsd):
-            raise ValueError("光学影像须声明有限数值 GSD（米/像元）")
+        name, source = clean_text(name, 100), clean_text(source, 512)
+        if modality != "optical" or (gsd is not None and (type(gsd) not in (int, float) or not math.isfinite(gsd))):
+            raise ValueError("需提供光学影像和有效的 GSD（米/像元）")
         if type(demo_xbd) is not bool:
             raise ValueError("演示来源标记无效")
         if self.weights_root is None:
@@ -242,11 +193,10 @@ class CaseRegistry:
             images = public / "images"
             images.mkdir(parents=True)
             (public / "checkpoints").mkdir()
-            pre_leaf, pre_grid, before = _image(pre, pre_name, images, "pre")
-            post_leaf, post_grid, after = _image(post, post_name, images, "post")
-            if pre_grid != post_grid:
-                raise ValueError("两期影像尺寸、CRS 或仿射网格不一致")
-            card = assess(before, after, gsd, pre_date, post_date)
+            pre_leaf, post_leaf, before, after, receipt = preprocess_pair(
+                pre, pre_name, post, post_name, images, gsd, private_dir=stage)
+            working_gsd = receipt["working_gsd_m"]
+            card = assess(before, after, working_gsd, pre_date, post_date, preprocess=receipt)
             if card["status"] == "red":
                 raise HealthRejected(card)
             weight_sha = _checkpoint(self.weights_root, public / "checkpoints" / WEIGHT)
@@ -255,9 +205,12 @@ class CaseRegistry:
             _write_new(public / MARKER, json_bytes({"source": str(dest), "manifest": manifest,
                        "manifest_sha256": identity, "generated_at": utc_now_iso()}))
             verify_public_root(public)
-            row = dict(case_id=case_id, name=name, source=source, modality=modality, gsd_m=gsd,
+            preprocessing = json_bytes(dict(receipt, case_id=case_id, manifest_sha256=identity,
+                                             intake_observations={"pre": before, "post": after}, dates=card["dates"]))
+            _write_new(stage / PREPROCESS_SIDECAR, preprocessing)
+            row = dict(case_id=case_id, name=name, source=source, modality=modality, gsd_m=working_gsd,
                        pre_rel=pre_leaf, post_rel=post_leaf, manifest_sha256=identity,
-                       weight_sha256=weight_sha, demo_xbd=demo_xbd)
+                       weight_sha256=weight_sha, demo_xbd=demo_xbd, preprocess_sha256=sha256_bytes(preprocessing))
             _write_new(stage / "case.json", json_bytes(row))
             _write_new(stage / SIDECAR, json_bytes(dict(card, case_id=case_id, manifest_sha256=identity)))
             replace(stage, dest)

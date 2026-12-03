@@ -19,9 +19,9 @@ PRE, POST = RASTERS / "pre_opt.png", RASTERS / "post_opt.png"
 
 
 @pytest.mark.parametrize(("gsd", "status"), [
-    (-1, "red"), (0, "red"), (.29999, "red"), (.3, "yellow"), (.49999, "yellow"), (.5, "green"),
+    (-1, "red"), (0, "red"), (.04999, "red"), (.05, "yellow"), (.39999, "yellow"), (.4, "green"),
     (1.2, "green"), (1.20001, "yellow"), (2, "yellow"), (2.00001, "red")])
-def test_n17_resolution_edges(gsd, status):
+def test_n18_resolution_edges(gsd, status):
     assert health.resolution_status(gsd) == status
 
 
@@ -43,6 +43,30 @@ def test_cloud_pixel_rule_and_rgb_features():
     observed = health.describe_rgb(bands)
     assert observed["cloud_fraction"] == .5
     assert observed["features"] == pytest.approx([*bands.mean(axis=(1, 2)), *bands.std(axis=(1, 2))])
+
+
+def test_cloud_measurement_excludes_invalid_footprint_and_sharp_roofs():
+    roof = np.full((3, 64, 64), 70, dtype=np.uint8)
+    roof[:, 8:32, 12:44] = 225
+    roof[:, 36:55, 16:48] = 225
+    assert health.describe_rgb(roof)["cloud_fraction"] == 0
+    yy, xx = np.ogrid[:64, :64]
+    smooth = 140 + 105 * np.exp(-((xx - 32)**2 + (yy - 32)**2) / 700)
+    cloudy = np.repeat(smooth.astype(np.uint8)[None], 3, axis=0)
+    measured = health.describe_rgb(cloudy)
+    assert measured["cloud_fraction"] > .20
+    padded = np.pad(cloudy, ((0, 0), (8, 8), (12, 12)))
+    with_border = health.describe_rgb(padded)
+    assert with_border["cloud_fraction"] == measured["cloud_fraction"]
+    assert with_border["features"] == measured["features"]
+    valid = np.ones((64, 64), dtype=bool)
+    valid[:, :24] = False
+    cloudy[:, :, :24] = 255
+    explicit = health.describe_rgb(cloudy, valid_mask=valid)
+    assert explicit["features"] == health.describe_rgb(cloudy[:, :, 24:])["features"]
+    assert explicit["valid_pixels"] == 64 * 40
+    with pytest.raises(ValueError, match="有效像元"):
+        health.describe_rgb(cloudy, np.zeros_like(valid))
 
 
 def test_both_periods_removed_by_pixel_identity_before_robust_z(tmp_path, monkeypatch):
@@ -121,9 +145,40 @@ async def test_web_red_rejection_and_yellow_intake_with_original_identity(tmp_pa
     (path.parent / health.SIDECAR).unlink()
     assert health.read_health(case) is None
     restored = health.backfill_health(case)
-    assert restored["dates"] == {"pre": None, "post": None} and restored["status"] == "yellow"
+    assert restored == card
     assert sha256_bytes(path.read_bytes()) == sha256_bytes(original)
     assert health.backfill_health(case) == restored
+
+
+def test_geotiff_cli_auto_gsd_receipt_hash_and_reopen(tmp_path, capsys):
+    from ddagent.data.roots import build_public_root
+
+    source = tmp_path / "source"
+    (source / "checkpoints").mkdir(parents=True)
+    (source / "images").mkdir()
+    (source / "checkpoints/seg_building_damage.safetensors").write_bytes(b"synthetic optical checkpoint")
+    weights, target = tmp_path / "seed", tmp_path / "cases"
+    build_public_root(source, weights)
+    pre, post = RASTERS / "pre_opt.tif", RASTERS / "post_opt.tif"
+    code = main(["case", "create", "--pre", str(pre), "--post", str(post), "--registry", str(target),
+                 "--weights-root", str(weights), "--name", "现场\n复核", "--source", "内部\x00示例"])
+    out = capsys.readouterr()
+    assert code == 0, out.err
+    case_id = json.loads(out.out)["case_id"]
+    registry = CaseRegistry(target)
+    case = registry.open(case_id)
+    assert case.gsd_m == pytest.approx(.80) and case.name.isprintable() and case.source.isprintable()
+    record = health.read_preprocess(case)
+    assert record["source_gsd_m"] == pytest.approx(.30)
+    assert record["gsd_source"] == "geotiff" and record["resampled"]
+    assert record["inputs"]["pre"]["sha256"] == sha256_file_uncached(pre)
+    assert record["inputs"]["post"]["sha256"] == sha256_file_uncached(post)
+    assert record["manifest_sha256"] == case.manifest_sha256
+    assert health.read_health(case)["registration"]["status"] == "green"
+    receipt = case.public_root.parent / health.PREPROCESS_SIDECAR
+    receipt.write_bytes(receipt.read_bytes() + b"\n")
+    with pytest.raises(ValueError, match="SHA-256"):
+        registry.open(case_id)
 
 
 def test_health_sidecar_rejects_another_case(tmp_path):

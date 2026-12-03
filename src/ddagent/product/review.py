@@ -31,6 +31,16 @@ class Conflict(ValueError):
     """Displayed report or journal revision is stale."""
 
 
+def footprint_centroid(grid: np.ndarray, serial: int, window: tuple[slice, slice]) -> list[float]:
+    """Mean column and row of footprint pixels, using zero-based pixel-center indices."""
+    y, x = window
+    footprint = grid[window] == serial
+    col_weights = footprint.sum(axis=0)
+    row_weights = footprint.sum(axis=1)
+    return [float(np.average(np.arange(x.start, x.stop), weights=col_weights)),
+            float(np.average(np.arange(y.start, y.stop), weights=row_weights))]
+
+
 @dataclass
 class Inventory:
     sources: dict
@@ -111,6 +121,7 @@ class Inventory:
             region.update(pixels=pixels, area=pixels * gsd**2)
             y, x = window
             region["bbox"] = (x.start, y.start, x.stop, y.stop)
+            region["centroid_px"] = footprint_centroid(grid, region["serial"], window)
         for level in (1, 2, 3):
             if not math.isclose(
                 np.count_nonzero(mask == level) * gsd**2,

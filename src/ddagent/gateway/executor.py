@@ -206,6 +206,7 @@ class Executor:
                 allow_raw_paths=profile.allow_raw_paths), registry, self.contracts, session,
                 frozenset(c.call_id for c in self.sessions.calls[session.session] if c.status == "SUCCEEDED"),
                 schema=schema, allow_raw_paths=profile.allow_raw_paths,
+                product_submission=bool(self.config.product) and alias == "task_submit_answer",
                 calls=self.sessions.calls[session.session], public_metadata=self.sessions.task(session).metadata)
             # Sample receipt identity without interpreting any rule. Pure S0
             # consumes these errors at its fixed position after P1.

@@ -39,6 +39,7 @@ class PreContext:
     calls: list[ToolCallRecord] = field(default_factory=list)
     public_metadata: dict = field(default_factory=dict)
     vector_pixel_sizes: list[Any] = field(default_factory=list)
+    product_submission: bool = False
 
 
 @dataclass(frozen=True)

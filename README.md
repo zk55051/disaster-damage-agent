@@ -1,54 +1,64 @@
-# ddagent：可复核的灾后建筑损毁核查智能体
+# 黔哨灾损智核 · 遥感灾害应急可信研判工作台
 
-面向历史灾害影像的**建筑损毁核查辅助智能体（L2 辅助角色）**。基于 [DORA v1.1](https://github.com/Junjue-Wang/DORA)（commit `0463254`）的感知与地理分析工具，在其外层增加一层"类型化证据账本 + 三道检查"的 MCP 网关；在华为云 AgentArts 上编排与演示；并用 G0–G3 公平对照检验这层机制的价值。
+值班员在本机拖入灾前、灾后两幅光学影像，填写问题或选择已登记案例。工作台检查分辨率、配准、云雾和有效范围。通过后，华为云 MaaS 智能体可调用本机 DORA 分割与统计，生成可追到原始工具步骤的建筑灾损初筛报告。政府应急与农房保险两个视图共享同一份统计回执。
 
-> 口径：数量为**损毁连通区域数**（不是精确建筑栋数），面积为按像元估算的面积。结果仅用于历史灾害影像辅助核查，需人工复核。非商业研究与竞赛用途。
+## 在竞赛工作站启动
 
-## 目录导航
-| 想了解 | 看这里 |
-| :--- | :--- |
-| 红线、定位、实验设计 | `docs/00_final_integrated.md` |
-| 实现级框架 | `docs/01_architecture.md` |
-| 数据契约（字段） | `docs/02_contracts.md` |
-| 网关、工具面与检查规则 | `docs/03_gateway_spec.md` |
-| 评测与统计 | `docs/04_eval_spec.md` |
-| 实验运行 | `docs/05_experiments.md` |
-| 环境与部署 | `docs/06_environment_deploy.md` |
-| 项目结构、命令、任务计划 | `docs/07_structure_and_tasks.md` |
-| D2–D7 命令、部署诊断、恢复与人工验收 | [docs/08_runbook.md](docs/08_runbook.md) |
-| T00–T18 离线工程验收 | [T00–T18 验收汇总](docs/codex_reports/T00_T18_acceptance.md) |
-| 下一步工作与对话内操作引导 | [docs/09_next_steps.md](docs/09_next_steps.md) |
-| N03 固定命名隧道、Schema检查与正式发布排查 | [docs/26_publish_bisect.md](docs/26_publish_bisect.md) · [执行报告](docs/codex_reports/N03.md) |
-| N02 最新完成状态与接续执行 | [docs/20_n02_status_and_continuation.md](docs/20_n02_status_and_continuation.md) |
-| 云端完整品实施与独立在线验收 | [docs/25_cloud_product_delivery.md](docs/25_cloud_product_delivery.md) |
-| 完整品交付范围、顺序与验收 | [docs/23_complete_product_delivery.md](docs/23_complete_product_delivery.md) |
-| 给 Codex 的规则 | `AGENTS.md`（以及 `src/ddagent/gateway/AGENTS.md`、`tests/AGENTS.md`） |
-| 给 Codex 的任务提示词 | `prompts/codex/`（先读 `00_how_to_use.md`） |
-| 运行时提示词（实验协议） | `prompts/runtime/` |
+在本仓库根目录运行以下 PowerShell 命令。既有 ICT 环境运行项目，codex 环境运行 Ruff 和文档工具。
 
-## 快速开始（W：既有 ICT conda 环境）
-```text
-git submodule update --init --recursive
-D:\anaconda3\envs\ict\python.exe --version
-D:\anaconda3\envs\ict\python.exe -m pip install -e ".[dev]"
-D:\anaconda3\envs\codex\python.exe -m pip install ruff
-D:\anaconda3\envs\ict\python.exe -m pytest
-D:\anaconda3\envs\codex\python.exe -m ruff check src tests
-D:\anaconda3\envs\ict\python.exe -m ddagent doctor --json
+```powershell
+& 'D:\anaconda3\envs\ict\python.exe' -B -X utf8 scripts/run_workbench.py
 ```
-保留既有 Python 3.11 环境，不创建 `.venv`；项目依赖与测试使用 ict，辅助工具使用 codex。
-全量安装（含 DORA、torch、GPU）与数据下载见 `docs/06_environment_deploy.md`。
 
-**当前执行 N03（2026-11-25）：本机推理＋固定 Cloudflare 命名隧道。** 网关、DORA与证据暂留W，固定域名 `mcp.zk55051.xyz`；暂停49/62工具扩展，先定位正式渠道MCP参数错误。配置、Schema模式、热运行和开窗流程见 [N03手册](docs/26_publish_bisect.md)，实际验收状态见 [N03报告](docs/codex_reports/N03.md)。公网仅在用户批准的时间窗口运行。
+启动器只监听本机 [127.0.0.1:8080/workbench](http://127.0.0.1:8080/workbench)。在星号框输入西南-贵阳一 MaaS 凭据。浏览器自动兑换一次性启动授权，以 HttpOnly 会话 Cookie 进入工作台。手动打开地址时按页面提示完成本机配对。案例保存在 `D:\dda\my_cases`，账本、缓存和日志在 `D:\dda\runtime\n18`。关闭启动器可结束它创建的服务。
 
-此前的云端独立成品目标暂留后续规划。用户于 2026-11-24 明确拒绝 AutoDL；原计划要求研发电脑项目服务退出后线上仍可发起新任务。[云端实施方案](docs/25_cloud_product_delivery.md) · [逐项验收](docs/23_complete_product_delivery.md)
+1. 选择两幅同区域、同网格的光学影像，或在「已登记案例」中选择 Santa Rosa 或 Florence。每幅最多 256 MiB、最长边 8192 像元。GeoTIFF 支持自动取尺度，PNG 需要确认米/像元。可同时提交 WGS84 建筑轮廓 GeoJSON，每个要素代表一栋。
+2. 发起「出报告与快报」。绿灯或黄灯允许登记，黄灯原因随报告保留。10 米水城影像会在单栋任务前被拦截，并指向区域级滑坡或洪水初筛。
+3. 打开三联图查找编号重点，切换政府台账和保险查勘派工单。可复制约 200 字的快报，导出坐标清单，使用全键盘逐处复核。同案追问使用已受理的回执与产品知识库。
 
-当前完整品尚未交付。默认 8 个 DORA 工具，独立 measurement_v2 为 25 个，名称齐备覆盖 75/239。历史 W 回归 1987 passed、2 deselected，三份既有未提交证据页修改待接手验证。获批 Santa Rosa 本机原生演示已多次通过，正式平台真实链、云端推理与持久化、API/Trace、全工具和研究验收仍待完成。[当前状态](docs/20_n02_status_and_continuation.md) · [最近实现报告](docs/codex_reports/N02_quick_tunnel_and_measurements.md)
+本工作区已有固定权重来源和扩展契约。迁移环境时，用 `DDA_WORKBENCH_RESOURCES` 指向带公开根清单的受信权重目录，`DDA_WORKBENCH_CONTRACTS` 指向已核验的契约 JSON；GPU 与固定 DORA 安装步骤见部署手册。仅做本机传图、体检可使用 `--offline`。[部署手册](docs/06_environment_deploy.md) · [工作台启动器](scripts/run_workbench.py)
 
-正式应用最近核实为 single_open_mcp_20261124，绑定 task_open，网页限当前租户、每日额度 0。24 工具与四/单工具诊断均曾出现参数错误，后两轮地址离线，根因尚未定位。当前按 [N03提示词](prompts/codex/N03_named_tunnel_and_publish_fix.md)使用独立测试应用取证；原正式版本待用户确认结论后再改。
+## 从像元到可核查的报告
 
-N03 正式步骤 1–3 已执行。公共 Echo 和项目单工具 compat 成功，strict 首次失败。网页限额 100、重新绑定并部署后，网关握手返回 200/202/200，随后的工具发现未到达。公网验收通过，测试入口已关闭。正式 Santa Rosa 闭环待平台异常明细。[执行报告](docs/codex_reports/N03.md)
+| 环节 | 如何处理 | 值班员可以核对什么 |
+| --- | --- | --- |
+| 预处理与准入 | 从 GeoTIFF 读取 CRS 和仿射；在有效域内对高位深影像做 2%–98% 拉伸，去除连通黑边。0.05 至小于 0.40 米的影像抗混叠重采样至约 0.80 米。梯度 FFT 估计双期平移 | 原尺度、工作尺度、裁切范围、平移量、体检原因及输入指纹 |
+| 智能体与本机 GPU | 开案、建筑损毁分割、分类矢量化、分类面积、受理提交共五种工具。统计数字和证据引用由网关核对 | 各等级区域数与面积、总损毁面积及各自的 `@s步骤.字段` |
+| 可信度与人工复核 | 四类概率的最大类别与原生掩膜逐像元比对。已检出区按平均概率排队；背景中的屋顶尺度疑似漏检候选另列前五 | 编号框、全局鹰眼、双期裁图、模型值、改判及复核进度 |
+| 政府与保险 | 政府视图给出疑似倒塌或损坏核查点；保险视图按质量和可信度分流桌面初审候选与外业查勘任务 | 带位置的核查清单、归档哈希和原始测量。建筑轮廓可按栋汇总，正式户、间数及赔款由业务人员核验 |
 
-## 许可与署名
-- 本项目代码：许可待团队确定。
-- 依赖的 DORA 代码为 Apache-2.0；DORA 标注为 CC BY-NC-SA 4.0（非商业）；建筑损毁权重适用 DINOv3 License（Built with DINOv3）；OSM 图层为 ODbL 1.0（© OpenStreetMap contributors）。详见 `docs/00_final_integrated.md` §13。
+影像、权重和概率文件留在本机。云模型收到当次问题、经过清洗的案例元数据和工具结果。两个华为云模型共用一个按保守费率预留的累计 ¥1 账本。工作台当前以 `openpangu-2.1-pro` 为待验证首选；设置 `DDA_WORKBENCH_MODEL_MODE=dual` 可由贵阳一 `deepseek-v4.1-flash-1017` 调工具、盘古解释与生成快报。本轮 Santa Rosa 单次预检在首次模型连接处中断，无厂商 usage，在线盘古五工具表现尚待实证。云端 AgentArts 历史评测和本机工作台分别记录。[N18 预检](../prep/N18/B/pangu_preflight.json) · [华为云模型接口](https://support.huaweicloud.com/model-call-maas/model-call-021.html)
+
+## 实测结果及范围
+
+| 数据与问题 | 结果 | 依据 |
+| --- | --- | --- |
+| xBD 三个开发事件、17 块瓦片，774 栋用于定位、762 栋可评受损等级 | 建筑定位 F1 0.912；建筑级受损 F1 0.961；受损检出 495/529；误报 6 栋 | [精度与区间](docs/38_seg_accuracy_results.md) |
+| 相同瓦片按可信度安排复核 | 前 153 栋覆盖 27/40 个错判（67.5%）；面积排序 25/40，随机期望 8/40。17,825,792 个像元与原生掩膜零差异 | [复核预算与评测口径](docs/42_review_priority_results.md) |
+| 贵阳一 MaaS DeepSeek 的历史本机四份完整报告 | 首次受理 4/4，七项数值合计 28/28 符合参考 | [N14 执行报告](docs/codex_reports/N14.md) |
+| N14c 正式 AgentArts 网页五次独立提交 | 后台受理 5/5，网页完整交付 4/5 | [正式网页结果](docs/40_platform_eval_results.md) |
+| 贵州水城、榕江与湖南华容的区域灾害验证 | 水城尺度对齐后覆盖参考点，全区面积为文献值的 8.55 倍；榕江指定时段缺合格影像对；华容变化检测测得 13.2193 km² | [N15b 实测与局限](docs/codex_reports/N15b.md) |
+
+这些 F1 和复核覆盖率仅描述登记样本。参考面积的真实尺度缺证，现场理赔成本节约率尚未测量。疑似漏检候选需要人工核实。
+
+## 权利、署名与公开展示
+
+| 资产 | 本项目的使用范围 |
+| --- | --- |
+| 团队自研 `src/ddagent`、工作台、审计及复核实现 | 团队自研代码可单独洽谈商业授权，具体权属和授权由权利人确认。交付可独立替换推理后端；授权范围须逐项载明。 |
+| DORA v1.1 及固定建筑损毁权重 | DORA 通用代码采用 Apache-2.0，内嵌组件各循其许可。上游把 `seg_building_damage` 权重列为 DINOv3 License。竞赛使用应保留 DORA、Built with DINOv3 及数据署名，商业部署应逐项核验或换用已获商业授权的模型。 |
+| DORA 任务、xBD 与 GVLM | DORA 任务标注采用 CC BY-NC-SA 4.0。xBD 衍生数据和 Maxar 源影像分别遵循上游的非商业及署名条款。GVLM-CD 影像限非商业研究，上游未授予再分发权；国内三站评测图留在内部。 |
+
+许可逐资产核对。华为云接入、自研代码授权及对外部署均需与权重、源数据、派生物的权利范围相符。[DORA 逐项许可与署名](https://huggingface.co/datasets/Kingdrone-Junjue/DORA/blob/main/LICENSE.md) · [DORA 源码](https://github.com/Junjue-Wang/DORA)
+
+中国疆域示意采用自然资源部带审图号的标准地图并保留审图号。本机技术核验可使用纯影像坐标网格。对外发布前须核查影像许可、精度、敏感要素和适用的送审要求；坐标网格只说明空间位置。[《遥感影像公开使用管理规定（试行）》](https://zrzyt.xizang.gov.cn/gk/xxgk/zfjc/zcfg/chgl/201907/t20190731_91696.html) · [标准地图服务](https://bzdt.ch.mnr.gov.cn/)
+
+## 验证与复现
+
+在本工作区使用指定解释器和非同步临时目录。以下命令执行空间与报告的定向测试，并将源码指纹、JUnit 和 Ruff 结果按阶段归档。默认全量只在封版时执行一次。
+
+```powershell
+& 'D:\anaconda3\envs\codex\python.exe' -B -X utf8 ../prep/N18/check.py C tests/unit/test_n18_spatial.py tests/unit/test_n18_report_views.py
+```
+
+软件架构、竞赛说明、运行手册及历次验收分别保留。[架构说明](docs/01_architecture.md) · [作品说明](docs/41_work_description_draft.md) · [运行手册](docs/08_runbook.md) · [N17 执行记录](docs/codex_reports/N17.md) · [N18 执行记录](docs/codex_reports/N18.md)

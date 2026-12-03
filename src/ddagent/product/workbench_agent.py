@@ -99,7 +99,7 @@ def review_advice(brief):
 
 async def _explain(client, question, history, brief):
     references = []
-    for name in ("损毁等级说明", "可信度体检怎么看", "人工复核怎么用"):
+    for name in ("损毁等级说明", "可信度体检怎么看", "人工复核怎么用", "应急统计与农房核损口径说明"):
         references.append({"document": name, "text": (REPO / "docs/kb" / (name + ".md")).read_text("utf8")[:2200]})
     supplied = {"same_case": brief, "references": references, "previous": [
         {"role": r["role"], "content": redact(r["content"])[:900]} for r in history[-6:]]}

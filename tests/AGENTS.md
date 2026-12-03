@@ -10,7 +10,7 @@
 5. **异步**：用 `@pytest.mark.anyio`；进程内起网关时用随机端口，测试结束必须关闭服务与子进程（Windows 上残留子进程会锁住文件）。
 6. **快照**：Observation、错误码等协议输出用 JSON 快照（`tests/snapshots/`）。快照变更必须在任务报告中说明理由。
 7. **先读经验规则**：涉及测试环境与验收时读 [27 §3](../docs/27_lessons_and_execution_rules.md#3-测试与验收证据)，事务、隔离与故障注入另读对应章节。项目测试使用 `D:\anaconda3\envs\ict\python.exe`；Ruff 和文档辅助工具使用 codex 环境。
-8. **临时目录**：TEMP/TMP、basetemp、pytest cache、JUnit/日志使用工作区内已创建的绝对路径，每轮新目录。相对 cache_dir 曾在测试开始前触发 containment 拒绝；不得把未收集、未完成或被中断的运行记为通过。
+8. **临时目录**：本工作站的 TEMP/TMP、basetemp、pytest cache、JUnit/日志使用非同步磁盘 `D:\dda\pytest_tmp` 下已创建的绝对路径，每轮新目录。相对 cache_dir 曾在测试开始前触发 containment 拒绝；不得把未收集、未完成或被中断的运行记为通过。
 9. **测试前提须真实**：新 example 同步登记 `test_config.EXAMPLES` 并保留精确集合断言；新测试文件避免跨目录同名导致收集冲突。签名 secret、checkpoint、公开清单/来源类别和进程环境按被测契约准备，不能通过放宽产品检查补救缺前提的测试。
 10. **最终版本与平台**：测试期间不修改被测源码；若发生修改，明确旧全量覆盖范围并按要求补验最终版本。定向集与全量子集不累加；W 结果不冒充 L。PNG 平台字节差异先定位，不能重生成 fixture 或改快照掩盖。
 11. **进程与隔离**：启动真实网关的 selfcheck 用干净子进程，不能删除 `sys.modules` 绕过已导入 eval/gold 的检查。断连测试等待“已受理”再断开，验证 shield 完成事务、锁释放和子进程回收；不能预设必须取消。

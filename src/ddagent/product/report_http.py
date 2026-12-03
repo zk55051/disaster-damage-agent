@@ -3,6 +3,7 @@
 import base64
 import functools
 import json
+import secrets
 import time
 from collections.abc import Callable
 from contextlib import nullcontext
@@ -21,11 +22,13 @@ from ddagent.gateway.sessions import SessionStore
 from ddagent.hashing import sha256_bytes
 from ddagent.ledger import store as disk
 from ddagent.product.accuracy import verified_accuracy
-from ddagent.product.confidence import confidence_band, load_region_confidence
+from ddagent.product.confidence import confidence_band
 from ddagent.product.health import read_health
 from ddagent.product.report import TEMPLATE_SHA, _bound_file, render
 from ddagent.product.report_export import capture
+from ddagent.product.report_views import report_view
 from ddagent.product.review import Conflict, Inventory, snapshot
+from ddagent.product.review_confidence import load_review_confidence
 from ddagent.product.review_ui import PairingRequired, ReviewBrowser
 from ddagent.product.upload import loopback_origin
 from ddagent.product.workbench import embed_headers
@@ -45,6 +48,7 @@ MEDIA = {
     ".geojson": "application/geo+json",
     ".json": "application/json",
     ".pdf": "application/pdf",
+    ".csv": "text/csv; charset=utf-8",
 }
 
 
@@ -137,6 +141,8 @@ def report_routes(
                         "print",
                         "review",
                         "review-summary.json",
+                        "priority.csv",
+                        "priority.geojson",
                         "report.pdf",
                         "screenshot.png",
                     }:
@@ -163,13 +169,21 @@ def report_routes(
                                 _bound_file(case.public_root, str(case.public_root / "images" / name),
                                             report["inputs"][role])
                         health = read_health(case) if case else None
-                        state = inventory = scores = None
+                        state = inventory = confidence = scores = None
+                        ordered, missed, spatial = [], [], {}
                         latest, digest = {}, None
                         if report["complete"]:
+                            from ddagent.product.spatial import spatial_view
+
                             inventory = report_inventory(store, session, report, files)
                             state, digest, latest = snapshot(folder, inventory)
                             if case:
-                                scores = load_region_confidence(case, inventory)
+                                confidence = load_review_confidence(case, inventory)
+                            if confidence is not None:
+                                scores = confidence["scores"]
+                                missed = confidence["missed_candidates"]
+                                ordered = inventory.ordered("damaged", scores)[:5]
+                            spatial = spatial_view(case, inventory, ordered, missed)
                         identity = sha256_bytes(
                             json_bytes(
                                 [
@@ -177,24 +191,30 @@ def report_routes(
                                     files["receipt.json"]["sha256"],
                                     digest,
                                     accuracy["sha256"] if accuracy else None,
-                                    health, scores,
+                                    health, confidence, spatial, getattr(case, "preprocess_sha256", None),
                                 ]
                             )
                         )
                         if request.query_params.getlist("v") not in ([], [identity]):
                             raise Conflict("report version changed")
                         urls = {k: signed_url(config, prefix + k, exp) for k in files}
-                        for name in ("screenshot.png", "report.pdf", "review-summary.json"):
+                        for name in ("screenshot.png", "report.pdf", "review-summary.json", "priority.csv", "priority.geojson"):
                             urls[name] = signed_url(config, prefix + name, exp) + "&v=" + identity
                         urls["review"] = signed_url(config, prefix + "review", exp)
                         if key == "review":
                             if not inventory:
                                 raise ValueError("no complete region evidence")
                             if writing:
-                                return browser.save(fields, folder, inventory, config, request, session)
+                                return browser.save(fields, folder, inventory, config, request, session, scores=scores)
                             return browser.page(
-                                request, config, store, session, report, inventory, state, latest, scores
+                                request, config, store, session, report, inventory, state, latest, scores, missed
                             )
+                        if key in {"priority.csv", "priority.geojson"}:
+                            from ddagent.product.spatial import coordinate_export
+
+                            if not inventory:
+                                raise ValueError("no complete region evidence")
+                            return _download(key, coordinate_export(spatial, key))
                         if key == "review-summary.json":
                             if digest is None:
                                 raise ValueError("no review snapshot")
@@ -212,7 +232,7 @@ def report_routes(
                             if set(sources) != {"pre_image", "post_image"}:
                                 raise ValueError("missing paired report images")
                             priorities = []
-                            for region in inventory.ordered("damaged", scores)[:5]:
+                            for region in ordered:
                                 region_key = region["key"]
                                 score = scores[region_key]
                                 priorities.append({
@@ -220,18 +240,30 @@ def report_routes(
                                     "pre": inventory.crop(region_key, sources["pre_image"]),
                                     "post": inventory.crop(region_key, sources["post_image"]),
                                 })
+                        receipt_sha = files["receipt.json"]["sha256"]
+                        view = report_view(report, receipt_sha, health, inventory, confidence, priorities, spatial)
+                        if getattr(case, "preprocess_sha256", None):
+                            from ddagent.product.health import read_preprocess
+
+                            view["original_images"] = read_preprocess(case)["inputs"]
+                            view["preprocess_sha256"] = case.preprocess_sha256
+                        nonce = None if key == "print" else secrets.token_urlsafe(18)
                         html = render(
                             report,
                             urls,
                             images,
-                            files["receipt.json"]["sha256"],
+                            receipt_sha,
                             printing=key == "print",
                             review=state,
                             review_sha=digest,
                             accuracy=accuracy,
-                            health=health, priorities=priorities,
+                            health=health, priorities=priorities, view=view, nonce=nonce,
                         )
-                        return HTMLResponse(html, headers=embed_headers(request, token, HEADERS))
+                        headers = embed_headers(request, token, HEADERS)
+                        if nonce:
+                            headers = {**headers, "Content-Security-Policy":
+                                       headers["Content-Security-Policy"] + f"; script-src 'nonce-{nonce}'"}
+                        return HTMLResponse(html, headers=headers)
 
                     result = await anyio.to_thread.run_sync(prepare)
                     if isinstance(result, Response):

@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>区域复核 · {{ report.name }}</title><style>
+<title>区域复核 · {{ report.name }} · {{ product_name }}</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f0f1e9;color:#1c332c;font:16px/1.55 "Source Sans 3","Microsoft YaHei",sans-serif}
 main{max-width:1280px;margin:2rem auto;background:#fffef9;border-top:7px solid #224a3b;padding:1.7rem clamp(16px,4vw,54px) 3rem}
 header{border-bottom:1px solid #9ba99b;padding-bottom:1rem}h1,h2{font-family:"STIX Two Text",SimSun,serif;line-height:1.25}h1{font-size:2.2rem;margin:.4rem 0}
@@ -11,17 +11,56 @@ figcaption{font-size:.84rem;padding:.25rem 0}fieldset{margin:.8rem 0;border:1px 
 input,button{font:inherit}input[type=text]{width:100%;padding:.48rem;border:1px solid #9aa99d;background:#fff}button{background:#214d3d;color:white;border:0;padding:.5rem 1.1rem;margin-top:.6rem;cursor:pointer}
 :focus-visible{outline:3px solid #a66b16}code{word-break:break-all}nav{margin-bottom:.5rem}.pair{max-width:64ch}.pair code{display:block;padding:1rem;background:#eaf0e6}
 @media(max-width:700px){main{margin:0}.layout{grid-template-columns:1fr;gap:.6rem}aside{border:0}ol{max-height:11rem}header a{float:none}img{height:175px}}
-</style></head><body><main data-case-report><header><a href="{{ report_url }}">返回评估报告</a><small>{{ report.name }}</small><h1>逐区域人工复核</h1></header>
+.mast{background:#183e35;color:#f6f4e7;font-size:13px;font-weight:600;padding:9px 4vw;letter-spacing:.04em}
+body{font-family:"Source Sans 3","Microsoft YaHei",sans-serif}main{margin:16px auto;max-width:1540px;padding:18px clamp(14px,3vw,44px) 24px;border-top:3px solid #799b61}
+header h1{font-size:clamp(1.6rem,2.7vw,2.4rem);line-height:1.25}.stage{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}.stage progress{width:min(340px,90%);height:12px;accent-color:#267254}
+.layout{grid-template-columns:minmax(190px,23%) minmax(0,1fr);gap:clamp(14px,3vw,36px)}aside ol{max-height:44vh}aside nav a{font-size:.9rem}.missed{border-top:2px dashed #ad794d;margin-top:16px;padding-top:8px}.missed ol{max-height:16vh}
+.frames{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(155px,.68fr);align-items:start}
+.frames img{height:clamp(150px,19vw,278px)}.frames .locator img{background:#203a32;image-rendering:auto;object-fit:contain}.locator figcaption{line-height:1.4}
+.keys{margin:18px 0 6px;font-size:.86rem;color:#40574d;display:flex;gap:5px 12px;flex-wrap:wrap}.keys span{white-space:nowrap}kbd{font:600 12px "IBM Plex Mono",monospace;background:#eef1e7;color:#233b30;border:1px solid #b5c4b5;border-bottom:2px solid #94a896;border-radius:3px;padding:2px 4px}
+.summary{padding:10px 14px;background:#eef3e5;border-left:3px solid #728e59}footer{margin-top:22px;padding-top:10px;border-top:1px solid #cbd4c4;color:#52695e;font-size:.8rem}
+@media(max-width:820px){.layout{grid-template-columns:1fr}.frames{grid-template-columns:repeat(2,minmax(0,1fr))}.locator{grid-column:1/-1;max-width:280px}.frames .locator img{height:130px}.missed ol,aside ol{max-height:125px}}
+</style></head><body><div class="mast">{{ product_name }}</div><main data-case-report><header><a href="{{ report_url }}">返回评估报告</a><small>{{ report.name }}</small><h1>逐区域人工复核</h1>
+{% if not pair_key %}<div class="stage"><label for="progress"><strong>优先复核进度</strong>　<span id="progressCount">{{ graded }} / {{ regions|length }}</span></label>
+<progress id="progress" max="{{ [regions|length,1]|max }}" value="{{ graded }}">{{ graded }} / {{ regions|length }}</progress><small>当前清单已定级</small></div>{% endif %}</header>
 {% if pair_key %}<section class="pair"><h2>授权本机浏览器</h2><p>在持有本机管理凭据的终端执行以下命令，随后刷新此页。</p>
 <code>ddagent case authorize-review --gateway-url {{ origin }} --pair {{ pair_key }}</code><p><a href="{{ review_url }}">刷新配对状态</a></p></section>
 {% else %}<div class="layout"><aside><h2>原始区域</h2><nav><a href="{{ review_url }}&amp;list=damaged">受损清单</a><a href="{{ review_url }}&amp;list=all">含完好区域</a></nav>
-<small>共 {{ regions|length }} 处。{% if scores is not none %}可信度从低到高，同分时大区域优先。{% else %}可信度计算中，暂按原面积降序。{% endif %}</small><ol>{% for r in regions %}<li><a href="{{ review_url }}&amp;list={{ scope }}&amp;region={{ r.key }}" {% if region and r.key==region.key %}aria-current="true"{% endif %}>
-{{ names[r.level] }} #{{ r.index+1 }}　{{ '%.2f'|format(r.area) }} m²{% if scores is not none %}<br>可信度 {{ '%.2f'|format(scores[r.key]) }} · {{ band(scores[r.key]) }}{% endif %}{% if r.key in latest %} · {{ decisions[latest[r.key].decision] }}{% endif %}</a></li>{% endfor %}</ol></aside>
+<small>共 {{ regions|length }} 处。{% if scores is not none %}可信度从低到高，同分时大区域优先。{% else %}可信度计算中，暂按原面积降序。{% endif %}</small><ol id="regionList">{% for r in regions %}<li><a href="{{ review_url }}&amp;list={{ scope }}&amp;region={{ r.key }}" {% if region and r.key==region.key %}aria-current="true"{% endif %}>
+{{ names[r.level] }} #{{ r.index+1 }}　{{ '%.2f'|format(r.area) }} m²{% if scores is not none %}<br>可信度 {{ '%.2f'|format(scores[r.key]) }} · {{ band(scores[r.key]) }}{% endif %}{% if r.key in latest %} · {{ decisions[latest[r.key].decision] }}{% endif %}</a></li>{% endfor %}</ol>
+{% if candidates %}<section class="missed"><h2>疑似漏检候选</h2><p><small>按背景前景残差列出，独立于自动损毁总数。</small></p><ol id="candidateList">{% for c in candidates %}<li><a href="{{ review_url }}&amp;list={{ scope }}&amp;candidate={{ c.key }}" {% if candidate and c.key==candidate.key %}aria-current="true"{% endif %}>候选 {{ c.rank }}　{{ '%.1f'|format(c.area_m2) }} m²</a></li>{% endfor %}</ol></section>{% endif %}</aside>
 <section>{% if region %}<h2>{{ names[region.level] }} #{{ region.index+1 }}　{{ '%.2f'|format(region.area) }} m²</h2>
 {% if scores is not none %}<p>模型可信度 <b>{{ '%.2f'|format(scores[region.key]) }} · {{ band(scores[region.key]) }}</b>。概率未经校准，不等于准确率。</p>{% endif %}
-<div class="frames">{% for key,label in [('pre_image','灾前'),('post_image','灾后')] %}<figure><img src="{{ images[key] }}" alt="{{ label }}影像与当前区域轮廓"><figcaption>{{ label }} · 黄色轮廓为同一原始区域</figcaption></figure>{% endfor %}</div>
-<form action="{{ review_url }}&amp;list={{ scope }}" method="post">{% for k,v in [('csrf',csrf),('source',source),('version',state.log_sha256),('region',region.key),('request_id',request_id)] %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+{% elif candidate %}<h2>疑似漏检候选 {{ candidate.rank }}</h2><p class="summary">核对候选框内的屋顶与影像变化。候选面积 {{ '%.2f'|format(candidate.area_m2) }} m²，平均前景残差 {{ '%.3f'|format(candidate.mean_residual) }}。未计入自动损毁或已定级区域。</p>{% endif %}
+{% if region or candidate %}<div class="frames">{% for key,label in [('pre_image','灾前'),('post_image','灾后')] %}<figure><img src="{{ images[key] }}" alt="{{ label }}影像与当前区域轮廓"><figcaption>{{ label }} · {% if candidate %}疑似漏检范围{% else %}黄色轮廓为同一原始区域{% endif %}</figcaption></figure>{% endfor %}
+<figure class="locator"><img src="{{ minimap }}" alt="全局鹰眼定位，十字准星指向当前区域质心"><figcaption>全局鹰眼 · 灾后影像<br>{% set point=(region or candidate).centroid_px %}质心列 {{ '%.1f'|format(point[0]) }}，行 {{ '%.1f'|format(point[1]) }}</figcaption></figure></div>{% endif %}
+{% if region %}<div class="keys" aria-label="键盘快捷键"><span><kbd>1</kbd> 完好</span><span><kbd>2</kbd> 部分损毁</span><span><kbd>3</kbd> 全毁</span><span><kbd>Enter</kbd> / <kbd>Space</kbd> 确认模型</span><span><kbd>J</kbd> 下一处　<kbd>K</kbd> 上一处</span></div>
+<form id="reviewForm" action="{{ review_url }}&amp;list={{ scope }}&amp;advance=1" method="post">{% for k,v in [('csrf',csrf),('source',source),('version',state.log_sha256),('region',region.key),('request_id',request_id)] %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
 {% set prev = latest.get(region.key) %}<fieldset><legend>本区域判定</legend>{% for key,label in decisions.items() %}<label><input type="radio" required name="decision" value="{{ key }}" {% if prev and prev.decision==key %}checked{% endif %}>{{ label }}</label>{% endfor %}</fieldset>
 <label>复核人（选填）<input type="text" name="reviewer" maxlength="60" value="{{ prev.reviewer if prev else '' }}"></label>
-<label>备注（选填）<input type="text" name="note" maxlength="500" value="{{ prev.note if prev else '' }}"></label><button type="submit">保存本区域判定</button></form>
-{% else %}<p>当前清单没有可复核区域。</p>{% endif %}</section></div>{% endif %}</main></body></html>
+<label>备注（选填）<input type="text" name="note" maxlength="500" value="{{ prev.note if prev else '' }}"></label><button type="submit">保存并进入下一处</button></form>
+{% elif not candidate %}<p>当前清单没有可复核区域。</p>{% endif %}</section></div>
+<script nonce="{{ nonce }}">
+const form=document.getElementById('reviewForm');
+const links=[...document.querySelectorAll(form?'#regionList a':'#candidateList a')];
+const active=links.findIndex(a=>a.hasAttribute('aria-current'));
+let saving=false;
+if(form) form.addEventListener('submit',e=>{if(saving){e.preventDefault();return;}saving=true;});
+window.addEventListener('pageshow',()=>{saving=false;});
+document.addEventListener('keydown',e=>{
+  if(saving||e.defaultPrevented||e.repeat||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey) return;
+  if(e.target.closest('textarea,select,input:not([type="radio"]),[contenteditable="true"]')) return;
+  const key=e.key.toLowerCase();
+  if(key==='j'||key==='k'){
+    const next=links[active+(key==='j'?1:-1)];
+    if(active>=0&&next){e.preventDefault();next.click();}
+    return;
+  }
+  if(!form || ((key==='enter'||key===' ')&&e.target.closest('a,button'))) return;
+  const value=key==='enter'||key===' '?'confirm':key;
+  if(!['confirm','1','2','3'].includes(value)) return;
+  e.preventDefault();
+  form.querySelector('input[name="decision"][value="'+value+'"]').checked=true;
+  form.requestSubmit();
+});
+</script>{% endif %}<footer>DORA v1.1 · xBD　遥感建筑损毁辅助复核</footer></main></body></html>

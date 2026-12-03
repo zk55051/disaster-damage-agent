@@ -15,7 +15,9 @@ from ddagent.guards.answer import effective_args, is_number
 from ddagent.hashing import sha256_bytes, sha256_file_uncached
 from ddagent.ledger import store as disk
 from ddagent.ops.redact import redact
+from ddagent.product.brand import PRODUCT_NAME
 from ddagent.product.fields import display_number, model_reply_status
+from ddagent.product.report_views import report_view
 from ddagent.raster.overlay import render_overlay, render_scene_preview
 from ddagent.schemas.calls import ToolCallRecord
 from ddagent.schemas.ledger import Artifact
@@ -28,7 +30,8 @@ from ddagent.schemas.submit import SubmitRecord
 LEVELS = (("1", "intact", "完好"), ("2", "partially damaged", "部分损毁"), ("3", "totally destroyed", "完全毁坏"))
 DEMO_NOTE = "演示影像来自开发集 xBD 数据，用于展示流程，未验证跨域精度"
 TEMPLATE_DIR = Path(__file__).parents[1] / "gateway" / "templates"
-TEMPLATE_SHA = sha256_bytes((TEMPLATE_DIR / "damage_report.html.j2").read_bytes())
+TEMPLATE_SHA = sha256_bytes((TEMPLATE_DIR / "damage_report.html.j2").read_bytes()
+                           + Path(__file__).with_name("report_views.py").read_bytes() + PRODUCT_NAME.encode())
 TEMPLATE = Environment(
     loader=FileSystemLoader(TEMPLATE_DIR),
     autoescape=True, undefined=StrictUndefined,
@@ -206,7 +209,8 @@ def build(store: SessionStore, session: Session, task: PublicTask, submission: S
 
 def render(report: dict, urls: dict[str, str], images: dict[str, str], receipt_sha: str, *, printing: bool,
            review: dict | None = None, review_sha: str | None = None, accuracy: dict | None = None,
-           health: dict | None = None, priorities: list[dict] | None = None) -> str:
+           health: dict | None = None, priorities: list[dict] | None = None, view: dict | None = None,
+           nonce: str | None = None) -> str:
     text_status = None
     if not report["write_failed"] and not report["measurements"] and not report["trips"]:
         text_status = model_reply_status(report["summary"].strip())
@@ -221,7 +225,9 @@ def render(report: dict, urls: dict[str, str], images: dict[str, str], receipt_s
         downloads[handle] = f"{label} {'GeoJSON' if extension == 'GEOJSON' else extension}"
     return TEMPLATE.render(r=report, urls=urls, images=images, receipt_sha=receipt_sha, printing=printing,
                            downloads=downloads, review=review, review_sha=review_sha, accuracy=accuracy,
-                           health=health, priorities=priorities,
+                           health=health, priorities=priorities, product_name=PRODUCT_NAME,
+                           v=view or report_view(report, receipt_sha, health, None, None, priorities, {}),
+                           nonce=nonce,
                            demo_note=DEMO_NOTE, display_number=display_number, text_status=text_status)
 
 

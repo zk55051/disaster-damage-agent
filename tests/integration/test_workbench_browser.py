@@ -46,6 +46,29 @@ async def launch(http):
     return await http.post("/workbench/session", json={"ticket": TICKET}, headers=ORIGIN_HEADER)
 
 
+async def test_optional_wgs84_buildings_bound_at_upload(tmp_path, monkeypatch):
+    from ddagent.product.health import read_preprocess
+    from ddagent.product.spatial import OUTLINES
+    from tests.unit.test_n18_spatial import collection, feature
+
+    app, runtime, _ = application(tmp_path, monkeypatch)
+    rasters = BASE / "tests/fixtures/rasters"
+    files = {"pre": ("before.tif", (rasters / "pre_opt.tif").read_bytes()),
+             "post": ("after.tif", (rasters / "post_opt.tif").read_bytes())}
+    async with client(app) as http:
+        assert (await launch(http)).status_code == 200
+        url = "/workbench/upload"
+        files["footprints"] = ("footprints.geojson", b"[]")
+        assert (await http.post(url, files=files, headers=ORIGIN_HEADER)).status_code == 400
+        assert not runtime.registry.ids()
+        files["footprints"] = ("footprints.geojson", collection(feature(1, 1)).getvalue())
+        res = await http.post(url, files=files, headers=ORIGIN_HEADER)
+        assert res.status_code == 201
+        case = runtime.registry.open(res.json()["case_id"])
+        assert read_preprocess(case)["building_footprints"]["count"] == 1
+        assert (case.public_root.parent / OUTLINES).is_file() and not (case.public_root / OUTLINES).exists()
+
+
 async def test_ticket_pair_origin_and_geotiff_upload(tmp_path, monkeypatch):
     app, runtime, _ = application(tmp_path, monkeypatch)
     async with client(app) as one, client(app) as two:

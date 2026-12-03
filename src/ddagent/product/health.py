@@ -218,7 +218,7 @@ def read_preprocess(case: RegisteredCase) -> dict | None:
     """Read the private transformation receipt bound to this registration."""
     from ddagent.product.cases import _local_path
 
-    expected = case.preprocess_sha256
+    expected = getattr(case, "preprocess_sha256", None)
     if expected is None:
         return None
     data = _local_path(case.public_root.parent / PREPROCESS_SIDECAR).read_bytes()

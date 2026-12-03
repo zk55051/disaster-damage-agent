@@ -8,6 +8,7 @@ import secrets
 import shutil
 import stat
 import tempfile
+from contextlib import ExitStack
 from dataclasses import dataclass
 from pathlib import Path, PureWindowsPath
 from typing import BinaryIO
@@ -160,19 +161,22 @@ class CaseRegistry:
 
     def create(self, pre: Path, post: Path, *, gsd: float | None = None, name: str, modality: str = "optical",
                source: str = "用户上传", demo_xbd: bool = False,
-               pre_date: str | None = None, post_date: str | None = None) -> RegisteredCase:
+               pre_date: str | None = None, post_date: str | None = None,
+               footprints: Path | None = None) -> RegisteredCase:
         pre, post = _local_path(pre), _local_path(post)
         if not all(path.is_file() for path in (pre, post)):
             raise ValueError("需提供两份常规影像文件")
-        with pre.open("rb") as before, post.open("rb") as after:
+        with ExitStack() as stack:
+            before, after = (stack.enter_context(path.open("rb")) for path in (pre, post))
+            outlines = stack.enter_context(_local_path(footprints).open("rb")) if footprints else None
             return self.create_files(before, pre.name, after, post.name, gsd=gsd, name=name,
                                      modality=modality, source=source, demo_xbd=demo_xbd,
-                                     pre_date=pre_date, post_date=post_date)
+                                     pre_date=pre_date, post_date=post_date, footprints=outlines)
 
     def create_files(self, pre: BinaryIO, pre_name: str, post: BinaryIO, post_name: str, *,
                      gsd: float | None = None, name: str, modality: str = "optical", source: str = "用户上传",
                      demo_xbd: bool = False, pre_date: str | None = None,
-                     post_date: str | None = None) -> RegisteredCase:
+                     post_date: str | None = None, footprints: BinaryIO | None = None) -> RegisteredCase:
         from ddagent.product.health import PREPROCESS_SIDECAR, SIDECAR, HealthRejected, assess
 
         name, source = clean_text(name, 100), clean_text(source, 512)
@@ -199,6 +203,11 @@ class CaseRegistry:
             card = assess(before, after, working_gsd, pre_date, post_date, preprocess=receipt)
             if card["status"] == "red":
                 raise HealthRejected(card)
+            if footprints is not None:
+                from ddagent.product.spatial import OUTLINES, prepare_outlines
+
+                geometry_data, receipt["building_footprints"] = prepare_outlines(footprints, receipt["working_grid"])
+                _write_new(stage / OUTLINES, geometry_data)
             weight_sha = _checkpoint(self.weights_root, public / "checkpoints" / WEIGHT)
             manifest = _manifest(public)
             identity = sha256_text(canonical_json(manifest))

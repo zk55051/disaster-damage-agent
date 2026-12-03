@@ -58,6 +58,16 @@ def _grid(width, height, crs, affine):
     }
 
 
+def _same_pixel_grid(before: dict, after: dict) -> bool:
+    if any(before[k] != after[k] for k in ("width", "height", "crs")):
+        return False
+    # In projected units, GeoTIFF serialization can differ at the last decimal place.
+    # Measure the resulting displacement across the whole footprint in reference pixels.
+    relative = ~Affine(*before["affine"]) * Affine(*after["affine"])
+    w, h = before["width"], before["height"]
+    return all(math.dist(relative * corner, corner) <= 1e-6 for corner in ((0, 0), (w, 0), (w, h), (0, h)))
+
+
 def pixel_to_wgs84(receipt: dict, col: float, row: float) -> tuple[float, float] | None:
     """Return (longitude, latitude) for a working-grid pixel center, including crop and scaling."""
     grid = receipt["working_grid"]
@@ -160,7 +170,7 @@ def _decode(stream, name):
                 grid = _grid(ds.width, ds.height, ds.crs, ds.transform)
                 meta = {"sha256": sha256_bytes(raw), "bytes": len(raw), "bands": ds.count,
                         "dtype": ds.dtypes[0], "geotiff_gsd_m": _gsd(ds), "stretch_percentiles": stretch,
-                        "valid_pixels": int(valid.sum()), "nodata": ds.nodata}
+                        "valid_pixels": int(valid.sum()), "nodata": ds.nodata, "original_grid": grid}
                 keep = not stretch and (ds.count == 3 or png and ds.count == 4)
         if png:
             with Image.open(BytesIO(raw)) as image:
@@ -260,7 +270,7 @@ def preprocess_pair(pre: BinaryIO, pre_name: str, post: BinaryIO, post_name: str
     from ddagent.product.cases import _write_new
 
     before, after = _decode(pre, pre_name), _decode(post, post_name)
-    if before.grid != after.grid:
+    if not _same_pixel_grid(before.grid, after.grid):
         raise ValueError("两期影像尺寸、CRS 或仿射网格不一致")
     source = before.meta["geotiff_gsd_m"] if gsd is None else gsd
     if type(source) not in (int, float) or not math.isfinite(source) or source <= 0:

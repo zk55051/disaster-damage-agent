@@ -1,56 +1,46 @@
-<!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="referrer" content="no-referrer">
-<title>{{ r.name }} · 建筑损毁评估报告</title>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>{{ r.name }} · {{ product_name }}</title>
 <style>
-*{box-sizing:border-box} html{color-scheme:light} body{margin:0;background:#edf0e9;color:#182b28;font:16px/1.55 "Source Sans 3","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
-main{max-width:1210px;margin:28px auto;background:#fffefa;border-top:8px solid #1a4037;padding:35px clamp(22px,4vw,64px) 38px}
-header{border-bottom:1px solid #87998c;padding-bottom:18px;display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
-h1,h2,h3,p,figure{margin:0} h1,h2{font-family:"STIX Two Text","Songti SC",SimSun,serif} h1{font-size:clamp(26px,3.2vw,44px);line-height:1.22;margin:5px 0}
-h2{font-size:24px;margin:24px 0 9px} h3{font-size:16px;margin:10px 0 4px}.eyebrow,.meta{font-size:13px;color:#405d50}.eyebrow{font-weight:bold;letter-spacing:.12em}
-code,.number,.ref{font-family:"IBM Plex Mono",Consolas,monospace;font-variant-numeric:tabular-nums}.number{font-size:1.14em;font-weight:600}
-.ref,code{font-size:.80em;overflow-wrap:anywhere}.ref{color:#52675f}.toolbar{display:flex;gap:8px;flex-wrap:wrap}.toolbar a{padding:8px 13px;border:1px solid #416155;text-decoration:none;color:#244738}
-.toolbar a:first-child{background:#244738;color:white}.toolbar a:hover,.toolbar a:focus{outline:2px solid #76a98b;outline-offset:2px}
-.scenes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}figure{border-bottom:1px solid #bbc6bc}
-figure img,.missing-image{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#edf0ea}
-figcaption{font-size:14px;padding:6px 0}.missing-image{display:grid;place-items:center;color:#52675f}
-.legend{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:9px;font-size:13px}
-.swatch{display:inline-block;width:12px;height:12px;border:1px solid #42524b;margin-right:5px}.c1{background:#00ff00}.c2{background:#ffa500}.c3{background:#ff0000}
-.total{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:22px 0 6px;padding:11px 14px;color:#fff;background:#244738}
-.total strong{font-size:22px}.total .ref{color:#e0ede3}table{width:100%;border-collapse:collapse}th,td{padding:7px 10px;text-align:left;border-bottom:1px solid #c4cdc1}
-th{font-size:.88em;color:#40594d}tr:last-child td{border-bottom-color:#7b9385}td span{display:block}.class-name{font-size:.78em;color:#52675f}
-.method{border-top:2px solid #244738;margin-top:20px;padding-top:10px}.method p{margin:3px 0}.note{margin:10px 0;color:#5b4322}
-.status{background:#f8f0dd;padding:7px 12px;margin:10px 0}.files{list-style:none;padding:0;margin:5px 0;display:grid;gap:4px}
-.files li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}.files a,a{color:#26563f}.files code{color:#3b5448}
-details{border-top:1px solid #bec8bc;margin:15px 0 0;padding:7px 0}summary{cursor:pointer;font-weight:600}.audit{font-size:.87em}
-@media(max-width:620px){main{margin:0;padding:20px 15px}header{align-items:start;flex-direction:column}.scenes{gap:5px}figcaption,.legend{font-size:11px}th,td{padding:6px 3px}.total{align-items:start;flex-direction:column}}
-@page{size:A4 portrait;margin:11mm 12mm}
-@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{background:white;font-size:9pt;line-height:1.35}main{max-width:none;margin:0;padding:3mm 0 0;border-top-width:3pt}.toolbar,details{display:none}header{padding-bottom:2mm}h1{font-size:20pt}.meta,.eyebrow{font-size:8pt}h2{font-size:13pt;margin:3mm 0 1mm}.scenes{gap:2mm}.scenes img,.missing-image{height:37mm}figcaption,.legend{font-size:8pt}.legend{gap:3mm;margin-top:1mm}.total{margin:3mm 0 0;padding:2mm}.total strong{font-size:13pt}th,td{padding:1.2mm 2mm}.method{margin-top:3mm;padding-top:1mm}.files{gap:0}.files li{gap:2mm}.files code{font-size:7.2pt}.note{margin:1.5mm 0}table,figure,.files li{break-inside:avoid}}
-.stat-source{display:inline-block;vertical-align:baseline;margin:0;padding:0;border:0;font-size:.85em}.stat-source summary{font-weight:normal;cursor:pointer}.stat-source code{display:block}.files small{font-family:Consolas,monospace;color:#52675f;overflow-wrap:anywhere}.files code{overflow-wrap:anywhere;min-width:0}
-@media print{main:has(.region-summary) .method{break-before:page;margin-top:0}main:has(.region-summary) .scenes img{height:45mm}}
-.region-summary .meta{overflow-wrap:anywhere}
-.health{margin-top:16px;padding:10px 16px;border-left:5px solid #607368;background:#eff2ec}
-.health.green{border-color:#277252;background:#eaf4eb}.health.yellow{border-color:#a56c11;background:#fff3d9}.health.red{border-color:#a34035;background:#fbebe7}
-.health h2{margin:0 0 3px;font:700 19px/1.4 "Source Sans 3","Microsoft YaHei",sans-serif}
-.health details{margin:5px 0 0;font-size:13px}.health td,.health th{padding:4px 7px}
-.queue{margin:10px 0 15px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
-.queue article{border-top:2px solid #537565;padding:6px 0;break-inside:avoid}.queue h3{margin:2px 0}.queue .pair{display:grid;grid-template-columns:1fr 1fr;gap:3px}
-.queue img{width:100%;height:clamp(60px,7vw,96px);object-fit:contain;background:#263a32;display:block;image-rendering:pixelated}
-.queue figcaption{padding:1px 0;font-size:12px}.queue p{font-size:13px}.queue .meta{display:block}
-@media(max-width:780px){.queue{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media print{.health{margin-top:2mm;padding:2mm}.queue{gap:2mm;margin:2mm 0}.queue img{height:16mm}.queue p,.queue figcaption,.queue h3{font-size:7.5pt}.health h2{font-size:11pt}}
+:root{--forest:#173f36;--lime:#d8ec87;--paper:#fffef9;--line:#c7d1c4;--muted:#526459;color:#1b3028;font:15px/1.52 "Source Sans 3","Microsoft YaHei",sans-serif;color-scheme:light}*{box-sizing:border-box}body{margin:0;background:#eef1e8}main{max-width:1480px;margin:auto;padding:clamp(16px,2.8vw,46px);background:var(--paper);border-top:5px solid var(--forest)}
+h1,h2,h3,p,figure{margin:0}h1{font:700 clamp(26px,3vw,43px)/1.2 "STIX Two Text","Microsoft YaHei",sans-serif;letter-spacing:.01em}h2{font-size:21px;margin:22px 0 9px;line-height:1.3}h2 small,.meta,.ref,.coordinate{font-size:12px;color:var(--muted);font-weight:400}h3{font-size:16px;margin:9px 0 3px}button,a{font:inherit}a{color:#205c43}button,summary{cursor:pointer}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d6a533;outline-offset:2px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:0 0 12px;border-bottom:1px solid var(--line)}.brand{font-weight:700;color:var(--forest);font-size:13px;margin:0 0 4px}.toolbar,.download-row,.modes{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.toolbar a,.toolbar button,.download-row a,.modes button{font-size:13px;padding:6px 9px;border:1px solid #a7b8a7;border-radius:3px;text-decoration:none;color:var(--forest);background:#fffefa;white-space:nowrap}.toolbar button{background:var(--forest);color:white;border-color:var(--forest)}
+.modes{margin-top:18px;border-bottom:1px solid var(--line);padding-bottom:6px}.modes button[aria-pressed=true]{background:var(--forest);color:white;border-color:var(--forest)}
+.scenes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:15px 0 5px}.scenes figure{display:flex;flex-direction:column;background:#e2e7dc;border:1px solid #aebfad;min-width:0}.media{position:relative;width:100%;margin:auto}.media>img{width:100%;height:auto;display:block}.missing-image{min-height:110px;display:grid;place-items:center;font-size:12px}
+figcaption{padding:5px 7px;font-size:12px;font-weight:650;background:#edf1e5;border-top:1px solid #bdc8b9}.map-mark{position:absolute;z-index:1;border:2px solid #ffed36;min-width:3px;min-height:3px;box-shadow:0 0 0 1px #302d20;pointer-events:none}
+.map-label{position:absolute;z-index:2;transform:translate(-50%,-50%);background:#27311e;color:#ffed36;font:700 clamp(10px,1vw,16px)/1 "Microsoft YaHei",sans-serif;padding:2px 3px;box-shadow:0 1px 2px #0005;white-space:nowrap;pointer-events:none}
+.map-leaders{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.map-leaders line{stroke:#ffed36;stroke-width:1.3;vector-effect:non-scaling-stroke}.map-leaders .missed{stroke:#aaf6ff;stroke-dasharray:3 2}
+.map-mark.missed{border-style:dashed;border-color:#aaf6ff}.map-label.missed{color:#aaf6ff}.map-mark.active,.map-label.active{outline:2px solid white;z-index:3;box-shadow:0 0 0 3px #1d493e}
+.legend{display:flex;gap:6px 13px;align-items:center;flex-wrap:wrap;font-size:12px;color:#4b5d51}.swatch{display:inline-block;width:10px;height:10px;border:1px solid #42524b;margin-right:4px}.c1{background:#00ff00}.c2{background:#ffa500}.c3{background:#f00}
+.status,.health,.total,.business{padding:10px 13px;margin:10px 0;background:#eef2e7;border-left:4px solid #708774}.status,.health.yellow{background:#fff3d7;border-color:#a56c11}.health.red{background:#fae9e4;border-color:#a34035}.health.green{border-color:#277252}.health h2{font-size:16px;margin:0}.health p,.business p{margin:3px 0}.health details{font-size:13px}
+.total{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--forest);color:#fff;border:0;margin-bottom:4px}.total strong{font-size:24px}.total .ref{color:#d1e4d2}
+.number,.ref,code{font-family:"IBM Plex Mono",Consolas,monospace}.number{font-size:17px;font-weight:700}code{font-size:12px;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse}td,th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}th{font-size:13px;color:#41584a}td span,.class-name{display:block}.class-name{font-size:11px;color:var(--muted)}
+.stat-source{display:inline-block;font-size:11px}.stat-source summary{cursor:pointer}.stat-source code{display:block}.business h2{margin:0 0 5px}.lanes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.lanes article{background:#fffdf6;padding:8px 10px;border-top:2px solid #4c7057}.lanes h3{margin:0}.lanes ul{padding-left:18px}.lanes details{font-size:12px}
+.queue{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:9px}.queue article{border-top:2px solid #52705c;padding-top:4px;break-inside:avoid}.queue article.active{outline:2px solid #658135;outline-offset:3px}.queue h3{margin:4px 0;font-size:14px}.queue .pair{display:grid;grid-template-columns:1fr 1fr;gap:2px}.queue img{display:block;width:100%;height:64px;background:#25392f;object-fit:contain;image-rendering:pixelated}.queue p{font-size:12px}.queue figcaption{padding:1px 4px;font-weight:400;font-size:11px}
+.pin-button{font:700 13px/1.3 inherit;background:#f6ef9d;color:#283b28;border:1px solid #b3ab67;border-radius:3px}.coordinate{overflow-wrap:anywhere}.missed-list{list-style:none;padding:0}.missed-list li{padding:6px 0;border-bottom:1px solid var(--line)}
+.evidence{margin:20px 0 8px;border:1px solid var(--line);background:#f2f4eb;padding:10px 13px}.evidence>summary{font-weight:700}.method p{margin:5px 0}.files{list-style:none;padding:0;margin:4px 0}.files li{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.audit,.method,.files,.region-summary{font-size:13px}.method,.region-summary{overflow-wrap:anywhere}footer{margin-top:14px;border-top:1px solid var(--line);padding-top:8px;font-size:12px;color:var(--muted)}
+@media(max-width:760px){main{padding:13px}header{align-items:flex-start;flex-direction:column}.scenes{gap:3px}.toolbar a,.toolbar button{font-size:12px}.map-mark{border-width:1px}.missed-list{font-size:13px}.health details{overflow-x:auto}figcaption{font-size:11px;padding:3px}.queue{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.lanes{grid-template-columns:1fr}h1{font-size:25px}.scenes figcaption{font-size:10px}.total{align-items:start;flex-direction:column}}
+@page{size:A4 portrait;margin:11mm 13mm}
+@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body,main{background:white}main{padding:2mm 0 0;border-top-width:2pt;max-width:none;font-size:9pt}.toolbar,.download-row,.modes,.pin-button,a[download],.screen-only{display:none!important}header{padding-bottom:2mm}.brand,figcaption,.legend,.meta,.coordinate,.ref,footer{font-size:8pt}h1{font-size:18pt}h2{font-size:13pt;margin:3mm 0 1mm}h3{font-size:10pt}.scenes{gap:2mm;margin:3mm 0 1mm}.scenes .map-mark span{font-size:8pt}.queue{grid-template-columns:repeat(5,minmax(0,1fr));gap:2mm}.queue img{height:13mm}.queue p,.queue h3,.queue figcaption,.files,.method,.region-summary{font-size:8pt}td,th{padding:.9mm 1.6mm}.total,.business,.health{padding:1mm 2mm;margin:2mm 0}.total strong,.number{font-size:11pt}.health h2{font-size:10pt}.health details{display:none}.business h2{font-size:12pt}.lanes article{padding:1mm 2mm}.dispatch-list{display:none}.evidence{break-before:page;border:0;padding:0;margin:0}table tr,figure,.queue article,.lanes article{break-inside:avoid}.files code,code{font-size:7pt}.evidence p{margin:1mm 0}.stat-source{display:none}.report-panel[hidden]{display:block!important}}
 </style></head>
 {% macro reference(stat) -%}
 {% set label = '步骤 ' ~ stat.ref.split('.')[0][2:] ~ ' · ' ~ ('面积回执' if stat.tool == 'ras.area' else '计数回执') %}
 {% if printing %}<span class="ref">{{ label }}</span>{% else %}<details class="stat-source"><summary title="{{ stat.ref }} · {{ stat.file }}">{{ label }}</summary><code class="ref">{{ stat.ref }} · {{ stat.file }}</code></details>{% endif %}
 {%- endmacro %}
+
 <body><main data-case-report>
-<header><div><p class="eyebrow">DORA · 建筑损毁评估报告</p><h1>{{ r.name }}</h1>
-<p class="meta">案例 {{ r.case_id }}　·　{{ r.created_at }}（UTC）</p></div>
-{% if not printing %}<nav class="toolbar" aria-label="导出报告"><a href="{{ urls['report.pdf'] }}" download>下载 PDF</a><a href="{{ urls['screenshot.png'] }}" download>下载截图</a></nav>{% endif %}</header>
+<header><div><p class="brand">{{ product_name }}</p><h1>{{ r.name }}</h1><p class="meta">{{ r.created_at }}（UTC） · 核验编号 {{ receipt_sha[:12] }}</p></div>
+{% if not printing %}<nav class="toolbar" aria-label="研判操作">{% if v.bulletin %}<button type="button" id="copyBulletin">一键复制 200 字标准灾情快报</button>{% endif %}<a href="{{ urls['report.pdf'] }}" download>下载 PDF</a><a href="{{ urls['screenshot.png'] }}" download>下载截图</a></nav>{% endif %}</header>
 {% if text_status %}<p class="status"><b>{{ "不支持" if text_status == "unsupported" else "需要补充信息" }}</b>　详见下方模型说明。</p>{% elif not r.complete %}<p class="status"><b>未完成</b>　{% if r.write_failed %}账本或产物写入失败。{% else %}本次会话缺少完整分级统计所需的工具回执。{% endif %}</p>{% endif %}
+
+<div class="scenes" aria-label="双时相影像与损毁叠加">{% for key,label in [('pre_image','灾前影像'),('post_image','灾后影像'),('overlay','灾后影像 · 损毁叠加')] %}
+<figure><div class="media">{% if key in images %}<img src="{{ images[key] }}" alt="{{ label }}">
+{% if key!='pre_image' %}<svg class="map-leaders" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{% for m in v.markers %}<line class="{{ m.kind }}" x1="{{ m.cx }}" y1="{{ m.cy }}" x2="{{ m.label_x }}" y2="{{ m.label_y }}"/>{% endfor %}</svg>{% for m in v.markers %}<i class="map-mark {{ m.kind }}" data-mark="{{ m.key }}" style="left:{{ m.x }}%;top:{{ m.y }}%;width:{{ m.w }}%;height:{{ m.h }}%" aria-hidden="true"></i><span class="map-label {{ m.kind }}" data-label="{{ m.key }}" style="left:{{ m.label_x }}%;top:{{ m.label_y }}%" aria-hidden="true">{{ m.mark }}</span>{% endfor %}{% endif %}
+{% else %}<div class="missing-image">无已登记掩膜</div>{% endif %}</div><figcaption>{{ label }}</figcaption></figure>
+{% endfor %}</div>
+<div class="legend">掩膜图例　0 背景（透明）{% for code,en,zh in r.levels %}<span><i class="swatch c{{ code }}"></i>{{ code }} {{ zh }}</span>{% endfor %}{% if v.markers %}<span>实线为优先复核点，虚线为疑似漏检。</span>{% endif %}</div>
 {% set lamps={'green':'绿灯','yellow':'黄灯','red':'红灯'} %}
 <section class="health {{ health.status if health else '' }}"><h2>影像体检 · {{ lamps[health.status] if health else '未做体检' }}</h2>
 {% if health %}<p>{{ health.reasons|join(' ') }} {{ health.advice }}</p>
@@ -58,6 +48,20 @@ details{border-top:1px solid #bec8bc;margin:15px 0 0;padding:7px 0}summary{curso
 <table><thead><tr><th>影像</th><th>声明分辨率</th><th>外观偏离</th><th>疑似云雾（粗略指标）</th></tr></thead><tbody>
 {% for phase,label in [('pre','灾前'),('post','灾后')] %}<tr><th>{{ label }} {{ health.dates[phase] or '' }}</th>{% for item in ['resolution','appearance','cloud'] %}{% set rule=health.images[phase][item] %}<td>{{ lamps[rule.status] }} · {{ rule.reason }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
 <p class="meta">{{ health.note }}</p>{% if not printing %}</details>{% endif %}{% endif %}</section>
+
+{% if r.complete %}
+{% if not printing %}<nav class="modes" aria-label="业务视图"><button id="govTab" type="button" aria-pressed="true">政府应急台账</button><button id="insuranceTab" type="button" aria-pressed="false">农房保险派工</button></nav>{% endif %}
+<section id="gov" class="business report-panel"><h2>政府应急灾情初筛辅助台账</h2>
+<p>完全毁坏斑块对应疑似倒塌房屋重点核查点，部分损毁斑块对应疑似严重或一般损坏核查点。住房的户、间数及正式等级须由属地核定。</p>
+{% if v.spatial.buildings %}{% set b=v.spatial.buildings %}<p>建筑轮廓聚合共 {{ b.total }} 栋，完好 {{ b.level_1 }} 栋、部分损毁 {{ b.level_2 }} 栋、完全毁坏 {{ b.level_3 }} 栋、无法判定 {{ b.unresolved }} 栋。{{ b.method }}</p>
+{% else %}<p class="meta">当前按遥感连通斑块登记，连片屋顶待外业核定户、间数。</p>{% endif %}</section>
+<section id="insurance" class="business report-panel" {% if not printing %}hidden{% endif %}><h2>政策性农房 / 巨灾保险远程查勘派工单</h2>
+{% if v.dispatch %}<div class="lanes">{% for key,name in [('fast','高可信快速理赔通道候选'),('field','外业查勘员优先派工')] %}<article><h3>{{ name }}</h3><p>{{ v.dispatch[key]|length }} 处受损斑块</p>
+{% if v.dispatch[key] and not printing %}<details class="dispatch-list"><summary>查看区域及分数</summary><ul>{% for row in v.dispatch[key] %}<li><a href="{{ urls.review }}&amp;list=damaged&amp;region={{ row.key }}">区域 {{ row.key }}</a> · {{ '%.2f'|format(row.score) }}</li>{% endfor %}</ul></details>{% endif %}</article>{% endfor %}</div>
+{% else %}<p>区域可信度尚未完成，待核查保单标的及影像后派工。</p>{% endif %}
+<p class="meta">影像绿灯且区域可信度 ≥ 0.80 的受损斑块可送理赔资料快核。其他受损斑块优先外业查勘。保险责任、标的对应及赔付金额由承保机构核定。</p>
+<p class="meta">开发集回顾：复核前 20% 的建筑足迹覆盖 27/40 个错判（67.5%）；同预算面积排序为 25/40，随机期望为 8/40。尚未测量实际人力或理赔时效。</p></section>
+{% endif %}
 {% set total = r.measurements.get('total_damaged_area_m2') %}
 <div class="total"><div>总损毁面积 <span>（等级 2、3）</span></div><div>{% if total %}<strong class="number">{{ display_number(total.value) }}</strong> m²　{{ reference(total) }}{% else %}未计算{% endif %}</div></div>
 <table aria-label="逐级损毁统计"><thead><tr><th>模型等级</th><th>连通区域个数</th><th>像元估算面积（m²）</th></tr></thead><tbody>
@@ -65,19 +69,19 @@ details{border-top:1px solid #bec8bc;margin:15px 0 0;padding:7px 0}summary{curso
 {% for suffix in ['_count','_area_m2'] %}{% set stat = r.measurements.get('level_'~code~suffix) %}
 <td>{% if stat %}<span class="number">{{ display_number(stat.value) }}</span>{{ reference(stat) }}{% else %}未计算<span class="ref">缺相应步骤或来源</span>{% endif %}</td>{% endfor %}
 </tr>{% endfor %}</tbody></table>
-<p class="meta">计数为逐级矢量化后的要素数，不能视为建筑栋数。面积按选中像元数 × GSD² 计算。</p>
-<section aria-label="优先复核区域"><h2>最该人工看的 5 处</h2>
+<p class="meta">面积按选中像元数 × GSD² 计算。</p>
+
+<section aria-label="优先复核区域"><h2>优先人工复核 <small>最该人工看的 5 处</small></h2>
 {% if priorities is none %}<p>可信度计算中</p>{% elif not priorities %}<p>本次掩膜中没有部分损毁或完全毁坏的区域。</p>{% else %}
 <p class="meta">按受损区域的可信度从低到高排列。黄色轮廓标出两期影像中的同一区域。</p>
-<div class="queue">{% for row in priorities %}<article><h3>{% if not printing %}<a href="{{ urls.review }}&amp;list=damaged&amp;region={{ row.key }}">{% endif %}{{ '部分损毁' if row.level==2 else '完全毁坏' }} #{{ row.index+1 }}{% if not printing %}</a>{% endif %}</h3>
+<div class="queue">{% for row in priorities %}<article data-card="{{ row.key }}"><h3><button type="button" class="pin-button" data-pick="{{ row.key }}" aria-label="定位第 {{ loop.index }} 处">{{ v.by_key[row.key].mark }}</button> {% if not printing %}<a href="{{ urls.review }}&amp;list=damaged&amp;region={{ row.key }}">{% endif %}{{ '部分损毁' if row.level==2 else '完全毁坏' }} #{{ row.index+1 }}{% if not printing %}</a>{% endif %}</h3>
 <div class="pair">{% for src,label in [(row.pre,'灾前'),(row.post,'灾后')] %}<figure><img src="{{ src }}" alt="{{ label }} · 区域 {{ row.key }}"><figcaption>{{ label }}</figcaption></figure>{% endfor %}</div>
-<p>可信度 <b>{{ '%.2f'|format(row.score) }} · {{ row.band }}</b><span class="meta">{{ '%.2f'|format(row.area) }} m²</span></p></article>{% endfor %}</div>{% endif %}
-<p class="meta">可信度是模型给自身判定的概率在区域内的平均值，不等于准确率。低、中、高档位未经校准。</p></section>
-<h2>双时相影像与损毁叠加</h2><div class="scenes">
-{% for key,label in [('pre_image','灾前影像'),('post_image','灾后影像'),('overlay','灾后影像 · 损毁叠加')] %}
-<figure>{% if key in images %}<img src="{{ images[key] }}" alt="{{ label }}">{% else %}<div class="missing-image">无已登记掩膜</div>{% endif %}<figcaption>{{ label }}</figcaption></figure>
-{% endfor %}</div>
-<div class="legend">掩膜图例　0 背景（透明）{% for code,en,zh in r.levels %}<span><i class="swatch c{{ code }}"></i>{{ code }} {{ zh }} / {{ en }}</span>{% endfor %}</div>
+<p class="coordinate">{{ v.by_key[row.key].coordinate }}</p><p>可信度 <b>{{ '%.2f'|format(row.score) }} · {{ row.band }}</b><span class="meta">{{ '%.2f'|format(row.area) }} m²</span></p></article>{% endfor %}</div>{% endif %}
+</section>
+
+<section><h2>疑似漏检待核查候选区</h2>{% if v.missed_count is none %}<p>待概率图完成后生成候选清单。</p>{% else %}<p>共 {{ v.missed_count }} 处候选，最多列出 5 处。未计入自动损毁总数，供人工排查漏检房屋。</p>{% if v.missed %}<ul class="missed-list">{% for c in v.missed %}<li><button type="button" class="pin-button" data-pick="{{ c.key }}">定位 疑{{ loop.index }}</button> 候选 {{ loop.index }} · {{ '%.2f'|format(c.area_m2) }} m² · 前景残差 {{ '%.2f'|format(c.mean_residual) }} · {{ v.by_key[c.key].coordinate }}</li>{% endfor %}</ul>{% endif %}{% endif %}</section>
+{% if r.complete %}<p class="meta">{{ '坐标采用 WGS84 经纬度。' if v.spatial.georeferenced else '当前仅提供像元行列，上传带地理参考的 GeoTIFF 可获经纬度。' }}</p>
+{% if not printing and 'priority.csv' in urls %}<p class="download-row"><a href="{{ urls['priority.csv'] }}" download>核查点 CSV</a><a href="{{ urls['priority.geojson'] }}" download>核查点 GeoJSON</a></p>{% endif %}{% endif %}
 {% if r.trips %}<h3>清运估算</h3><p>{{ r.trips.value }} 车次（{{ r.trips.ref }}）。深度 {{ r.trips.depth_m }} m、容量 {{ r.trips.capacity_m3 }} m³ 均来自提问。面积 {{ r.trips.area_ref }} → 体积 {{ r.trips.volume_ref }} → 车次向上取整。</p>{% endif %}
 {% if review %}
 <section class="region-summary" aria-label="人工复核"><h2>人工复核 · {{ review.status }}</h2>
@@ -92,8 +96,15 @@ details{border-top:1px solid #bec8bc;margin:15px 0 0;padding:7px 0}summary{curso
 {% if review.latest_review and (review.latest_review.reviewer or review.latest_review.note) %}<p class="meta">最近一次复核　{{ review.latest_review.reviewer }}　{{ review.latest_review.note }}</p>{% endif %}
 <p class="ref">复核版本 {{ review.revision }}　汇总 SHA-256 <code>{{ review_sha }}</code></p></section>{% endif %}
 
+
+{% if v.bulletin %}<details id="briefDetail" {% if printing %}open{% endif %}><summary>标准灾情快报</summary><p id="bulletin">{{ v.bulletin }}</p></details><p id="copyStatus" role="status" class="meta"></p>{% endif %}
+{% if printing %}<section class="evidence"><h2>可验证证据链与方法适用边界</h2>{% else %}<details class="evidence"><summary>可验证证据链与方法适用边界</summary>{% endif %}
 <section class="method"><h3>数据与方法</h3>
-<p>{{ r.source }}　·　GSD {{ r.gsd_m }} 米/像元（使用者声明值）。DORA v1.1 <code>{{ r.dora_commit }}</code>。</p>
+<p>可信度是模型在区域内对所判类别的平均概率，不等于准确率。低、中、高档位未经概率校准。遥感连通域与现场房屋栋、户、间须分别核算。</p>
+{% if v.probability_sha %}<p>概率图逐像元 argmax 已与原生掩膜核对。概率 SHA-256 <code>{{ v.probability_sha }}</code>，原生掩膜 SHA-256 <code>{{ v.mask_sha }}</code>。</p>{% endif %}
+{% for input_key,input_sha in r.inputs.items() %}<p>{{ '灾前' if input_key=='pre_image' else '灾后' }}工作影像 SHA-256 <code>{{ input_sha }}</code></p>{% endfor %}
+{% if v.original_images is defined %}{% for role,item in v.original_images.items() %}<p>{{ '灾前' if role=='pre' else '灾后' }}上传原图 SHA-256 <code>{{ item.sha256 }}</code></p>{% endfor %}<p>预处理回执 SHA-256 <code>{{ v.preprocess_sha256 }}</code></p>{% endif %}
+<p>{{ r.source }}　·　GSD {{ r.gsd_m }} 米/像元（本案工作尺度）。DORA v1.1 <code>{{ r.dora_commit }}</code>。</p>
 <p>等级英文原文出自固定 DORA <code>dora/tools/perception.py</code> 第 252–254、264 行。光学权重登记于 <code>dora/tools/segmentation/__init__.py</code> 第 16 行。权重说明 <code>LICENSE.md</code>「Perception checkpoints」第 47 行列为“DINOv3 ViT-L/16 (SAT-493M) + DPT, bi-temporal”。</p>
 <p>权重 <code>seg_building_damage.safetensors</code>　SHA-256 <code>{{ r.weight_sha256 }}</code> · Built with DINOv3</p>
 {% if r.demo_xbd %}<p><b>{{ demo_note }}</b>。xBD © Gupta 等，CC BY-NC-SA 4.0；影像 © Maxar Open Data Program，CC BY-NC 4.0。DORA 派生预览与掩膜叠加。</p>{% endif %}
@@ -107,4 +118,39 @@ details{border-top:1px solid #bec8bc;margin:15px 0 0;padding:7px 0}summary{curso
 {% for handle,item in r.files.items() %}{{ download(item.download, downloads[handle], handle, item.sha256) }}{% endfor %}</ul></section>
 {% if not printing %}<details><summary>审计记录</summary><p>自动检查记录，不影响结果</p>
 {% for e in r.audit %}<p class="audit">步骤 {{ e.step }}　{{ e.check }}　{{ e.code }}　{{ e.action }}</p>{% else %}<p class="audit">本次无附加检查记录。</p>{% endfor %}</details>{% endif %}
-</main></body></html>
+
+{% if printing %}</section>{% else %}</details>{% endif %}
+<footer>{{ product_name }} · 感知模型 DORA v1.1 · xBD 开发基准</footer></main>
+{% if nonce and not printing %}<script nonce="{{ nonce }}">
+(() => {
+  const gov = document.getElementById('gov'), insurance = document.getElementById('insurance');
+  function show(mode) {
+    gov.hidden = mode !== 'gov'; insurance.hidden = mode !== 'insurance';
+    document.getElementById('govTab').setAttribute('aria-pressed', String(!gov.hidden));
+    document.getElementById('insuranceTab').setAttribute('aria-pressed', String(!insurance.hidden));
+  }
+  if (gov) {
+    document.getElementById('govTab').addEventListener('click', () => show('gov'));
+    document.getElementById('insuranceTab').addEventListener('click', () => show('insurance'));
+  }
+  for (const button of document.querySelectorAll('[data-pick]')) {
+    button.addEventListener('click', () => {
+      for (const item of document.querySelectorAll('[data-mark],[data-card],[data-label]'))
+        item.classList.toggle('active', (item.dataset.mark || item.dataset.card || item.dataset.label) === button.dataset.pick);
+      document.querySelector('.scenes').scrollIntoView({block:'nearest'});
+    });
+  }
+  const copy = document.getElementById('copyBulletin');
+  if (copy) copy.addEventListener('click', async () => {
+    const text = document.getElementById('bulletin'), status = document.getElementById('copyStatus');
+    try {
+      await navigator.clipboard.writeText(text.textContent); copy.textContent = '快报已复制'; status.textContent = '标准灾情快报已复制。';
+    } catch {
+      document.getElementById('briefDetail').open = true;
+      const range = document.createRange(); range.selectNodeContents(text);
+      const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
+      text.scrollIntoView({block:'nearest'}); status.textContent = '浏览器未允许直接写入剪贴板，已选中快报，可按 Ctrl+C 复制。';
+    }
+  });
+})();
+</script>{% endif %}</body></html>

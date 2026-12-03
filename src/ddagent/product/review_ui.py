@@ -13,6 +13,7 @@ from ddagent.data.io import json_bytes
 from ddagent.gateway.evidence import signed_url
 from ddagent.hashing import sha256_bytes
 from ddagent.ops.redact import redact
+from ddagent.product.brand import PRODUCT_NAME
 from ddagent.product.confidence import confidence_band
 from ddagent.product.report import TEMPLATE, _bound_file
 from ddagent.product.review import DECISIONS, LEVEL_NAMES, Conflict, append_review
@@ -87,13 +88,14 @@ class ReviewBrowser:
             self.pairs[key] = pair
             return key, pair
 
-    def page(self, request, config, store, session, report, inventory, state, latest, scores=None):
+    def page(self, request, config, store, session, report, inventory, state, latest, scores=None, missed=None):
         token = session.session
         prefix = f"/reports/{token}"
         exp = int(request.query_params["exp"])
         review_url = signed_url(config, prefix + "/review", exp)
         context = dict(
             report=report,
+            product_name=PRODUCT_NAME,
             report_url=signed_url(config, prefix, exp),
             review_url=review_url,
             origin=loopback_origin(request),
@@ -115,18 +117,33 @@ class ReviewBrowser:
         if scope not in {"damaged", "all"}:
             raise ValueError("invalid filter")
         regions = inventory.ordered(scope, scores)
-        selected = request.query_params.get("region", regions[0]["key"] if regions else "")
+        default_key = next((r["key"] for r in regions if r["key"] not in latest), regions[0]["key"] if regions else "")
+        selected = request.query_params.get("region", default_key)
         if selected and selected not in {r["key"] for r in regions}:
             raise ValueError("region outside the selected list")
         region = inventory.regions.get(selected)
+        candidates = missed or []
+        candidate = None
+        if "candidate" in request.query_params:
+            candidate = next((r for r in candidates if r["key"] == request.query_params["candidate"]), None)
+            if candidate is None:
+                raise ValueError("unknown candidate")
+            region = None
+        viewed = candidate or region
         images = {}
-        if region:
+        minimap = None
+        if viewed:
             for entry in store.inputs[token]:
                 if entry.role in ("pre_image", "post_image") and entry.sha256 == report["inputs"][entry.role]:
                     source = _bound_file(store.paths.data_public, entry.abs_path, entry.sha256)
-                    images[entry.role] = inventory.crop(selected, source)
+                    images[entry.role] = inventory.preview(viewed, source)
+                    if entry.role == "post_image":
+                        minimap = inventory.minimap(viewed, source)
             if len(images) != 2:
                 raise ValueError("paired inputs missing")
+        nonce = secrets.token_urlsafe(18)
+        headers = embed_headers(request, token, HEADERS)
+        headers = {**headers, "Content-Security-Policy": headers["Content-Security-Policy"] + f"; script-src 'nonce-{nonce}'"}
         response = HTMLResponse(
             TEMPLATE_REVIEW.render(
                 **context,
@@ -134,6 +151,8 @@ class ReviewBrowser:
                 scope=scope,
                 regions=regions,
                 region=region,
+                candidate=candidate, candidates=candidates, minimap=minimap, nonce=nonce,
+                graded=sum(r["key"] in latest and latest[r["key"]]["decision"] != "unknown" for r in regions),
                 images=images,
                 latest=latest,
                 state=state,
@@ -141,7 +160,7 @@ class ReviewBrowser:
                 source=sha256_bytes(json_bytes(inventory.sources)),
                 request_id=secrets.token_hex(16),
             ),
-            headers=embed_headers(request, token, HEADERS),
+            headers=headers,
         )
         if not hmac.compare_digest(request.cookies.get(COOKIE, "").encode(), pair.cookie.encode()):
             response.set_cookie(COOKIE, pair.cookie, path=prefix + "/", max_age=1800, httponly=True, samesite="strict")
@@ -177,7 +196,7 @@ class ReviewBrowser:
                 raise ValueError("private values cannot be saved in a review")
         return fields
 
-    def save(self, fields, folder, inventory, config, request, session):
+    def save(self, fields, folder, inventory, config, request, session, scores=None):
         scope = request.query_params.get("list", "damaged")
         if scope not in {"damaged", "all"}:
             raise ValueError("invalid filter")
@@ -190,6 +209,14 @@ class ReviewBrowser:
         url = signed_url(config, f"/reports/{session.session}/review", int(request.query_params["exp"]))
         if inventory.regions[fields["region"]]["level"] == 1:
             scope = "all"
+        next_key = fields["region"]
+        if request.query_params.get("advance") == "1":
+            from ddagent.product.review import snapshot
+
+            _, _, latest = snapshot(folder, inventory)
+            ordered = [r["key"] for r in inventory.ordered(scope, scores)]
+            i = ordered.index(next_key)
+            next_key = next((k for k in ordered[i+1:] + ordered[:i] if k not in latest), next_key)
         return RedirectResponse(
-            url + "&list=" + scope + "&region=" + fields["region"], status_code=303, headers=HEADERS
+            url + "&list=" + scope + "&region=" + next_key, status_code=303, headers=HEADERS
         )

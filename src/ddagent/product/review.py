@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 from affine import Affine
-from PIL import Image
+from PIL import Image, ImageDraw
 from rasterio.features import rasterize
 from rasterio.io import MemoryFile
 from scipy.ndimage import binary_erosion, find_objects
@@ -132,9 +132,12 @@ class Inventory:
         return cls(sources, gsd, regions, grid)
 
     def crop(self, key: str, image_path: Path) -> str:
+        return self.preview(self.regions[key], image_path)
+
+    def preview(self, region: dict, image_path: Path) -> str:
+        """Crop either an original feature footprint or a separate candidate box."""
         import base64
 
-        region = self.regions[key]
         x0, y0, x1, y1 = region["bbox"]
         height, width = self.grid.shape
         margin = max(16, round(max(x1 - x0, y1 - y0) * 0.22))
@@ -144,15 +147,47 @@ class Inventory:
             if raw.size != (width, height):
                 raise ValueError("input grid mismatch")
             crop = raw.crop(bounds).convert("RGB")
-        selected = self.grid[top:bottom, left:right] == region["serial"]
-        outline = selected & ~binary_erosion(selected)
-        pixels = np.asarray(crop).copy()
-        pixels[outline] = (255, 218, 68)
-        preview = Image.fromarray(pixels)
-        preview.thumbnail((540, 540))
+        if "serial" in region:
+            selected = self.grid[top:bottom, left:right] == region["serial"]
+            outline = selected & ~binary_erosion(selected)
+            pixels = np.asarray(crop).copy()
+            pixels[outline] = (255, 218, 68)
+            crop = Image.fromarray(pixels)
+        else:
+            ImageDraw.Draw(crop).rectangle((x0-left, y0-top, x1-left-1, y1-top-1), outline=(255, 218, 68))
+        crop.thumbnail((540, 540))
         out = io.BytesIO()
-        preview.save(out, format="PNG")
+        crop.save(out, format="PNG")
         return "data:image/png;base64," + base64.b64encode(out.getvalue()).decode("ascii")
+
+    def minimap(self, region: dict, image_path: Path) -> str:
+        """Place the centroid crosshair and extent on the full post-event image."""
+        import base64
+
+        height, width = self.grid.shape
+        with Image.open(image_path) as raw:
+            if raw.size != (width, height):
+                raise ValueError("input grid mismatch")
+            overview = raw.convert("RGB")
+        overview.thumbnail((440, 330), Image.Resampling.LANCZOS)
+        # Upscale very small images so the pointer remains readable at this fixed display size.
+        if max(overview.size) < 220:
+            scale = 220 / max(overview.size)
+            overview = overview.resize(tuple(max(1, round(n * scale)) for n in overview.size), Image.Resampling.NEAREST)
+        sx, sy = overview.width / width, overview.height / height
+        cx, cy = region["centroid_px"]
+        px, py = round((cx + .5) * sx - .5), round((cy + .5) * sy - .5)
+        x0, y0, x1, y1 = region["bbox"]
+        left, top = math.floor(x0 * sx), math.floor(y0 * sy)
+        right, bottom = math.ceil(x1 * sx) - 1, math.ceil(y1 * sy) - 1
+        draw = ImageDraw.Draw(overview)
+        for stroke, color in ((5, "#183332"), (2, "#feef84")):
+            draw.line((max(0, px-13), py, min(overview.width-1, px+13), py), fill=color, width=stroke)
+            draw.line((px, max(0, py-13), px, min(overview.height-1, py+13)), fill=color, width=stroke)
+        draw.rectangle((left, top, right, bottom), outline="#ffb32e", width=2)
+        out = io.BytesIO()
+        overview.save(out, format="JPEG", quality=86)
+        return "data:image/jpeg;base64," + base64.b64encode(out.getvalue()).decode("ascii")
 
 
 def _text(value: str, limit: int) -> str:

@@ -98,7 +98,8 @@ footer{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12p
               <label class="field">案例名称 <small>选填</small><input id="name" maxlength="100" placeholder="如某乡镇灾后初筛"></label>
               <label class="field">地面分辨率 <small>米/像元</small><input id="gsd" type="number" min="0.000001" step="any" placeholder="GeoTIFF 自动读取"></label>
             </div>
-            <details class="optional"><summary>来源与成像日期</summary>
+            <details class="optional"><summary>来源、成像日期与建筑轮廓</summary>
+              <label class="field">建筑轮廓 <small>选填，WGS84 GeoJSON，最多 2 MiB</small><input id="footprints" type="file" accept=".geojson,application/geo+json"></label>
               <label class="field">影像来源或署名<input id="source" maxlength="512" placeholder="如现场航测队"></label>
               <div class="row"><label class="field">灾前日期<input id="pre_date" type="date"></label>
               <label class="field">灾后日期<input id="post_date" type="date"></label></div>
@@ -315,6 +316,7 @@ footer{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12p
       if (mode==='upload') {
         resetResult(); status('正在提交两期影像并等待体检。');
         const data=new FormData(); data.set('pre',files.pre); data.set('post',files.post);
+        if (el('footprints').files.length) data.set('footprints',el('footprints').files[0]);
         for (const name of ['name','source','gsd','pre_date','post_date']) if (el(name).value.trim()) data.set(name,el(name).value.trim());
         const item=await api('/workbench/upload',{method:'POST',body:data});
         const prep=item.preprocess;

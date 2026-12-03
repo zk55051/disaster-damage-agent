@@ -25,6 +25,7 @@ from ddagent.gateway.evidence import signed_url
 from ddagent.ops.redact import redact
 from ddagent.product.cases import CASE_ID
 from ddagent.product.health import HealthRejected, read_health, read_preprocess
+from ddagent.product.spatial import MAX_OUTLINE_BYTES
 from ddagent.product.upload import (
     MAX_REQUEST,
     PRIVATE_HEADERS,
@@ -42,6 +43,9 @@ UPLOAD_HINTS = {
     "图像尺寸须介于 1 至 8192 像元之间": "影像最长边须在 8192 像元以内。",
     "两期影像没有共同有效覆盖范围": "两期影像缺少共同的有效范围，请重新选取。",
     "重采样后没有完整的共同有效像元": "重采样后缺少共同有效像元，请补充更大范围的影像。",
+    "建筑轮廓需要带地理参考的双期 GeoTIFF。": "建筑轮廓需要带地理参考的双期 GeoTIFF。",
+    "建筑轮廓超过 2 MiB。": "建筑轮廓超过 2 MiB。",
+    "建筑轮廓须为 WGS84 GeoJSON，每栋一个互不重叠的有效面，最多 2000 栋。": "请检查建筑轮廓的坐标、面几何与重叠情况，最多支持 2000 栋。",
     "请补充或确认地面分辨率 GSD（正数，米/像元）；GeoTIFF 可自动带出。": "请填写已确认的地面分辨率（米/像元），或上传带有效地理参考的 GeoTIFF。",
 }
 
@@ -204,32 +208,37 @@ class Workbench:
     async def upload(self, request):
         if request.headers.get("content-type", "").split(";")[0].lower() != "multipart/form-data":
             return _error("请上传两期影像表单", 415)
-        if int(request.headers.get("content-length", 0)) > MAX_REQUEST:
+        if int(request.headers.get("content-length", 0)) > MAX_REQUEST + MAX_OUTLINE_BYTES:
             raise _UploadLimit("上传超过大小上限")
 
         async def chunks():
             received = 0
             async for chunk in request.stream():
                 received += len(chunk)
-                if received > MAX_REQUEST:
+                if received > MAX_REQUEST + MAX_OUTLINE_BYTES:
                     raise _UploadLimit("上传超过大小上限")
                 yield chunk
 
-        parser = _LimitedForm(request.headers, chunks(), max_files=2, max_fields=7, max_part_size=2048)
+        parser = _LimitedForm(request.headers, chunks(), max_files=3, max_fields=7, max_part_size=2048)
+        parser.file_limits = {"footprints": MAX_OUTLINE_BYTES}
         try:
             report_progress("preprocess", "正在接收双期影像并检查分辨率、有效域和配准。")
             fields = await parser.parse()
             required = {"pre", "post"}
-            optional = {"name", "source", "gsd", "pre_date", "post_date"}
+            optional = {"name", "source", "gsd", "pre_date", "post_date", "footprints"}
             if (not required <= set(fields) <= required | optional or len(fields.multi_items()) != len(fields)
                     or not all(isinstance(fields[k], UploadFile) for k in required)):
                 raise ValueError("需各提交一幅灾前和灾后影像")
             before, after = fields["pre"], fields["post"]
+            footprints = fields.get("footprints")
+            if footprints is not None and not isinstance(footprints, UploadFile):
+                raise ValueError("建筑轮廓须上传为 GeoJSON 文件")
             case = await anyio.to_thread.run_sync(partial(
                 self.runtime.registry.create_files, before.file, before.filename, after.file, after.filename,
                 name=fields.get("name") or "上传案例", source=fields.get("source") or "用户上传",
                 gsd=float(fields["gsd"]) if fields.get("gsd") else None,
-                pre_date=fields.get("pre_date"), post_date=fields.get("post_date")))
+                pre_date=fields.get("pre_date"), post_date=fields.get("post_date"),
+                footprints=footprints.file if footprints else None))
             health = await anyio.to_thread.run_sync(read_health, case)
             receipt = await anyio.to_thread.run_sync(read_preprocess, case)
             report_progress("registered", "体检通过，案例已登记。")

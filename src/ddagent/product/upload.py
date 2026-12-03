@@ -30,14 +30,17 @@ PRIVATE_HEADERS = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"
 class _LimitedForm(MultiPartParser):
     """Apply the per-image limit while the parser is still streaming to disk."""
 
+    file_limits: dict[str, int] | None = None
+
     def on_part_begin(self) -> None:
         super().on_part_begin()
         self.part_bytes = 0
 
     def on_part_data(self, data: bytes, start: int, end: int) -> None:
         self.part_bytes += end - start
-        if self.part_bytes > MAX_IMAGE_BYTES:
-            raise _UploadLimit("单幅影像超过上传上限")
+        limit = (self.file_limits or {}).get(self._current_part.field_name, MAX_IMAGE_BYTES)
+        if self.part_bytes > limit:
+            raise _UploadLimit("单个文件超过上传上限")
         super().on_part_data(data, start, end)
 
 

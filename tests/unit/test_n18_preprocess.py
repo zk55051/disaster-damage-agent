@@ -90,6 +90,30 @@ def test_border_connected_black_and_enclosed_black(tmp_path):
         read_valid_mask(case, proof)
 
 
+def test_equivalent_geotiff_grids_preserve_both_source_affines(tmp_path):
+    rgb = texture()
+    after = Affine(UTM_GRID.a + 2e-15, UTM_GRID.b, UTM_GRID.c, UTM_GRID.d, UTM_GRID.e - 5e-15, UTM_GRID.f)
+    _, _, _, _, proof = pair(tmp_path, tif(rgb), tif(rgb, affine=after), ext=".tif", gsd=None)
+    assert proof["inputs"]["pre"]["original_grid"]["affine"] == list(UTM_GRID[:6])
+    assert proof["inputs"]["post"]["original_grid"]["affine"] == list(after[:6])
+    assert proof["original_grid"] == proof["inputs"]["pre"]["original_grid"]
+
+
+@pytest.mark.parametrize("transform_delta", [
+    Affine.translation(.5, 0), Affine.translation(0, 1),
+    Affine.translation(.8e-6, .8e-6), Affine.scale(1 + 2e-6 / 128, 1),
+])
+def test_real_pixel_grid_displacement_rejected(tmp_path, transform_delta):
+    rgb = texture()
+    with pytest.raises(ValueError, match="网格不一致"):
+        pair(tmp_path, tif(rgb), tif(rgb, affine=UTM_GRID * transform_delta), ext=".tif", gsd=None)
+
+
+def test_different_image_dimensions_rejected(tmp_path):
+    with pytest.raises(ValueError, match="网格不一致"):
+        pair(tmp_path, tif(texture()), tif(texture((128, 127, 3))), ext=".tif", gsd=None)
+
+
 @pytest.mark.parametrize(("dy", "dx", "lamp", "correct"), [(0, 2, "green", False), (-3, 4, "yellow", True),
                                                           (6, -8, "yellow", True), (0, 11, "red", False)])
 def test_shift_in_source_pixels_without_wraparound(tmp_path, dy, dx, lamp, correct):

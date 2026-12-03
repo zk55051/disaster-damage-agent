@@ -3,6 +3,7 @@
 import argparse
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 
 from ddagent import __version__
 from ddagent.hashing import canonical_json
@@ -80,6 +81,7 @@ def _register_arguments(parser: argparse.ArgumentParser, command: str) -> None:
     if command == "case create":
         options.update({key: {"required": True} for key in ("--pre", "--post", "--name")})
         options["--gsd"] = {"type": float, "help": "米/像元。有地理参考的 GeoTIFF 可自动读取，显式填写可覆盖。"}
+        options["--footprints"] = {"type": Path, "help": "可选的外业建筑轮廓，WGS84 GeoJSON，每个面代表一栋。"}
         options.update({"--modality": {"choices": ["optical"], "default": "optical"},
                         "--source": {"default": "用户上传"}, "--dev-xbd": {"action": "store_true"},
                         "--pre-date": {"help": "灾前影像日期 YYYY-MM-DD"},
@@ -315,7 +317,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         try:
             case = CaseRegistry(Path(registry), Path(weights)).create(
                 Path(args.pre), Path(args.post), gsd=args.gsd, name=args.name, modality=args.modality,
-                source=args.source, demo_xbd=args.dev_xbd, pre_date=args.pre_date, post_date=args.post_date)
+                source=args.source, demo_xbd=args.dev_xbd, pre_date=args.pre_date, post_date=args.post_date,
+                footprints=args.footprints)
         except (OSError, ValueError, KeyError) as exc:
             print(str(exc) if isinstance(exc, ValueError) else "案例登记失败，请检查输入和资源权限。", file=sys.stderr)
             return 1
